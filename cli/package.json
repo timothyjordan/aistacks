@@ -21,6 +21,7 @@
     "bundle-skills": "node scripts/bundle-skills.mjs",
     "build": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
+    "pretest": "node scripts/bundle-skills.mjs",
     "test": "vitest run",
     "prepack": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json"
   },

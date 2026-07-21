@@ -1,10 +1,10 @@
 // Pure, testable helpers for the invite-only alpha gate. Kept separate from the
-// Pages middleware (_middleware.js) so the auth logic can be unit-tested without
-// a Workers runtime. This is a soft gate for a private preview, not a security
-// boundary: a single shared password, checked in the Cloudflare Pages edge.
+// Worker entry (index.js) so the auth logic can be unit-tested without a Workers
+// runtime. This is a soft gate for a private preview, not a security boundary:
+// a single shared password, checked in the Cloudflare Worker.
 //
-// To remove the gate entirely: delete this file and _middleware.js, and unset
-// the ALPHA_PASSWORD variable on the Pages project.
+// To remove the gate entirely: delete this file and index.js, drop `main` and
+// `run_worker_first` from wrangler.toml, and unset ALPHA_PASSWORD on the Worker.
 
 export const COOKIE_NAME = 'aistacks_alpha';
 export const LOGIN_PATH = '/__alpha/login';

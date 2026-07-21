@@ -1,9 +1,9 @@
 /**
  * Unit + property tests for the invite-only alpha gate helpers
- * (functions/alpha-gate.js). Oracles derive from the gate's intended contract,
+ * (worker/alpha-gate.js). Oracles derive from the gate's intended contract,
  * not its implementation: a shared-password soft gate whose cookie stores a
  * SHA-256 token (never the raw password), with a branded, asset-free
- * interstitial. The Pages middleware (_middleware.js) composes these helpers.
+ * interstitial. The Worker entry (worker/index.js) composes these helpers.
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -16,7 +16,7 @@ import {
   isAuthed,
   sessionCookie,
   interstitialHTML,
-} from '../functions/alpha-gate.js';
+} from '../worker/alpha-gate.js';
 
 describe('parseCookies', () => {
   it('returns {} for missing or empty headers', () => {

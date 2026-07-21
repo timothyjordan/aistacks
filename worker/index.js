@@ -1,0 +1,52 @@
+// Cloudflare Worker entrypoint. The site is served as Workers Static Assets
+// (dist/, via the ASSETS binding); this Worker runs first on every request
+// (run_worker_first in wrangler.toml) to enforce the invite-only alpha gate.
+// When ALPHA_PASSWORD is set, unauthenticated requests get a branded interstitial;
+// a correct password sets a cookie and the request falls through to the assets.
+// When ALPHA_PASSWORD is unset (local dev or preview), the gate is a no-op.
+//
+// To remove the gate: delete this file and alpha-gate.js, drop `main` and
+// `run_worker_first` from wrangler.toml, and unset ALPHA_PASSWORD on the Worker.
+import {
+  LOGIN_PATH,
+  tokenFor,
+  isAuthed,
+  sessionCookie,
+  interstitialHTML,
+} from './alpha-gate.js';
+
+const htmlResponse = (body, status) =>
+  new Response(body, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+
+export default {
+  async fetch(request, env) {
+    const password = env.ALPHA_PASSWORD;
+
+    // Gate disabled when no password is configured: serve the asset directly.
+    if (!password) return env.ASSETS.fetch(request);
+
+    const token = await tokenFor(password);
+
+    // Already authenticated: fall through to the static site.
+    if (isAuthed(request.headers.get('Cookie'), token)) return env.ASSETS.fetch(request);
+
+    const url = new URL(request.url);
+
+    // Login submission from the interstitial form.
+    if (request.method === 'POST' && url.pathname === LOGIN_PATH) {
+      const form = await request.formData();
+      if (form.get('password') === password) {
+        const headers = new Headers({ Location: '/', 'Cache-Control': 'no-store' });
+        headers.append('Set-Cookie', sessionCookie(token));
+        return new Response(null, { status: 303, headers });
+      }
+      return htmlResponse(interstitialHTML({ error: true }), 401);
+    }
+
+    // Everything else: show the interstitial.
+    return htmlResponse(interstitialHTML(), 401);
+  },
+};

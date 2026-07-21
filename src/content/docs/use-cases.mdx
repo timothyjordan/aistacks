@@ -1,0 +1,27 @@
+---
+title: Use-case stacks
+description: Recommended provider stacks for the common kinds of production AI agent, scored against the same 12-primitive taxonomy.
+---
+
+Each use-case stack recommends a concrete set of providers for one kind of agent: a single-provider
+option, a best-of-breed assembly, and (where it fits) a no-code path. They are built from the same
+[12-primitive taxonomy](/primitives/) and the same provider scores as the rest of the directory, so
+every recommendation traces back to the data behind it.
+
+## The stacks
+
+- **[Customer-support / RAG chat agent](/use-cases/customer-support-rag-chat/)**: a grounded,
+  low-latency support agent that must not hallucinate or leak PII.
+- **[Long-running back-office workflow agent](/use-cases/back-office-workflow/)**: a durable,
+  multi-step business process with human-in-the-loop approval gates.
+- **[Coding agent (sandboxed code execution)](/use-cases/coding-agent/)**: an agent that writes and
+  runs code in an isolated sandbox, often for many minutes.
+- **[Real-time voice / low-latency agent](/use-cases/realtime-voice/)**: a sub-second, streaming-audio
+  agent that makes tool calls in the hot path.
+- **[Enterprise data agent (governed warehouse data)](/use-cases/enterprise-data-agent/)**: answers
+  questions over governed warehouse data while respecting access controls and audit trails.
+- **[Indie / solo-dev fast-to-ship agent](/use-cases/indie-fast-ship/)**: a lean stack for shipping
+  this week with near-zero idle cost.
+
+New kinds of agent are added as the patterns stabilize. To propose one, see
+[CONTRIBUTING.md](https://github.com/timothyjordan/aistacks/blob/main/CONTRIBUTING.md).

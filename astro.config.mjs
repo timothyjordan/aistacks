@@ -121,7 +121,10 @@ export default defineConfig({
         },
         {
           label: 'Use-case stacks',
-          items: [{ autogenerate: { directory: 'use-cases' } }],
+          items: [
+            { label: 'Overview', slug: 'use-cases' },
+            { autogenerate: { directory: 'use-cases' } },
+          ],
         },
         {
           label: 'Reference',

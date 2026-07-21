@@ -1,0 +1,47 @@
+---
+title: E2B
+description: The canonical secure code sandbox, Firecracker microVMs for running AI-generated or untrusted code, framework-agnostic and open source.
+providerType: primitive
+owns: Secure compute & sandboxing
+position: Open-source infrastructure for running AI-generated/untrusted code in Firecracker microVM sandboxes (each gets its own kernel and KVM hardware isolation), boots in well under a second, controllable via Python/JS SDKs.
+lastVerified: 2026-06-17
+pricingUrl: https://e2b.dev/pricing
+primitives:
+  sandbox: 3
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Secure compute &amp; sandboxing (primitive #5).
+
+Open-source infrastructure (Apache-2.0 SDKs) for running AI-generated/untrusted code in
+**Firecracker microVM sandboxes**. Each sandbox gets its own kernel and KVM hardware isolation,
+boots in well under a second, controllable via Python/JS SDKs.
+
+## Where it plugs in
+
+LLM/framework-agnostic: the go-to sandbox for OpenAI, Anthropic, CrewAI (which explicitly
+recommends it), smolagents, and custom loops. Code Interpreter SDK (stateful sessions, streamed
+stdout/charts), Desktop Sandbox (GUI computer-use), custom templates (prebuilt MCP servers),
+pause/resume persistence (filesystem + full memory state), and an E2B MCP server.
+
+## Cost
+
+*As of June 2026.* Hobby free (one-time $100 credit, 1h max session, 20 concurrent); Pro $150/mo
+(24h sessions, 100 concurrent, expandable to ~1,100). Compute ~$0.000014/s per vCPU
+(~$0.0504/vCPU-hr) + RAM $0.0000045/GiB/s; storage billed separately.
+
+## Pitfalls
+
+- Session length plan-capped (1h Hobby / 24h Pro); default timeout is a short 5 minutes and must be
+  extended (state lost on timeout unless auto-pause).
+- Concurrency caps; RAM bounded 512 MiB–8 GiB, ≤8 vCPU.
+- A sandbox primitive only, no LLM/runtime/memory/RAG/guardrails.
+- Paused sandboxes still accrue storage cost.
+
+---
+
+E2B is the portable default for the [coding-agent stack](/use-cases/coding-agent/). Compare it with
+Modal Sandboxes and Fly Sprites in the [per-primitive comparison](/compare/#5--secure-compute--sandboxing).

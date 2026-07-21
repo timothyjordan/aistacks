@@ -1,0 +1,474 @@
+---
+import Landing from '../layouts/Landing.astro';
+import SiteHeader from '../components/landing/SiteHeader.astro';
+import SiteFooter from '../components/landing/SiteFooter.astro';
+import FunctionalDiagram from '../components/landing/FunctionalDiagram.astro';
+import CoverageMap from '../components/CoverageMap.astro';
+import { PRIMITIVES } from '../lib/scoring.ts';
+import useCases from '../../data/use-cases.json';
+
+const skillSnippet = `---
+name: build-on-aws
+description: Use when committed to AWS. Builds an agent on
+  AWS primitives only, names the gaps, won't shop other vendors.
+---
+# Build on AWS: Bedrock AgentCore
+Self-sufficiency: 35/36 across the 12-primitive taxonomy.
+
+## Strong first-party: build on these
+- Agent runtime & orchestration: strong first-party (GA)
+- Long-running / durable execution: strong first-party (GA)
+- Secure compute & sandboxing: strong first-party (GA)
+
+## Gaps: you must bring these yourself
+- Triggers, events & scheduling: GA but partial/adjacent`;
+
+const composerSnippet = `<!-- aistacks:stack:begin -->
+## Agent stack
+
+\`\`\`yaml aistacks-stack
+version: 1
+archetype: coding-agent
+primitives:
+  model:   { provider: anthropic, choice: "Claude Opus 4.x", maturity: GA }
+  sandbox: { provider: e2b, choice: "E2B", maturity: GA }
+\`\`\`
+
+- **1. Model / LLM access: Claude Opus 4.x.** _GA._
+- **5. Secure compute & sandboxing: E2B.** _GA._
+<!-- aistacks:stack:end -->`;
+---
+
+<Landing>
+  <SiteHeader />
+
+  <main id="main">
+    {/* Hero: the functional diagram is the foundation */}
+    <section class="hero lp-section">
+      <div class="lp-container">
+        <div class="hero-copy">
+          <h1 class="lp-display">Build any agent on any stack.</h1>
+          <p class="lp-lede">
+            Building a production AI agent is less about the model than the plumbing around it:
+            runtime, sandbox, memory, identity, observability. AI Stacks scores 15 platforms and 16
+            canonical providers against a fixed 12-primitive taxonomy, and ships it for humans and
+            agents to read.
+          </p>
+          <div class="lp-actions">
+            <a class="lp-btn lp-btn-primary" href="/skills/">Install the skills and build</a>
+            <a class="lp-btn lp-btn-secondary" href="/primitives/">Browse the directory</a>
+          </div>
+        </div>
+
+        <div class="hero-diagram">
+          <FunctionalDiagram />
+          <p class="hero-diagram-cap">
+            How a production agent fits together: the twelve primitives, wired.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="lp-rule" />
+
+    {/* The 12 primitives */}
+    <section class="lp-section" id="primitives">
+      <div class="lp-container">
+        <p class="lp-kicker">The 12 primitives</p>
+        <h2 class="lp-h2">Every agent is assembled from the same twelve parts.</h2>
+        <p class="lp-lede section-lede">
+          Not every provider offers all twelve, and that's the point. The gaps tell you what you'll
+          have to bring yourself.
+        </p>
+        <ol class="prim-grid" aria-label="The 12 primitives">
+          {
+            PRIMITIVES.map((p) => (
+              <li class="prim-cell">
+                <span class="prim-n">{String(p.num).padStart(2, '0')}</span>
+                <span class="prim-label">{p.label}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <a class="lp-link" href="/primitives/">Read the taxonomy →</a>
+      </div>
+    </section>
+
+    <hr class="lp-rule" />
+
+    {/* Coverage hook */}
+    <section class="lp-section">
+      <div class="lp-container">
+        <p class="lp-kicker">Compare</p>
+        <h2 class="lp-h2">See how far each platform gets you.</h2>
+        <p class="lp-lede section-lede">
+          A heuristic score per primitive: <strong>●</strong> strong, <strong>◐</strong> partial,
+          <strong>○</strong> none. Generated from each provider page, so it never drifts.
+        </p>
+        <div class="coverage-wrap">
+          <CoverageMap type="platform" />
+        </div>
+        <a class="lp-link" href="/compare/">Full comparison and per-primitive picks →</a>
+      </div>
+    </section>
+
+    <hr class="lp-rule" />
+
+    {/* Differentiator: built for agents */}
+    <section class="lp-section">
+      <div class="lp-container diff">
+        <div class="diff-copy">
+          <p class="lp-kicker">Built for agents</p>
+          <h2 class="lp-h2">The directory is written to be read by machines.</h2>
+          <ul class="diff-list">
+            <li>
+              <strong>Every page as Markdown.</strong> Append <code>.md</code> to any URL for the clean
+              source, no HTML scraping.
+            </li>
+            <li>
+              <strong>Site-wide <code>llms.txt</code>.</strong> The whole directory as
+              <code>llms.txt</code> and <code>llms-full.txt</code>, generated at build.
+            </li>
+            <li>
+              <strong>Installable skills.</strong> The recommendations ship as constrained agent
+              skills: by provider, by composition, by use-case. Install them into your coding agents
+              with <code>npx aistacks install</code>.
+            </li>
+          </ul>
+          <a class="lp-link" href="/skills/">Install the skills →</a>
+        </div>
+        <pre class="diff-snippet" aria-label="Example build-on-aws skill"><code>{skillSnippet}</code></pre>
+      </div>
+    </section>
+
+    <hr class="lp-rule" />
+
+    {/* Composer */}
+    <section class="lp-section" id="compose">
+      <div class="lp-container diff">
+        <div class="diff-copy">
+          <p class="lp-kicker">Compose</p>
+          <h2 class="lp-h2">Define your whole stack by conversation.</h2>
+          <p class="lp-lede">
+            The composer walks you through the 12 primitives, recommends a provider for each from
+            this directory, and writes your choices to an editable <code>AGENTS.md</code>: a decision
+            record, a build spec, and config every coding agent already reads.
+          </p>
+          <ul class="diff-list">
+            <li>Guided and per-primitive. You confirm or override every pick.</li>
+            <li>
+              It writes an owned block in <code>AGENTS.md</code>. The rest of the file is never
+              touched.
+            </li>
+            <li>Editable and re-runnable. The YAML header is the source of truth.</li>
+            <li>
+              Cross-platform. The <code>aistacks</code> CLI installs it into every supported agent.
+            </li>
+          </ul>
+          <p class="composer-run">Install, then ask your agent to compose:</p>
+          <pre class="diff-snippet composer-cmd"><code>npx aistacks install
+# then, in your agent:
+/define-agent-stack</code></pre>
+          <a
+            class="lp-link"
+            href="https://github.com/timothyjordan/aistacks/tree/main/static-skills/composition/define-agent-stack"
+          >
+            See the composer skill →
+          </a>
+        </div>
+        <pre class="diff-snippet" aria-label="Example AGENTS.md stack block"><code>{composerSnippet}</code></pre>
+      </div>
+    </section>
+
+    <hr class="lp-rule" />
+
+    {/* Use-case stacks */}
+    <section class="lp-section">
+      <div class="lp-container">
+        <p class="lp-kicker">Stacks</p>
+        <h2 class="lp-h2">Recommended stacks for six kinds of agent.</h2>
+        <p class="lp-lede section-lede">
+          A single-provider option and a best-of-breed option for each, with the anchor primitive
+          and the why.
+        </p>
+        <ul class="uc-grid">
+          {
+            useCases.map((uc) => (
+              <li class="uc-card">
+                <a href={`/use-cases/${uc.pageSlug}/`}>
+                  <span class="uc-anchor">{uc.anchor}</span>
+                  <span class="uc-title">{uc.title}</span>
+                  <span class="uc-go" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <hr class="lp-rule" />
+
+    {/* Market tension */}
+    <section class="lp-section market">
+      <div class="lp-container">
+        <blockquote class="market-quote">
+          <p>
+            Gartner forecasts <strong>$206 billion</strong> in agent-software spending in 2026, and
+            expects <strong>over 40%</strong> of agentic-AI projects to be cancelled by 2027.
+          </p>
+        </blockquote>
+        <p class="lp-lede market-note">
+          The tooling is maturing far faster than the average organization's ability to govern and
+          pay for it. The difference is in the plumbing, which is exactly what this directory maps.
+        </p>
+      </div>
+    </section>
+
+    {/* Closing CTA */}
+    <section class="lp-section cta">
+      <div class="lp-container">
+        <h2 class="lp-display cta-head">Start from the primitive, or the provider you're on.</h2>
+        <div class="lp-actions cta-actions">
+          <a class="lp-btn lp-btn-primary" href="/primitives/">Browse the directory</a>
+          <a class="lp-btn lp-btn-secondary" href="/compare/">Compare providers</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <SiteFooter />
+</Landing>
+
+<style>
+  /* Hero */
+  .hero {
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+  }
+  .hero-copy {
+    max-width: 52rem;
+  }
+  .hero .lp-lede {
+    margin-top: 1.25rem;
+    max-width: 56ch;
+  }
+  .hero .lp-actions {
+    margin-top: 1.75rem;
+  }
+  .hero-diagram {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--ai-border);
+    border-radius: 0.6rem;
+    background: var(--ai-surface);
+  }
+  .hero-diagram-cap {
+    margin: 1rem 0 0;
+    text-align: center;
+    color: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 0.78rem;
+  }
+  /* On narrow screens, keep the blueprint readable by letting it scroll
+     horizontally rather than shrinking the labels into illegibility. */
+  @media (max-width: 48rem) {
+    .hero-diagram {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hero-diagram :global(.fd svg) {
+      min-width: 640px;
+    }
+  }
+
+  .section-lede {
+    margin-top: 0.75rem;
+    margin-bottom: 2rem;
+    max-width: 58ch;
+  }
+
+  /* 12 primitives grid */
+  .prim-grid {
+    list-style: none;
+    margin: 0 0 1.75rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    border: 1px solid var(--ai-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+  .prim-cell {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    padding: 1rem 1.1rem;
+    border-right: 1px solid var(--ai-border);
+    border-bottom: 1px solid var(--ai-border);
+  }
+  .prim-n {
+    font-family: var(--ai-font-mono);
+    font-size: 0.85rem;
+    color: var(--ai-accent-text);
+    font-weight: 500;
+  }
+  .prim-label {
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  /* Coverage */
+  .coverage-wrap {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Differentiator */
+  .diff {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+  .diff-list {
+    list-style: none;
+    margin: 1.5rem 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .diff-list li {
+    position: relative;
+    padding-left: 1.5rem;
+    color: var(--ai-ink-muted);
+  }
+  .diff-list li::before {
+    content: '●';
+    position: absolute;
+    left: 0;
+    top: 0.05em;
+    font-size: 0.7em;
+    color: var(--ai-accent);
+  }
+  .diff-list strong {
+    color: var(--ai-ink);
+    font-weight: 600;
+  }
+  .diff-list code,
+  .diff-snippet code {
+    font-family: var(--ai-font-mono);
+    font-size: 0.85em;
+  }
+  .diff-snippet {
+    margin: 0;
+    padding: 1.25rem 1.4rem;
+    background: var(--ai-surface-2);
+    border: 1px solid var(--ai-border);
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    font-family: var(--ai-font-mono);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--ai-ink);
+    white-space: pre;
+  }
+  .composer-run {
+    margin: 1.5rem 0 0.6rem;
+    color: var(--ai-ink-muted);
+  }
+  .composer-cmd {
+    font-size: 0.82rem;
+  }
+
+  /* Use cases */
+  .uc-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+  .uc-card a {
+    display: grid;
+    gap: 0.4rem;
+    height: 100%;
+    padding: 1.25rem;
+    border: 1px solid var(--ai-border);
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: var(--ai-ink);
+    background: var(--ai-surface);
+    transition:
+      border-color 180ms ease,
+      transform 180ms ease;
+  }
+  .uc-card a:hover {
+    border-color: var(--ai-accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .uc-card a:hover {
+      transform: translateY(-2px);
+    }
+  }
+  .uc-anchor {
+    font-family: var(--ai-font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ai-accent-text);
+  }
+  .uc-title {
+    font-family: var(--ai-font-serif);
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .uc-go {
+    color: var(--ai-ink-muted);
+  }
+
+  /* Market */
+  .market-quote {
+    margin: 0;
+    border: none;
+    padding: 0;
+  }
+  .market-quote p {
+    font-family: var(--ai-font-serif);
+    font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 0;
+    max-width: 24ch;
+  }
+  .market-quote strong {
+    color: var(--ai-accent-text);
+    font-weight: inherit;
+  }
+  .market-note {
+    margin-top: 1.5rem;
+    max-width: 52ch;
+  }
+
+  /* Closing CTA */
+  .cta {
+    text-align: center;
+  }
+  .cta-head {
+    font-size: clamp(1.9rem, 4.5vw, 3.4rem);
+    max-width: 18ch;
+    margin-inline: auto;
+  }
+  .cta-actions {
+    justify-content: center;
+    margin-top: 1.75rem;
+  }
+
+  @media (max-width: 52rem) {
+    .diff {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

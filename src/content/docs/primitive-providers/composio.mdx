@@ -1,0 +1,50 @@
+---
+title: Composio
+description: A managed tool/integration layer, 1,000+ toolkits (20,000+ tools) with the OAuth/API-key/token-refresh lifecycle handled per end user, delivered to agents via native SDKs or MCP.
+providerType: primitive
+owns: Tools & integrations (authenticated connectors)
+position: A managed tool/integration layer, 1,000+ toolkits (20,000+ tools) with the OAuth/API-key/token-refresh lifecycle handled per end user, delivered to agents via provider-native SDKs or MCP.
+lastVerified: 2026-06-17
+pricingUrl: https://composio.dev/pricing
+primitives:
+  tools: 3
+  triggers: 2
+  identity: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Tools &amp; integrations (authenticated connectors) (primitive #3).
+
+A **managed tool/integration layer**: 1,000+ toolkits (20,000+ tools) with the
+OAuth/API-key/token-refresh lifecycle handled per end user, delivered to agents via provider-native
+SDKs (OpenAI/Anthropic/LangChain/CrewAI) or **MCP**. Adds managed auth, event triggers/webhooks,
+tool search, context management, and a sandboxed workbench.
+
+## Where it plugs in
+
+The integration + auth layer beneath any agent framework; generate an MCP URL bound to selected
+toolkits, or call `session.tools()` in a native SDK. **Rube** is a hosted MCP server connecting chat
+tools to 500+ apps from one URL.
+
+## Cost
+
+*As of June 2026, confirmed.* Metered per tool call. "Totally Free" $0 (20K calls/mo); "Ridiculously
+Cheap" $29/mo (200K calls, $0.299/1k overage); "Serious Business" $229/mo (2M calls, $0.249/1k);
+Enterprise custom.
+
+## Pitfalls
+
+- Per-tool-call billing: high-frequency loops run up overage.
+- Triggers are webhook-only (need a public, signature-verifying endpoint), no built-in cron.
+- MCP servers only resolve accounts under their bound auth config.
+- **MCP API-key enforcement is on by default for new orgs since March 2026** (can break older
+  unauthenticated setups).
+- An integration/auth layer, not a runtime or model provider.
+- Terminology changed (apps→toolkits, actions→tools), so old tutorials may be stale.
+
+---
+
+Compare Composio with the other tools & integrations providers in the [per-primitive comparison](/compare/).

@@ -1,0 +1,130 @@
+---
+/**
+ * CoverageMap: the report's §3 coverage map, generated from page frontmatter.
+ * Rows are providers of the given `type`, columns are the 12 primitives, cells
+ * are ● / ◐ / ○ derived from each page's `primitives` scores. Change a score on
+ * a provider page and this table updates everywhere it is used.
+ */
+import { getCollection } from 'astro:content';
+import { PRIMITIVES, scoreSymbol, scoreLabel, rankBySelfSufficiency } from '../lib/scoring';
+
+interface Props {
+  /** Which provider set to render. Defaults to platforms. */
+  type?: 'platform' | 'primitive';
+}
+const { type = 'platform' } = Astro.props;
+
+const entries = await getCollection('docs', (e) => e.data.providerType === type);
+const providers = rankBySelfSufficiency(
+  entries.map((e) => ({
+    slug: e.id,
+    title: e.data.title,
+    shortName: e.data.title.split(': ')[0],
+    href: `/${e.id}/`,
+    primitives: e.data.primitives ?? {},
+  })),
+);
+---
+
+<div class="coverage-scroll">
+  <table class="coverage-map">
+    <thead>
+      <tr>
+        <th scope="col" class="provider-col">Provider</th>
+        {PRIMITIVES.map((p) => <th scope="col" title={p.label}>{p.short}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        providers.map((provider) => (
+          <tr>
+            <th scope="row" class="provider-col">
+              <a href={provider.href}>{provider.shortName}</a>
+            </th>
+            {PRIMITIVES.map((p) => {
+              const score = provider.primitives[p.key];
+              const symbol = scoreSymbol(score);
+              return (
+                <td data-symbol={symbol} title={`${p.label}: ${scoreLabel(score)}`}>
+                  <span aria-hidden="true">{symbol}</span>
+                  <span class="sr-only">{scoreLabel(score)}</span>
+                </td>
+              );
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+<p class="coverage-legend">
+  <strong>●</strong> strong first-party · <strong>◐</strong> partial / preview / adjacent ·
+  <strong>○</strong> not offered (bring your own)
+</p>
+
+<style>
+  .coverage-scroll {
+    overflow-x: auto;
+  }
+  table.coverage-map {
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    width: 100%;
+    border: 1px solid var(--ai-border, var(--sl-color-gray-5));
+  }
+  .coverage-map th,
+  .coverage-map td {
+    border: none;
+    border-bottom: 1px solid var(--ai-border, var(--sl-color-gray-5));
+    padding: 0.35rem 0.5rem;
+    text-align: center;
+  }
+  .coverage-map tbody tr:last-child :is(th, td) {
+    border-bottom: none;
+  }
+  .coverage-map thead th {
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    border-bottom: 2px solid var(--ai-border-strong, var(--sl-color-gray-4));
+    background: var(--ai-surface-2, var(--sl-color-gray-6));
+  }
+  .coverage-map .provider-col {
+    text-align: left;
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    background: var(--sl-color-bg);
+    font-weight: 600;
+  }
+  .coverage-map tbody td {
+    font-family: var(--ai-font-mono, monospace);
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .coverage-map td[data-symbol='●'] {
+    color: var(--ai-strong, #1a7f37);
+  }
+  .coverage-map td[data-symbol='◐'] {
+    color: var(--ai-partial, #bc4c00);
+  }
+  .coverage-map td[data-symbol='○'] {
+    color: var(--ai-none, var(--sl-color-gray-4));
+  }
+  .coverage-legend {
+    font-size: 0.8rem;
+    color: var(--ai-ink-muted, var(--sl-color-gray-2));
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>

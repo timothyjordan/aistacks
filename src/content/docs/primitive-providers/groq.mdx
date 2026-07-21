@@ -1,0 +1,47 @@
+---
+title: Groq
+description: Ultra-low-latency LLM inference on custom LPU hardware via GroqCloud, OpenAI-compatible, with a server-side agentic tool-use loop (Groq Compound).
+providerType: primitive
+owns: Model / LLM access (ultra-low-latency inference)
+position: Fast inference on custom LPU hardware via GroqCloud, OpenAI-compatible, at 300–1,000+ tokens/sec for open-weight models, plus a server-side agentic layer (Groq Compound) that runs a full tool-use loop in one API call.
+lastVerified: 2026-06-17
+pricingUrl: https://groq.com/pricing
+primitives:
+  model: 3
+  tools: 2
+  sandbox: 1
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Model / LLM access (ultra-low-latency inference) (primitive #1).
+
+Fast inference on custom **LPU** hardware via **GroqCloud**, OpenAI-compatible, at 300–1,000+
+tokens/sec for open-weight models. Adds a server-side agentic layer (**Groq Compound**) that runs a
+full tool-use loop (web search, code exec, browser) in one API call.
+
+## Where it plugs in
+
+Point any OpenAI-SDK app at `api.groq.com/openai/v1` (mostly compatible); drive with frameworks
+(LangGraph, OpenAI Agents SDK) on top. Hosted code-execution and browser tools; MCP remote tools;
+local function calling.
+
+## Cost
+
+*As of June 2026.* Per-token. Llama 3.1 8B Instant $0.05/$0.08; Llama 4 Scout $0.11/$0.34; GPT-OSS
+120B $0.15/$0.60; Llama 3.3 70B $0.59/$0.79. Prompt caching and Batch each cut 50%. Tools: web
+search $5–$8/1k, code exec $0.18/hr, browser $0.08/hr.
+
+## Pitfalls
+
+- Tight org-level free-tier rate limits (429s).
+- The Responses API (beta) is **not stateful**: resend full history.
+- Compound unavailable for HIPAA/sovereign endpoints.
+- Open-weight models only (no GPT/Claude).
+- No first-party fine-tuning, embeddings, vector store, memory, or observability.
+
+---
+
+Compare Groq with the other model providers in the [per-primitive comparison](/compare/).

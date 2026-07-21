@@ -1,0 +1,68 @@
+---
+title: Workato
+description: The enterprise iPaaS analog to Composio, a mature integration platform of 1,000+ connectors and recipe-based workflows, now exposed to agents as callable skills in a no-code agent layer.
+providerType: primitive
+owns: Tools & integrations (+ triggers), enterprise iPaaS
+position: The enterprise iPaaS analog to Composio, a mature integration platform of 1,000+ connectors and recipe-based workflows, now exposed to agents as callable skills wrapped in a no-code agent layer, with bring-your-own-LLM rather than first-party models.
+lastVerified: 2026-06-17
+primitives:
+  tools: 3
+  triggers: 3
+  rag: 2
+  identity: 2
+  guardrails: 2
+  durable: 1
+  memory: 1
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Tools &amp; integrations (+ triggers), enterprise iPaaS (primitive #3).
+
+The enterprise **iPaaS** analog to Composio. Workato's center of gravity is a mature integration
+platform (1,000+ pre-built connectors and recipe-based workflows) that it now exposes to agents as
+callable **skills**, wrapped in a no-code agent layer (**Agent Studio** builds agents called
+"genies"; **Agent Orchestrator** / **AI Hub** coordinate and govern them). For agent builders, its
+value is the same as Composio's but aimed at large enterprises: a deep, authenticated catalog of
+business-system integrations plus a rich trigger model, with bring-your-own-LLM (Claude default,
+OpenAI, Azure OpenAI, Bedrock) rather than first-party models.
+
+## Where it plugs in
+
+As the **tools/integrations + triggers** layer an agent calls to act on enterprise systems
+(Salesforce, SAP, Oracle, Workday, NetSuite, Slack, Teams). Genies consume external **MCP** servers
+(token + OAuth2), support **A2A**, and reuse recipes as skills; the trigger menu is the most complete
+here (polling, real-time/webhook, scheduled, and change-data-capture), so agents can act proactively
+on external events. Knowledge bases (semantic search), data tables (memory), RBAC + runtime
+connections (identity), built-in guardrails + human-in-the-loop approvals, and log streaming to
+S3/Splunk/Datadog round out a genuinely full no-code stack.
+
+## Cost
+
+*As of June 2026.* **Contact-sales / quote-based only**, no public prices. Driven by recipes, task
+volume, connector tiers (premium SAP/Oracle connectors cost extra), seats, on-prem agents, and
+edition. Third-party (Vendr) benchmarks, *not* vendor-confirmed: Business Edition ~$120k/yr list
+(negotiated ~$62k–$79k), Enterprise ~$180k/yr list (negotiated ~$84k–$128k); base workspaces
+~$10k+/yr.
+
+## Pitfalls
+
+- It is a **business-user, no-code product, not a developer SDK/runtime**: its primary surface is a
+  visual recipe builder, not a programmable agent API, so it sits below the report's platform peers
+  on the dimensions that matter to developers (it is best read as a single-primitive provider, the
+  enterprise-iPaaS analog to Composio, *not* a platform peer of Bedrock AgentCore / Vertex Agent
+  Engine / Cloudflare Agents).
+- Opaque six-figure pricing structurally excludes indie/small teams (no free or usage-based
+  developer tier like E2B/Pinecone/Composio).
+- It is an **LLM consumer/router, not a model provider**.
+- "Durable execution" is workflow-automation reliability (retries/approvals), not a Temporal-style
+  engine.
+- No dedicated eval/scoring framework (observability is conversation debugging + log streaming).
+- The "1,000+/thousands of connectors" figure is marketed but not exactly enumerated on Workato's
+  own page, and HIPAA was not confirmed in the primary docs reviewed (SOC 2, PCI, ISO are).
+
+---
+
+Compare Workato with the other tools & integrations providers in the [per-primitive comparison](/compare/).

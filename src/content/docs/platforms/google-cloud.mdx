@@ -1,0 +1,62 @@
+---
+title: "Google Cloud: Vertex AI Agent Engine"
+description: "The most vertically-integrated first-party agent platform: build code-first with ADK or low-code Agent Studio, run on the managed Agent Engine runtime, all governed by Cloud IAM."
+providerType: platform
+position: "The most vertically-integrated first-party agent platform: code-first with ADK or low-code Agent Studio, on the managed Agent Engine runtime, all governed by Cloud IAM."
+lastVerified: 2026-06-17
+pricingUrl: https://cloud.google.com/vertex-ai/pricing
+skill: build-on-google-cloud
+primitives:
+  model: 3
+  runtime: 3
+  tools: 3
+  durable: 3
+  sandbox: 3
+  memory: 3
+  rag: 3
+  identity: 3
+  observability: 3
+  guardrails: 3
+  deploy: 3
+  triggers: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** The most vertically-integrated first-party agent platform. You build agents code-first with the open-source Agent Development Kit (ADK) or low-code Agent Studio, run them on the fully managed **Agent Engine** runtime, and everything is governed by Cloud IAM. Google was named highest in *Ability to Execute* in Gartner's April 2026 Midcycle update of the Magic Quadrant for AI Application Development Platforms.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | Vertex Model Garden / Gemini API: Gemini 3.x and 2.5 (Pro, Flash, Flash-Lite) plus 200+ models incl. Anthropic Claude, Llama; multimodal, fine-tuning | GA |
+| Runtime & orchestration | ADK (loop, planning, Sequential/Parallel/Loop workflow agents), multi-agent via Agent2Agent (A2A); Agent Engine hosts and scales | GA |
+| Tools & integrations | ADK function calling, hosted tools (Google Search grounding, code exec), MCP support, Application Integration connectors | GA |
+| Durable execution | Sessions persist thread state with checkpoint events; human-in-the-loop pauses; Cloud Workflows/Tasks for surrounding retries | GA |
+| Secure compute / sandbox | Agent Engine **Code Execution** sandbox (BYOC, snapshots), reached **GA ~Feb 2026**; Computer Use sandbox still preview | GA / preview |
+| State & memory | Sessions (short-term, GA) + **Memory Bank** (long-term facts, GA); Vector Search / AlloyDB for embeddings | GA |
+| Knowledge / RAG | Vertex AI Search, RAG Engine, text-embedding models, Vector Search; grounding-with-your-data | GA |
+| Identity, auth & secrets | **Agent Identity** on Cloud IAM with IAM Conditions for scoped session access; Agent Gateway; Secret Manager | GA |
+| Observability & eval | Cloud Trace/Logging/Monitoring tracing; Agent Evaluation service + Example Store | GA |
+| Guardrails & safety | Gemini configurable content filters + **Model Armor** (prompt-injection, jailbreak, DLP/PII) as a separate service | GA |
+| Deployment & scaling | Agent Engine fully managed autoscale, **idle agents not billed**; Cloud Run as container alternative | GA |
+| Triggers & scheduling | Not native to Agent Engine: wire up Cloud Scheduler, Pub/Sub, Eventarc, Cloud Tasks | GA |
+
+## Cost
+
+*As of June 2026,* consumption-based, multi-dimensional. Agent Engine runtime $0.0864/vCPU-hour + $0.0090/GB-hour (free tier 50 vCPU-hours + 100 GB-hours/mo); Sessions/Memory Bank $0.25 per 1,000 stored events/memories; Gemini 2.5 Pro $1.25/$10 per 1M in/out. *Note: a $0.50-per-1,000 memory-retrieval rate circulated in secondary sources could not be confirmed on Google's pricing page (retrieval may instead bill against vCPU-hours); treat it as unconfirmed.*
+
+## Pitfalls
+
+1. Pricing is multi-dimensional: one user turn can fire several billing meters, making spend hard to forecast.
+2. Content filtering (model-level) and prompt-injection/PII (Model Armor) are two separate configurations and bills.
+3. Triggers/scheduling are not in Agent Engine; you assemble them from other GCP services.
+4. The platform is mid-rebrand toward "Gemini Enterprise Agent Platform," so names and pricing dates shifted through late-2025/early-2026. Verify current figures.
+
+---
+
+Building only on Google Cloud? Install the **[`build-on-google-cloud`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-google-cloud)**
+agent skill, which constrains an agent to Google Cloud primitives and names what you must bring yourself.
+Want to mix Google Cloud with best-of-breed pieces? See the [per-primitive comparison](/compare/).

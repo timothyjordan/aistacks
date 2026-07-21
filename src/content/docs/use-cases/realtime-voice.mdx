@@ -1,0 +1,37 @@
+---
+title: Real-time voice / low-latency agent
+description: Recommended single-provider and best-of-breed stacks for a sub-second, streaming-audio agent that makes tool calls in the hot path.
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+
+*Sub-second responses, streaming audio, tool calls in the loop.*
+
+**Anchor primitive:** low-latency inference at the edge.
+
+## Recommended stacks
+
+- **Single-provider:** OpenAI (Realtime API + Agents SDK), the most mature real-time voice stack.
+- **Best-of-breed:** **Groq** for ultra-low-latency text inference, **OpenAI Realtime / a TTS-STT provider** for audio, a lightweight loop, **Cloudflare Workers** at the edge for minimal network latency, minimal RAG (precomputed/cached).
+
+```mermaid
+flowchart LR
+    V["Voice in"] --> E["Edge host: Cloudflare Workers"]
+    E --> STT["Speech-to-text"]
+    STT --> A["Fast loop"]
+    A --> M["Model: Groq (LPU) / GPT Realtime"]
+    A --> TL["Few cached tools"]
+    A --> TTS["Text-to-speech"]
+    TTS --> V2["Voice out"]
+```
+
+## Why
+
+Every millisecond counts. Groq's LPU inference and Cloudflare's edge proximity minimize latency; keep
+RAG and durability out of the hot path (precompute, cache, or defer).
+
+<LinkCard
+  title="realtime-voice-agent skill"
+  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/realtime-voice-agent"
+  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+/>

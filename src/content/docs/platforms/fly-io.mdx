@@ -1,0 +1,63 @@
+---
+title: "Fly.io: global Machines compute"
+description: A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with secure sandboxing of LLM-generated code via Sprites.dev.
+providerType: platform
+position: A developer cloud running apps as fast-booting Firecracker micro-VMs globally; the standout is secure sandboxing of LLM-generated code via Sprites.dev. No model inference, agent runtime, RAG, evals, or guardrails.
+lastVerified: 2026-06-17
+pricingUrl: https://fly.io/docs/about/pricing/
+skill: build-on-fly-io
+primitives:
+  model: 0
+  runtime: 0
+  tools: 1
+  durable: 3
+  sandbox: 3
+  memory: 1
+  rag: 0
+  identity: 2
+  observability: 2
+  guardrails: 0
+  deploy: 3
+  triggers: 1
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with autostop/autostart scale-to-zero. The standout for agents is **secure sandboxing of LLM-generated code**, formalized in early 2026 as **Sprites.dev** (stateful checkpoint/restore sandboxes with scale-to-zero billing). **No model inference** (GPUs were deprecated), no agent runtime, RAG, evals, or guardrails.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | **None**: GPUs deprecated/unavailable after Aug 1; run your own inference server in a Machine, but no first-party model API | none |
+| Runtime & orchestration | **None**: Fly provides the VM substrate; bring your own framework (LangGraph, custom loops) | none |
+| Tools & integrations | No hosted tool catalog/MCP product, though MCP servers deploy as ordinary Fly apps; Sprites ships Go/TS/Python/Elixir SDKs + Claude Skills | partner |
+| Durable execution | **Sprites.dev** stateful sandboxes: copy-on-write checkpoint (~300ms) / restore (&lt;1s), pause/resume (hibernate after ~30s idle). VM-level state preservation, not a step-function engine | GA |
+| Secure compute / sandbox | **Core strength**: ephemeral Fly Machines boot in a few hundred ms with **Firecracker kernel isolation**; Sprites.dev = hardware-isolated persistent Linux computers (≤8 CPU/16 GB), per-sprite HTTPS URLs, L3/DNS egress policies | GA |
+| State & memory | No agent session/memory abstraction or vector store; storage substrate only: Fly Volumes ($0.15/GB-mo), Sprites' persistent ext4, managed Postgres, partner Upstash Redis | partner |
+| Knowledge / RAG | **None**: self-assemble on Postgres/pgvector or LanceDB + Tigris | none |
+| Identity, auth & secrets | Fly Secrets (encrypted env vars) + a KMS-like Secrets API; org/app access control. No dedicated agent identity | GA |
+| Observability & eval | Managed Prometheus (VictoriaMetrics/MetricsQL) + Grafana + logs. Infra-level only: no agent tracing/LLM evals | GA |
+| Guardrails & safety | **None**: infrastructure-layer safety only (kernel isolation, network egress controls) | none |
+| Deployment & scaling | **Core strength**: deploy OCI containers as Machines across regions behind anycast Fly Proxy; autostop/autostart scale-to-zero; suspend for faster cold starts; per-second billing | GA |
+| Triggers & scheduling | No first-party cron/queue/webhook bus; build it yourself (cron in a Machine, or create ephemeral Machines via the Machines API); partner Upstash QStash | partner |
+
+## Cost
+
+*As of June 2026, confirmed.* Per-second VM billing. shared-cpu-1x/256MB ~$2.02/mo, performance-1x/2GB ~$32.19/mo; Volumes $0.15/GB-mo; egress $0.02/GB (NA/EU). **Sprites.dev:** $0.07/CPU-hr + $0.04375/GB-hr RAM + $0.000027/GB-hr storage (a 4-hour coding session ≈ $0.44, no idle-compute charge). GPUs deprecated after Aug 1.
+
+## Pitfalls
+
+1. No managed inference, agent runtime, RAG, evals, or guardrails. Pure infrastructure.
+2. Autostop/autostart only stops/starts *existing* Machines; true horizontal autoscaling needs the Machines API or an autoscaler.
+3. Scale-to-zero adds cold-start latency.
+4. Sprites cap at ~8 CPU/16 GB and keep ~5 checkpoints, built for individual agent/dev workflows, not platform-scale multitenancy.
+5. Volumes on stopped Machines still bill.
+
+---
+
+Building only on Fly.io? Install the **[`build-on-fly-io`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-fly-io)**
+agent skill, which constrains an agent to Fly.io primitives and names what you must bring yourself.
+Want to mix Fly.io with best-of-breed pieces? See the [per-primitive comparison](/compare/).

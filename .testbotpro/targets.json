@@ -1,0 +1,12 @@
+[
+  { "unit": "scoreSymbol", "impl": "/home/timothy/Development/aistacks/src/lib/scoring.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/scoreSymbol.md" },
+  { "unit": "normalizeScore", "impl": "/home/timothy/Development/aistacks/src/lib/scoring.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/normalizeScore.md" },
+  { "unit": "scoreLabel", "impl": "/home/timothy/Development/aistacks/src/lib/scoring.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/scoreLabel.md" },
+  { "unit": "selfSufficiency", "impl": "/home/timothy/Development/aistacks/src/lib/scoring.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/selfSufficiency.md" },
+  { "unit": "strongestPerPrimitive", "impl": "/home/timothy/Development/aistacks/src/lib/scoring.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/strongestPerPrimitive.md" },
+  { "unit": "rankBySelfSufficiency", "impl": "/home/timothy/Development/aistacks/src/lib/scoring.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/rankBySelfSufficiency.md" },
+  { "unit": "buildProviderSkill", "impl": "/home/timothy/Development/aistacks/src/lib/skills.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/buildProviderSkill.md" },
+  { "unit": "buildChoosePrimitiveSkill", "impl": "/home/timothy/Development/aistacks/src/lib/skills.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/buildChoosePrimitiveSkill.md" },
+  { "unit": "buildApplicationSkill", "impl": "/home/timothy/Development/aistacks/src/lib/skills.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/buildApplicationSkill.md" },
+  { "unit": "buildComposeStackSkill", "impl": "/home/timothy/Development/aistacks/src/lib/skills.ts", "spec": "/home/timothy/Development/aistacks/.testbotpro/specs/buildComposeStackSkill.md" }
+]

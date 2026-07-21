@@ -1,0 +1,75 @@
+---
+/**
+ * Landing layout: the standalone shell for the marketing front door at `/`.
+ * Reuses the brand tokens (theme.css) and the Astro Fonts API faces (preloaded),
+ * and mirrors Starlight's theme handling so light/dark state is shared with the
+ * docs (same `starlight-theme` localStorage key, set before paint to avoid flash).
+ */
+import { Font } from 'astro:assets';
+import '../styles/theme.css';
+import './landing.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = 'AI Stacks: the building blocks of production AI agents',
+  description = 'An open-source directory of the primitives, platforms, and canonical building blocks for production AI agents. 15 platforms and 16 providers scored against a 12-primitive taxonomy, built to be read by agents.',
+} = Astro.props;
+
+const GA_ID = import.meta.env.PUBLIC_GA_ID;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://aistacks.dev').href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {/* Set theme before paint; shares the docs' localStorage key. */}
+    <script is:inline>
+      (() => {
+        try {
+          const pref = localStorage.getItem('starlight-theme') || 'auto';
+          const dark =
+            pref === 'dark' ||
+            (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        } catch {
+          document.documentElement.dataset.theme = 'light';
+        }
+      })();
+    </script>
+
+    <Font cssVariable="--font-newsreader" preload />
+    <Font cssVariable="--font-plex-sans" preload />
+    <Font cssVariable="--font-plex-mono" />
+
+    {
+      GA_ID && (
+        <>
+          <script
+            type="text/partytown"
+            async
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+          />
+          <script type="text/partytown" is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`} />
+        </>
+      )
+    }
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

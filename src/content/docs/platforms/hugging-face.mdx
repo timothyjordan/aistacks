@@ -1,0 +1,63 @@
+---
+title: "Hugging Face: models / Inference / Spaces"
+description: An end-to-end ML platform around the Hub, with serverless Inference Providers, dedicated Endpoints, Spaces for hosted apps, and the open-source smolagents runtime.
+providerType: platform
+position: An end-to-end ML platform around the Hub with serverless Inference Providers, dedicated Endpoints, Spaces, and the open-source smolagents runtime; durable execution, identity, memory/RAG, and guardrails are left to you.
+lastVerified: 2026-06-17
+pricingUrl: https://huggingface.co/pricing
+skill: build-on-hugging-face
+primitives:
+  model: 3
+  runtime: 3
+  tools: 3
+  durable: 0
+  sandbox: 3
+  memory: 1
+  rag: 1
+  identity: 2
+  observability: 2
+  guardrails: 0
+  deploy: 3
+  triggers: 0
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** An end-to-end ML platform around the Hub, with serverless **Inference Providers** (one token routing 200+ models across ~20 partner clouds), dedicated Inference Endpoints, and Spaces for hosted apps. Its agent runtime is the open-source **smolagents** (CodeAgent/ToolCallingAgent, multi-agent, MCP, sandboxed code exec). Strong on model access, hosting, and the OSS runtime; durable execution, identity, managed memory/RAG, and guardrails are left to you.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | **Inference Providers**: one OpenAI-compatible router over 200+ models (Cerebras, Groq, Together, Fireworks, fal, Replicate…), spanning chat, VLM, embeddings, image, video, speech; fine-tuning via Transformers/TRL/AutoTrain; 1M+ Hub models | GA |
+| Runtime & orchestration | **smolagents**: ReAct loop; CodeAgent (writes Python actions) / ToolCallingAgent (JSON); hierarchical multi-agent. A library you run, not a hosted service | GA |
+| Tools & integrations | smolagents tools: function calling + tools from **MCP** servers, LangChain tools, and Hub Spaces. No proprietary connector catalog | GA |
+| Durable execution | **None**: smolagents keeps in-process memory during a run but doesn't survive restarts; add your own persistence | none |
+| Secure compute / sandbox | smolagents sandboxed executors (E2B, Modal, Blaxel cloud; self-hosted Docker/Wasm); docs warn LocalPythonExecutor is **not** a sandbox; Spaces give isolated containers | GA |
+| State & memory | In-run agent memory only; no managed long-term memory or first-party vector store. Supply your own | preview |
+| Knowledge / RAG | Building blocks (embedding models via Inference Providers, TEI for self-host, Datasets). **No managed RAG/knowledge base** | preview |
+| Identity, auth & secrets | HF User Access Tokens (fine-grained scopes), org billing, Enterprise Resource Groups, Spaces Secrets. No dedicated agent identity | GA |
+| Observability & eval | smolagents emits OpenTelemetry traces (view in Langfuse/Arize); Inference usage by model/provider. Tracing/eval relies on third-party OTel backends | GA |
+| Guardrails & safety | **None first-party**: self-deploy Hub safety models (Llama Guard, ShieldGemma); Enterprise admins can disable providers / set spend limits | none |
+| Deployment & scaling | **Inference Endpoints** (dedicated, autoscale, scale-to-zero after ~15 min idle, **502 cold-start**); Spaces (CPU/GPU, ZeroGPU, persistent storage); TGI for high-throughput | GA |
+| Triggers & scheduling | **None first-party**: only Hub webhooks for repo events; scheduled Space jobs are user-implemented | none |
+
+## Cost
+
+*As of June 2026, confirmed.* Inference Providers are no-markup pass-through (free credits: $0.10 free user, $2 PRO, $2/seat Team/Enterprise). Spaces GPU ~$0.40/hr (T4-small) to ~$23.50/hr (8×L40S); ZeroGPU overage $1/10 min (free quotas 3.5/25/45 min). Inference Endpoints: CPU ~$0.03–$0.07/hr, T4 ~$0.50/hr, A10G-small ~$1.00/hr. Subscriptions PRO $9, Team $20/seat, Enterprise $50/seat.
+
+## Pitfalls
+
+1. No managed agent-orchestration cloud: smolagents is a self-run library with no platform durable execution.
+2. No first-party guardrails, managed memory/vector, or RAG.
+3. No native cron/queue/event triggers for agents.
+4. Endpoint scale-to-zero adds cold-start latency (502 during spin-up, no request queueing).
+5. Free credits are tiny and don't apply when using a custom provider key.
+
+---
+
+Building only on Hugging Face? Install the **[`build-on-hugging-face`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-hugging-face)**
+agent skill, which constrains an agent to Hugging Face primitives and names what you must bring yourself.
+Want to mix Hugging Face with best-of-breed pieces? See the [per-primitive comparison](/compare/).

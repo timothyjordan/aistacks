@@ -1,0 +1,71 @@
+---
+title: "AWS: Bedrock AgentCore"
+description: "The most modular hyperscaler agent platform: independently-usable, framework-agnostic services for runtime, memory, gateway, identity, sandbox, and observability."
+providerType: platform
+position: "The most modular hyperscaler offering: a set of independently-usable, framework-agnostic services that work with any framework and any model, in or outside Bedrock."
+lastVerified: 2026-06-17
+pricingUrl: https://aws.amazon.com/bedrock/agentcore/pricing/
+skill: build-on-aws
+primitives:
+  model: 3
+  runtime: 3
+  tools: 3
+  durable: 3
+  sandbox: 3
+  memory: 3
+  rag: 3
+  identity: 3
+  observability: 3
+  guardrails: 3
+  deploy: 3
+  triggers: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** The most *modular* hyperscaler offering. **Bedrock AgentCore** (GA October 2025) is a
+set of independently-usable, framework-agnostic services: Runtime, Harness, Memory, Gateway,
+Identity, Browser, Code Interpreter, Observability, Policy, Evaluations. It works with any framework
+(Strands, LangGraph, CrewAI, LlamaIndex, OpenAI Agents SDK, Google ADK) and any model in or outside
+Bedrock.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | Amazon Bedrock serverless model catalog (Claude, Nova/Titan, Llama, Mistral, Cohere; OpenAI & Gemini via AgentCore); fine-tuning/RFT; agents can call any external model | GA |
+| Runtime & orchestration | **AgentCore Runtime** (serverless, true per-session isolation, HTTPS endpoint); **Harness** managed agent loop; any framework + A2A; legacy Bedrock Agents/Flows | GA |
+| Tools & integrations | **AgentCore Gateway** turns APIs/Lambda/OpenAPI into MCP tools and connects existing MCP servers; **Registry** governs agents/tools | GA |
+| Durable execution | Runtime async jobs up to **8 hours** (15-min sync cap); session persistence; AWS Step Functions for durable, retryable, wait-for-callback HITL | GA |
+| Secure compute / sandbox | **AgentCore Code Interpreter** (Python/JS/TS) and **Browser** (managed isolated cloud browser); Harness sessions run in isolated microVMs | GA |
+| State & memory | **AgentCore Memory**: short-term + long-term with extraction/consolidation, sharable across agents; OpenSearch Serverless for vectors | GA |
+| Knowledge / RAG | **Bedrock Knowledge Bases**: managed ingest/embed/retrieve + NL-to-SQL for structured data | GA |
+| Identity, auth & secrets | **AgentCore Identity**: agent/workload identity, scoped access, works with Cognito/Okta/Entra/Auth0; OAuth2/API-key credential providers; Secrets Manager | GA |
+| Observability & eval | **AgentCore Observability** (OpenTelemetry traces via CloudWatch); **Evaluations** (built-in evaluators, batch, A/B, recommendations) | GA |
+| Guardrails & safety | **Bedrock Guardrails** (content, PII, denied topics, contextual grounding, image toxicity) + **AgentCore Policy** (deterministic Cedar/NL pre-execution authorization per tool call) | GA |
+| Deployment & scaling | Runtime fully serverless, fast cold starts, per-session isolation; container images ≤2 GB or code ≤250 MB; no charge during idle waits | GA |
+| Triggers & scheduling | No AgentCore-native scheduler; use EventBridge (cron/event/webhooks), SQS/SNS, Lambda | GA |
+
+## Cost
+
+*As of June 2026, all figures confirmed against the AWS pricing page.* Runtime/Browser/Code
+Interpreter $0.0895/vCPU-hour + $0.00945/GB-hour, idle/I-O-wait CPU not billed; Memory $0.25/1,000
+short-term events, $0.75/1,000 long-term records-month built-in ($0.25 self-managed), $0.50/1,000
+retrievals; Gateway $0.005/1,000 API invocations; Identity $0.010/1,000 token requests; Policy
+$0.000025/authorization. Bedrock model inference and CloudWatch billed separately.
+
+## Pitfalls
+
+1. Runtime is capped at 2 vCPU / 8 GB per session and no GPU; sessions die after 15 min idle or 8h max.
+2. No native scheduler: EventBridge/SQS/Lambda required.
+3. Full value assumes you are already on AWS (IAM, CloudWatch, Cognito).
+4. Default 1,000 (or 500 in some regions) active sessions per account; raising needs a quota request.
+
+---
+
+Building only on AWS? Install the **[`build-on-aws`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-aws)**
+agent skill, which constrains an agent to AWS primitives and names what you must bring yourself.
+Want to mix AWS with best-of-breed pieces? See the [per-primitive comparison](/compare/) and the
+[back-office workflow stack](/use-cases/back-office-workflow/), where AWS is the single-provider pick.

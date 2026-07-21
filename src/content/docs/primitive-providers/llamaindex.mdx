@@ -1,0 +1,51 @@
+---
+title: LlamaIndex
+description: The canonical document-agent framework, strongest at RAG via LlamaParse, Extract, and a managed Index, combined with code-first orchestration through Workflows.
+providerType: primitive
+owns: Knowledge / RAG
+position: An open-source data framework plus LlamaCloud for document-centric agents, strongest at RAG and repositioned from "RAG framework" to "document agent" platform.
+lastVerified: 2026-06-17
+pricingUrl: https://www.llamaindex.ai/pricing
+primitives:
+  rag: 3
+  runtime: 2
+  durable: 1
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Knowledge / RAG (primitive #7).
+
+An open-source data framework plus **LlamaCloud** for document-centric agents. Strongest at RAG:
+**LlamaParse** (agentic OCR over 130+ formats), Extract, and a managed Index, combined with
+code-first orchestration via **Workflows 1.0 / AgentWorkflow**. Repositioned from "RAG framework" to
+"document agent" platform.
+
+## Where it plugs in
+
+Model-agnostic; pluggable embeddings (OpenAI/Cohere/Bedrock) and vector backends (Pinecone, Qdrant,
+Mongo, Astra); MCP consumer; deploy as a Workflows server over HTTP. Durable pause/resume via
+`Context.to_dict()`/`from_dict()` then `run(ctx=...)` (note: there is **no `run_from` method** despite
+some docs phrasing).
+
+## Cost
+
+*As of June 2026.* OSS free (MIT). LlamaCloud credit-based, 1,000 credits = $1.25: Free $0 (10K
+credits); Starter $50/mo (40K credits, PAYG up to ~$500/mo); Pro $500/mo (400K credits, PAYG up to
+~$5,000/mo). Basic parse 1 credit/page; Agentic tiers higher.
+
+## Pitfalls
+
+- Not an LLM provider (bring your own model).
+- Concurrency is plan-gated (~5 Starter / 20 Pro).
+- PAYG hard-capped per tier.
+- No native sandbox/guardrails.
+- Observability via third parties (Arize Phoenix/LlamaTrace, Langfuse).
+- VPC deploy is Enterprise-only.
+
+---
+
+LlamaIndex is the reference document-agent layer for [RAG-heavy stacks](/use-cases/). Compare it with
+other knowledge providers in the [per-primitive comparison](/compare/#7--knowledge--rag).

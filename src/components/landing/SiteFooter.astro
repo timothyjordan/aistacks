@@ -1,0 +1,144 @@
+---
+/**
+ * Landing footer: directory links, the agent-readable artifacts, source/license,
+ * and a closing note. Quiet, hairline-separated.
+ */
+const cols = [
+  {
+    title: 'Directory',
+    links: [
+      { label: 'The 12 primitives', href: '/primitives/' },
+      { label: 'Compare providers', href: '/compare/' },
+      { label: 'Platforms', href: '/platforms/aws/' },
+      { label: 'Use-case stacks', href: '/use-cases/customer-support-rag-chat/' },
+    ],
+  },
+  {
+    title: 'For agents',
+    links: [
+      { label: 'llms.txt', href: '/llms.txt' },
+      { label: 'llms-full.txt', href: '/llms-full.txt' },
+      { label: 'Per-page .md', href: '/platforms/aws.md' },
+      { label: 'Agent skills', href: 'https://github.com/timothyjordan/aistacks/tree/main/plugin/skills' },
+    ],
+  },
+  {
+    title: 'Open source',
+    links: [
+      { label: 'About', href: '/about/' },
+      { label: 'GitHub', href: 'https://github.com/timothyjordan/aistacks' },
+      { label: 'Contribute a provider', href: 'https://github.com/timothyjordan/aistacks/blob/main/CONTRIBUTING.md' },
+      { label: 'Changelog', href: '/changelog/' },
+      { label: 'Sources', href: '/sources/' },
+    ],
+  },
+];
+---
+
+<footer class="sf">
+  <hr class="lp-rule" />
+  <div class="lp-container sf-inner">
+    <div class="sf-brand">
+      <a href="/" class="sf-wordmark">AI Stacks</a>
+      <p class="sf-tagline">
+        The building blocks of production AI agents: scored, compared, and built to be read by agents.
+      </p>
+    </div>
+    <nav class="sf-cols" aria-label="Footer">
+      {
+        cols.map((col) => (
+          <div class="sf-col">
+            <h2 class="sf-col-title">{col.title}</h2>
+            <ul>
+              {col.links.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+  </div>
+  <div class="lp-container sf-legal">
+    <span>Code Apache&#8209;2.0 · data ODbL · content CC&#8209;BY&#8209;SA</span>
+    <span>Verified as of June 2026 · prices and maturity change monthly</span>
+  </div>
+</footer>
+
+<style>
+  .sf {
+    margin-top: clamp(3rem, 7vw, 6rem);
+  }
+  .sf-inner {
+    display: grid;
+    grid-template-columns: 1.3fr 2fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    padding-block: clamp(2.5rem, 5vw, 3.5rem);
+  }
+  .sf-wordmark {
+    font-family: var(--ai-font-serif);
+    font-weight: 560;
+    font-size: 1.3rem;
+    color: var(--ai-ink);
+    text-decoration: none;
+  }
+  .sf-tagline {
+    margin: 0.6rem 0 0;
+    color: var(--ai-ink-muted);
+    font-size: 0.92rem;
+    max-width: 34ch;
+  }
+  .sf-cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+  .sf-col-title {
+    font-family: var(--ai-font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ai-ink-muted);
+    margin: 0 0 0.8rem;
+  }
+  .sf-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .sf-col a {
+    color: var(--ai-ink);
+    text-decoration: none;
+    font-size: 0.92rem;
+    transition: color 160ms ease;
+  }
+  .sf-col a:hover {
+    color: var(--ai-accent-text);
+  }
+  .sf-legal {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--ai-border);
+    color: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 0.74rem;
+  }
+
+  @media (max-width: 52rem) {
+    .sf-inner {
+      grid-template-columns: 1fr;
+    }
+    .sf-cols {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

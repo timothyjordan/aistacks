@@ -1,0 +1,39 @@
+# Data and content licenses
+
+The code in this repository is licensed under Apache-2.0 (see `LICENSE`). The **data** and the
+**written content** are licensed separately, both under share-alike (copyleft) terms:
+
+- **Data**: the structured dataset under `data/` and the page frontmatter (provider scores,
+  pricing signals, capability facts, and the taxonomy that arranges them): **Open Database License
+  v1.0 (ODbL-1.0)**. Full text: `LICENSES/ODbL-1.0.txt`.
+- **Written content**: the Markdown/MDX prose under `src/content/` and the generated agent skills
+  under `skills/`: **Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0)**. Full
+  text: `LICENSES/CC-BY-SA-4.0.txt`.
+
+## What you can do
+
+Use, share, and adapt the data and content freely, for any purpose including commercially, as long
+as you meet two conditions:
+
+1. **Attribution.** Give credit with a link to https://aistacks.dev and this repository, indicate if
+   you made changes, and do not suggest that the licensor endorses you.
+2. **Share-alike.** If you publicly use an adapted version of the dataset (a "Derivative Database"
+   under ODbL) or adapt the written content, you must license that adaptation under the same terms
+   (ODbL-1.0 for data, CC-BY-SA-4.0 for content). You cannot take an adapted version closed.
+
+Individual use, research, citation, and agents reading or querying the directory are all covered by
+attribution alone. Share-alike only applies when you publicly redistribute an adapted database or
+adapted content.
+
+## Commercial licensing (using the data without share-alike)
+
+If you want to use the dataset in a closed or proprietary product without the share-alike
+obligation, that is available under a separate commercial license. Contact Timothy Jordan
+(https://aistacks.dev). The share-alike terms above are what make this option possible; they exist to
+keep the open version open, not to block commercial use, which has its own path.
+
+## Accuracy
+
+Capability and pricing claims are anchored to each provider's own documentation and were verified as
+of the `lastVerified` date on each page. They change frequently; verify against the linked primary
+sources before relying on them.

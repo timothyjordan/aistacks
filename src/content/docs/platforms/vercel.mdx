@@ -1,0 +1,62 @@
+---
+title: "Vercel: AI SDK / AI Gateway / Fluid compute"
+description: A frontend-and-serverless cloud that built a genuine agent stack on its compute layer with the AI SDK, AI Gateway, Fluid compute, Sandbox, and durable Workflows.
+providerType: platform
+position: "A frontend-and-serverless cloud that built a genuine agent stack on its compute layer: AI SDK, AI Gateway, Fluid compute, Sandbox, and durable Workflows."
+lastVerified: 2026-06-17
+pricingUrl: https://vercel.com/pricing
+skill: build-on-vercel
+primitives:
+  model: 3
+  runtime: 3
+  tools: 3
+  durable: 3
+  sandbox: 3
+  memory: 2
+  rag: 1
+  identity: 2
+  observability: 2
+  guardrails: 1
+  deploy: 3
+  triggers: 3
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** A frontend-and-serverless cloud that built a genuine agent stack on its compute layer: the open-source **AI SDK** (agent loop + tool calling), **AI Gateway** (one key to hundreds of models with zero token markup), **Fluid compute** (Active-CPU billing, ideal for idle-heavy agents), **Sandbox** (microVM code execution), and **Workflows** (durable execution that pauses for months).
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | **AI Gateway**: one API key (OpenAI/Anthropic-compatible) to hundreds of models w/ failover, BYOK, **zero token markup**; AI SDK client abstraction. No first-party fine-tuning | GA |
+| Runtime & orchestration | AI SDK v6 `ToolLoopAgent`: multi-step loop, context management, `stopWhen`, `prepareStep`, subagents; runs anywhere (UI, job, API route) | GA |
+| Tools & integrations | AI SDK tool calling (custom, provider-defined, provider-executed) + native **MCP** client; AI Gateway web search | GA |
+| Durable execution | **Vercel Workflows**: plain async JS/TS/Python with `use workflow`/`use step`; resumable (pause minutes-to-months), durable via deterministic replay, external-event waits (HITL); AI SDK `needsApproval` for tool gates | GA |
+| Secure compute / sandbox | **Vercel Sandbox**: ephemeral microVMs (1–32 vCPU, ≤64 GB), exposed ports, snapshots; up to 45 min (Hobby) / 24h (Pro). **iad1 region only** | GA |
+| State & memory | AI SDK memory/context primitives; Workflows persist run state; Edge Config + Blob first-party; KV/Postgres/vector via Marketplace (Neon, Upstash, Supabase) | GA / partner |
+| Knowledge / RAG | `embed`/`embedMany` + Gateway embeddings, but **no first-party vector DB or knowledge base**: Marketplace partners (Neon pgvector, Upstash Vector) | partner |
+| Identity, auth & secrets | AI Gateway keys (per-key usage, provider allowlists), BYOK, env vars/secrets injected into functions. Project/team + API-key scoped, no dedicated agent identity | GA |
+| Observability & eval | AI Gateway Observability (requests by model, TTFT, tokens, spend, exportable logs); Workflows step tracing. No first-party eval product | GA |
+| Guardrails & safety | No dedicated guardrails product; route to safety classifier models (e.g. gpt-oss-safeguard-20B) via Gateway + AI SDK `needsApproval` | partner |
+| Deployment & scaling | **Fluid compute**: autoscale, instance reuse, **Active-CPU billing** (CPU pauses during I/O waits like model calls); global CDN; cold-start mitigation is the pitch | GA |
+| Triggers & scheduling | Cron Jobs (UTC), Vercel Queues (power Workflows), HTTP/webhook endpoints, Workflow hooks for external events | GA |
+
+## Cost
+
+*As of June 2026, confirmed.* AI Gateway at provider list price, zero markup (team-wide ZDR / provider allowlist add-ons $0.10/1,000 requests, Pro/Enterprise only). Fluid Functions (iad1): Active CPU $0.128/hr, Provisioned Memory $0.0106/GB-hr, invocations $0.60/M. Sandbox (Pro): $0.128/CPU-hr + $0.0212/GB-hr + $0.60/M creations. Plans: Hobby free, Pro $20/user/mo.
+
+## Pitfalls
+
+1. No first-party fine-tuning, vector DB, RAG, or guardrails: all Marketplace/third-party.
+2. Sandbox is iad1-only with concurrency caps (10 Hobby / 2,000 Pro).
+3. Fluid *memory* keeps billing during I/O waits even though CPU pauses.
+4. Cron is UTC-only with no named expressions.
+
+---
+
+Building only on Vercel? Install the **[`build-on-vercel`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-vercel)**
+agent skill, which constrains an agent to Vercel primitives and names what you must bring yourself.
+Want to mix Vercel with best-of-breed pieces? See the [per-primitive comparison](/compare/).

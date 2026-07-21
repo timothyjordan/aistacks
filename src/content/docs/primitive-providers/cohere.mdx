@@ -1,0 +1,47 @@
+---
+title: Cohere
+description: An enterprise-focused provider whose core is the Command generative family, Embed embeddings, and Rerank retrieval models, all tuned for RAG and tool use.
+providerType: primitive
+owns: "Model / LLM access (enterprise RAG: Command, Embed, Rerank)"
+position: An enterprise-focused provider whose core is the Command generative family, Embed embeddings, and Rerank retrieval models, all tuned for RAG and tool use, plus North, a deployable agent platform that runs in customer infra.
+lastVerified: 2026-06-17
+pricingUrl: https://cohere.com/pricing
+primitives:
+  model: 3
+  rag: 3
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Model / LLM access (enterprise RAG: Command, Embed, Rerank) (primitive #1).
+
+An enterprise-focused provider whose core is the **Command** generative family, **Embed**
+embeddings, and **Rerank** retrieval models, all tuned for RAG and tool use. The Chat endpoint has
+built-in function calling, multi-step tool use, and fine-grained citations; **North** is a
+deployable agent platform that runs in customer infra (on-prem/VPC/air-gapped).
+
+## Where it plugs in
+
+Chat API for generation + tool use; Embed v4 (multimodal, 256–1536 dims) + Rerank v4 as
+best-in-class retrieval components inside any RAG pipeline (bring your own vector store); also on
+Azure AI Foundry, AWS Bedrock, and cloud marketplaces.
+
+## Cost
+
+*As of June 2026, confirmed.* Command R+ $2.50/$10; Command R $0.50/$1.50; Rerank counts one
+"search" = one query + up to 100 docs; Embed 4 / Rerank v4 also via dedicated Model Vault instances
+(~$4–$10/hr). North/Compass are contact-sales.
+
+## Pitfalls
+
+- Embed 4 / Rerank v4 are listed via dedicated instance pricing (size for cost).
+- Rerank chunks docs >500 tokens (each chunk bills).
+- **No documented MCP support, hosted-tool catalog, managed memory, or vector DB.**
+- North/Compass are enterprise/contact-sales only.
+- Embed v3 has a short 512-token context (use v4 for long/multimodal).
+
+---
+
+Compare Cohere with the other model providers in the [per-primitive comparison](/compare/).

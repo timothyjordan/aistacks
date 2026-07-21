@@ -1,0 +1,56 @@
+---
+title: LangChain / LangGraph
+description: The most widely used open-source agent runtime, graph-based orchestration with durable state, checkpointers, and human-in-the-loop, plus a managed cloud for hosting, tracing, and evals.
+providerType: primitive
+owns: Agent runtime & orchestration
+position: The most widely used open-source agent stack plus a managed cloud, where LangGraph is the low-level runtime and LangChain adds a tool-calling loop, middleware, subagents, planning, and a virtual filesystem.
+lastVerified: 2026-06-17
+pricingUrl: https://www.langchain.com/pricing
+primitives:
+  runtime: 3
+  durable: 2
+  memory: 2
+  observability: 2
+  sandbox: 1
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Agent runtime &amp; orchestration (primitive #2).
+
+The most widely used open-source agent stack plus a managed cloud. **LangGraph** is the low-level
+runtime: agents are graphs of nodes with durable state, **checkpointers**, and human-in-the-loop
+interrupts. LangChain 1.0's `create_agent` and the **Deep Agents** harness add a tool-calling loop,
+middleware, subagents, planning, and a virtual filesystem. The commercial side: **LangSmith
+Deployment** (renamed Oct 2025 from LangGraph Platform; GA May 2025) hosts agents with persistence
+and autoscale, **LangSmith** adds tracing/evals, and **LangSmith Sandboxes** (private preview, March
+2026) add microVM code execution.
+
+## Where it plugs in
+
+Runs on any platform (its own cloud, or self-hosted on AWS/GCP/Fly/Render); model-agnostic via
+`provider:model` strings. Deep coverage of durable execution (checkpointers with exit/async/sync
+modes, resume-after-failure, time-travel) and state (Checkpointers for threads, Stores for long-term
+memory).
+
+## Cost
+
+*As of June 2026.* OSS free (MIT). Managed: Developer $0/seat (5k traces/mo, ~100k node
+executions/mo); Plus $39/seat/mo. Base traces $2.50/1k; deployment uptime $0.0007–$0.0036/min;
+Engine $1.50/LCU; Sandboxes $0.0576/vCPU-hr.
+
+## Pitfalls
+
+- Naming churn (LangGraph Platform = LangSmith Deployment).
+- Cloud SaaS needs Plus+, Hybrid/Self-Hosted are Enterprise-only.
+- Sandboxes are private preview.
+- Multi-dimensional billing (seats + traces + uptime + runs + LCUs + sandbox) is hard to forecast.
+- Checkpointer `async` mode can lose the last step on a crash while `sync` adds latency.
+
+---
+
+LangGraph is the default open-source runtime for the [mix-and-match agent stack](/use-cases/). Compare
+it with other orchestration layers in the
+[per-primitive comparison](/compare/#2--agent-runtime--orchestration).

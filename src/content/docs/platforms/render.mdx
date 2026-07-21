@@ -1,0 +1,63 @@
+---
+title: "Render: PaaS"
+description: "A general-purpose Platform-as-a-Service to run agents: web services, workers, cron jobs, managed Postgres/Key Value, and the durable Render Workflows engine."
+providerType: platform
+position: A general-purpose PaaS to run agents, not an AI-native platform; no LLM inference, RAG, sandboxing, or guardrails, but solid deploy/scale/networking plus durable Render Workflows and cron/webhook triggers.
+lastVerified: 2026-06-17
+pricingUrl: https://render.com/pricing
+skill: build-on-render
+primitives:
+  model: 0
+  runtime: 1
+  tools: 0
+  durable: 2
+  sandbox: 0
+  memory: 2
+  rag: 0
+  identity: 1
+  observability: 2
+  guardrails: 0
+  deploy: 3
+  triggers: 3
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** A general-purpose Platform-as-a-Service (web services, workers, cron jobs, managed Postgres/Key Value), an infrastructure layer to *run* agents, not an AI-native platform. **No LLM inference, RAG, sandboxing, or guardrails.** Its agent story centers on **Render Workflows** (public beta, April 2026), a durable task-orchestration engine pitched for agent logic, plus solid deploy/scale/networking and cron/webhook triggers.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | **None**: run your own model server or call an external provider | none |
+| Runtime & orchestration | **Render Workflows**: durable orchestration where you define TS/Python tasks that chain/fan-out; pitched for agents but the loop/planning is your code | preview |
+| Tools & integrations | **None**: any tool integration is app code; outbound HTTP supported; no MCP | none |
+| Durable execution | **Render Workflows**: durable tasks that survive restarts, auto-retries, per-task isolated instances (≤24h/run); background workers; cron jobs | preview |
+| Secure compute / sandbox | **None**: services run in container-isolated instances but there's no ephemeral untrusted-code sandbox API | none |
+| State & memory | Render Postgres + Render Key Value (Redis-compatible) for thread state/queues. No agent-memory abstraction or managed vector store (pgvector is self-managed) | GA |
+| Knowledge / RAG | **None**: build it (pgvector on Render Postgres + external embeddings) | none |
+| Identity, auth & secrets | Env vars, secret files (≤1 MB), Environment Groups. No agent identity; no external secret-manager integration | GA |
+| Observability & eval | Dashboard logs/metrics + Metrics/Log Streams to OTel backends (New Relic, Honeycomb, Grafana). Infra-level only | GA |
+| Guardrails & safety | **None** (HIPAA-enabled workspaces exist for compliance, but no model-I/O guardrails) | none |
+| Deployment & scaling | Git-driven deploys of web/private services, workers, static sites, Docker; autoscaling (Pro+, ≤100 instances); private networking; free instances spin down after 15 min idle | GA |
+| Triggers & scheduling | **Cron Jobs** (5-field UTC), Deploy Hooks, Workspace Webhooks, Key-Value job queues drained by workers. (Workflows itself lacks native scheduling during beta: use a cron job) | GA |
+
+## Cost
+
+*As of June 2026, confirmed; new workspace plans effective April 23 2026.* Hobby $0 (free instances spin down after 15 min idle), Pro $25/mo (required for autoscaling, removes per-seat fees), Scale $499/mo. Services from Starter $7 / Standard $25. Postgres free 30 days then ~$6/mo; Key Value free 25 MB then ~$10/mo; disks $0.25/GB-mo. Workflows billed per-second compute + concurrency, queuing/retries free.
+
+## Pitfalls
+
+1. No first-party LLM, RAG, sandbox, guardrails, or agent-memory/vector: bring external APIs and build memory/retrieval yourself.
+2. Workflows is public beta: TS/Python only, no native scheduling, no PHI in HIPAA workspaces.
+3. Free instances cold-start; free Postgres expires after 30 days.
+4. Autoscaling and metrics/log streaming both require Pro+; autoscaling is incompatible with attached disks.
+5. PaaS, not a serverless-functions platform: no per-request billing or sub-second function cold starts.
+
+---
+
+Building only on Render? Install the **[`build-on-render`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-render)**
+agent skill, which constrains an agent to Render primitives and names what you must bring yourself.
+Want to mix Render with best-of-breed pieces? See the [per-primitive comparison](/compare/).

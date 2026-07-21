@@ -1,0 +1,51 @@
+---
+title: Temporal
+description: The canonical durable execution platform, write workflow code as if failures don't exist, and Temporal persists an event history and deterministically replays it after crashes.
+providerType: primitive
+owns: Long-running / durable execution
+position: The canonical durable execution platform (OSS + managed Cloud) where you write workflow code as if failures don't exist and Temporal persists and deterministically replays an event history after crashes.
+lastVerified: 2026-06-17
+pricingUrl: https://temporal.io/pricing
+primitives:
+  durable: 3
+  triggers: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Long-running / durable execution (primitive #4).
+
+The canonical **durable execution** platform (OSS MIT + managed Temporal Cloud). You write workflow
+code as if failures don't exist; Temporal persists an event history and deterministically replays it
+after crashes, deploys, and network failures. The backbone under long-running, human-in-the-loop,
+multi-step agent loops. Used by OpenAI, Replit, Cursor, Lovable.
+
+## Where it plugs in
+
+Model/vector/service-agnostic; SDKs in Python, Go, TS, Java, .NET, Ruby, PHP. **OpenAI Agents SDK
+integration** (public preview, Python) wraps an agent loop in a `@workflow.defn` and turns Temporal
+Activities into agent tools via `activity_as_tool`. Schedules (cron) + Signals/Queries/Updates for
+HITL.
+
+## Cost
+
+*As of June 2026.* OSS self-hosted free. Temporal Cloud bills **Actions**: $50/M (first 5M) down to
+$25/M (100–200M); storage Active $0.042/GBh, Retained $0.00105/GBh; plans Essentials (≥$100/mo) and
+Business (≥$500/mo).
+
+## Pitfalls
+
+- Workflow code **must be deterministic**: all side effects (LLM calls, randomness, time) go in
+  Activities or replay breaks (the #1 gotcha).
+- No LLM/vector/RAG/guardrails of its own.
+- Chatty agents (frequent signals/heartbeats/polls) drive Action counts and cost.
+- You still operate Workers yourself even on Cloud.
+- Serverless Workers and some SDK features are preview.
+
+---
+
+Temporal is the reference durable-execution engine for [long-running agent stacks](/use-cases/).
+Compare it with other durable runtimes in the
+[per-primitive comparison](/compare/#4--long-running--durable-execution).

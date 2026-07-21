@@ -1,0 +1,27 @@
+---
+/**
+ * Starlight Head override. Renders Starlight's default head, then emits the
+ * Astro Fonts API <Font> tags: @font-face + a preload link for the two
+ * most-visible brand faces (the serif display and the body sans) so first paint
+ * doesn't flash a fallback. The mono face is loaded but not preloaded (it's only
+ * used in data cells, below the fold).
+ */
+import Default from '@astrojs/starlight/components/Head.astro';
+import { Font } from 'astro:assets';
+---
+
+<Default><slot /></Default>
+<Font cssVariable="--font-newsreader" preload />
+<Font cssVariable="--font-plex-sans" preload />
+<Font cssVariable="--font-plex-mono" />
+
+{/* Restore the collapsed-sidebar preference before paint to avoid a flash. */}
+<script is:inline>
+  (() => {
+    try {
+      if (localStorage.getItem('aistacks-sidebar') === 'collapsed') {
+        document.documentElement.setAttribute('data-sidebar-collapsed', '');
+      }
+    } catch {}
+  })();
+</script>

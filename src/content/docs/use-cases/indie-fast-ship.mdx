@@ -1,0 +1,36 @@
+---
+title: Indie / solo-dev fast-to-ship agent
+description: Recommended single-provider and lean best-of-breed stacks for a solo developer who needs to ship this week with near-zero idle cost.
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+
+*One developer, ship this week, keep idle cost near zero, minimize moving parts.*
+
+**Anchor primitive:** batteries-included, idle-cheap platform.
+
+## Recommended stacks
+
+- **Single-provider:** **Vercel** (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) or **Supabase** (Postgres + pgvector + Edge Functions + Queues + Auth), one account, batteries included.
+- **Best-of-breed (still lean):** **Vercel AI Gateway** (one key to all models) + **AI SDK** loop + **Supabase** for memory/RAG/auth + **E2B** if it runs code + **Langfuse** free tier for traces.
+
+```mermaid
+flowchart LR
+    U["User"] --> V["Vercel: AI SDK + Fluid compute"]
+    V --> GW["AI Gateway: one key, many models"]
+    V --> DB["Supabase: pgvector + Auth + Queues"]
+    V -. "if it codes" .-> S["E2B sandbox"]
+    V --> O["Langfuse (free tier)"]
+```
+
+## Why
+
+Solo developers optimize for time-to-ship and idle-cheap billing. Vercel's AI SDK + AI Gateway + Fluid
+compute (active-CPU billing) and Supabase's all-in-Postgres backend minimize integration work and idle
+cost; reach for E2B/Langfuse only when needed.
+
+<LinkCard
+  title="indie-fast-ship-agent skill"
+  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/indie-fast-ship-agent"
+  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+/>

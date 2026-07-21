@@ -1,0 +1,66 @@
+---
+title: The 12 primitives of a modern AI agent
+description: The fixed taxonomy of building blocks every production AI agent is assembled from, on every provider.
+---
+
+Every agent, on every provider, is assembled from the same set of building blocks. This directory
+uses the following **12 primitives** as a fixed taxonomy. Not every provider offers all 12 (most do
+not), and that is exactly the point: the gaps tell you what you will have to bring yourself.
+
+| # | Primitive | What it is | Why an agent needs it |
+|---|-----------|-----------|----------------------|
+| 1 | **Model / LLM access** | Inference endpoints, a model catalog, fine-tuning, multimodal I/O | The "brain" that plans and generates |
+| 2 | **Agent runtime & orchestration** | The agent loop (call model → run tool → feed result back), planning, multi-agent delegation | Turns a model into something that acts |
+| 3 | **Tools & integrations** | Function calling, hosted tools, connectors, MCP support | Lets the agent *do* things in the world |
+| 4 | **Long-running / durable execution** | Workflows that survive restarts and resume mid-run; retries; human-in-the-loop pauses | Real tasks take minutes to weeks, not one request |
+| 5 | **Secure compute & sandboxing** | Isolated execution of code the model writes (or other untrusted code) | Agents that write and run code must not own your box |
+| 6 | **State & memory** | Session/thread state, long-term memory, vector stores | Continuity within and across conversations |
+| 7 | **Knowledge / RAG** | Embeddings, retrieval, managed knowledge bases | Grounding answers in your data, not the model's guesses |
+| 8 | **Identity, auth & secrets** | Agent identity, scoped permissions, credential/secret management | An autonomous actor needs its own least-privilege credentials |
+| 9 | **Observability, eval & tracing** | Traces, evaluations, cost/latency monitoring | You cannot operate what you cannot see |
+| 10 | **Guardrails & safety** | Content filtering, PII handling, prompt-injection defense, policy | Keeping an autonomous system inside the lines |
+| 11 | **Deployment, scaling & networking** | Hosting, autoscale, cold-start handling, ingress/egress | Somewhere for the agent process to actually live |
+| 12 | **Triggers, events & scheduling** | Cron, queues, webhooks, event sources | Agents that start themselves, not just chat windows |
+
+## A generic agent, drawn
+
+The reference architecture below shows how a single request flows through these primitives. Read it
+top to bottom: a trigger wakes the agent, the runtime drives a loop that calls a model and tools,
+code runs in a sandbox, state and knowledge are read and written, and everything is observed and
+guard-railed throughout.
+
+```mermaid
+flowchart TB
+    T["12 · Trigger / event / schedule
+(cron, webhook, queue, chat)"] --> RT
+    subgraph RT["2 · Agent runtime & orchestration (the loop)"]
+        direction TB
+        LOOP["plan → call tool → observe → repeat"]
+    end
+    RT <--> M["1 · Model / LLM access
+(inference, multimodal)"]
+    RT <--> TOOLS["3 · Tools & integrations
+(function calling, MCP, connectors)"]
+    TOOLS --> SBX["5 · Secure compute & sandbox
+(run model-written code)"]
+    RT <--> MEM["6 · State & memory
+(threads + long-term)"]
+    RT <--> RAG["7 · Knowledge / RAG
+(embeddings + retrieval)"]
+    RT -. "pauses / resumes" .-> DUR["4 · Durable execution
+(survive crashes, HITL)"]
+    AUTH["8 · Identity, auth & secrets"] -.-> RT
+    AUTH -.-> TOOLS
+    GR["10 · Guardrails & safety"] -.-> RT
+    OBS["9 · Observability, eval & tracing"] -.-> RT
+    RT --> DEP["11 · Deployment, scaling & networking
+(where the process lives)"]
+```
+
+A useful mental model: **primitives 1–3 make an agent _work_; primitives 4–6 make it _durable and
+stateful_; primitives 7–10 make it _useful and safe_; primitives 11–12 make it _operable_.**
+Hyperscalers try to sell you all 12; the [canonical providers](/primitive-providers/langchain-langgraph/)
+each own one or two of them and beat the hyperscalers on that axis.
+
+Next: see how the [platforms](/platforms/aws/) score against this grid, or jump to the
+[comparison](/compare/).

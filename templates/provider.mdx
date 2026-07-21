@@ -1,0 +1,57 @@
+---
+# Provider page template. Copy into src/content/docs/platforms/<slug>.mdx (a full
+# end-to-end platform) or src/content/docs/primitive-providers/<slug>.mdx (a
+# canonical single-primitive provider). Fill in the frontmatter, then the body.
+#
+# The `primitives` scores drive the coverage map, the self-sufficiency matrix, and
+# the generated skills, so score honestly against the heuristic:
+#   0 = not offered · 1 = preview/partner · 2 = GA but partial/adjacent · 3 = strong first-party GA
+title: Provider Name (Product)
+description: One-sentence summary of what this provider is for an agent builder.
+providerType: platform          # platform | primitive
+position: One-line positioning statement (what makes this provider distinctive).
+# owns: "State & memory (vector)"   # primitive providers only: the primitive it owns
+lastVerified: 2026-06-17         # date you checked the claims against primary docs
+pricingUrl: https://example.com/pricing
+skill: build-on-slug             # platforms only: matching build-on-<slug> skill
+primitives:                      # platforms set all 12; primitives set only what they address
+  model: 0
+  runtime: 0
+  tools: 0
+  durable: 0
+  sandbox: 0
+  memory: 0
+  rag: 0
+  identity: 0
+  observability: 0
+  guardrails: 0
+  deploy: 0
+  triggers: 0
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** A short paragraph on what this provider is and where it sits in the market.
+
+## Offering against the 12 primitives
+
+<!-- Platforms: a full 12-row table. Primitive providers: skip this and use the
+     "## Where it plugs in" section instead. -->
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | … | GA |
+
+## Cost
+
+*As of <date>.* Pricing summary, anchored to the pricingUrl above.
+
+## Pitfalls
+
+1. The things that bite in production.
+
+---
+
+<!-- Close with links to the build-on skill (platforms) and /compare/. -->

@@ -1,0 +1,56 @@
+{
+  "name": "aistacks",
+  "version": "0.1.0",
+  "description": "Install the AI Stacks agent skills into your coding agents.",
+  "type": "module",
+  "bin": {
+    "aistacks": "./bin/aistacks.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "skills",
+    "commands",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "bundle-skills": "node scripts/bundle-skills.mjs",
+    "build": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "prepack": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "agent-skills",
+    "claude-code",
+    "cli",
+    "aistacks"
+  ],
+  "homepage": "https://aistacks.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/timothyjordan/aistacks.git",
+    "directory": "cli"
+  },
+  "license": "MIT",
+  "author": "Timothy Jordan",
+  "dependencies": {
+    "commander": "^15.0.0",
+    "prompts": "^2.4.2",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/prompts": "^2.4.9",
+    "fast-check": "^4.8.0",
+    "tsx": "^4.22.4",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}

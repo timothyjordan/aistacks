@@ -1,0 +1,48 @@
+---
+title: Weaviate
+description: An open-source, cloud-native vector database storing objects with their embeddings, offering vector, keyword, and hybrid search with native multi-tenancy ideal for per-user/per-agent memory.
+providerType: primitive
+owns: State & memory (vector)
+position: An open-source, cloud-native vector database storing objects with their embeddings, with vector + BM25F keyword + hybrid search, structured filtering, and native multi-tenancy.
+lastVerified: 2026-06-17
+pricingUrl: https://weaviate.io/pricing
+primitives:
+  memory: 3
+  rag: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** State &amp; memory (vector) (primitive #6).
+
+An open-source, cloud-native **vector database** storing objects with their embeddings; vector +
+BM25F keyword + hybrid search, structured filtering, and native **multi-tenancy** (each tenant on its
+own isolated shard, ideal for per-user/per-agent-session memory). Added **Weaviate Agents**
+(Query/Transformation/Personalization) and an MCP server.
+
+## Where it plugs in
+
+Self-hosted (Apache-2.0), Weaviate Cloud, or BYOC; integrated vectorizers/generative modules for
+OpenAI/Cohere/Google/NVIDIA/HF; generative search runs retrieval→model in one query. Fine-grained
+RBAC, named vectors, compression (PQ/BQ/SQ/RQ).
+
+## Cost
+
+*As of June 2026, model updated Oct 2025.* OSS free; permanent Free cloud tier ($0); Flex from $45/mo
+(99.5% SLA, HA now included, which dropped entry from $75→$45); Plus from $280/mo (99.9%); Premium
+from ~$400/mo. Billed on vector dimensions + storage + backups.
+
+## Pitfalls
+
+- HNSW indexes live in RAM, so memory is the cost/scaling constraint (quantization cuts memory but
+  can cut recall).
+- Collections auto-convert flat→HNSW at ~10k objects (a reindex).
+- Weaviate Embeddings + Query Agent are Cloud-only.
+- Transformation/Personalization Agents launched as previews: confirm GA before production.
+
+---
+
+Weaviate is the reference open-source vector store for [RAG and memory stacks](/use-cases/). Compare
+it with Pinecone, Mem0, and others in the [per-primitive comparison](/compare/#6--state--memory).

@@ -1,0 +1,98 @@
+---
+title: Install the skills and build
+description: Install the AI Stacks agent skills with npx aistacks install, then use them in your coding agent to build a production agent on any stack.
+---
+
+The directory is only half of AI Stacks. The other half ships as installable, constrained agent
+**skills**: the same provider, composition, and use-case recommendations, packaged so your coding
+agent can act on them directly. You install them once, then build with them in Claude Code, Cursor,
+Copilot, Gemini CLI, Codex, and the rest.
+
+The fix for "which building block do I use, and how" is straightforward: install the skills, then
+ask your agent to build.
+
+## Install
+
+One command, interactive by default:
+
+```sh
+npx aistacks install
+```
+
+It walks you through three choices and then does the work:
+
+1. **Pick skills**, grouped by family: providers (build on one vendor), composition (compose a whole
+   stack), and applications (the use-case stacks).
+2. **Pick your agents.** It detects the coding agents you already have configured and installs into
+   them: Claude Code, Cursor, GitHub Copilot, Gemini CLI, Codex, Windsurf, Antigravity, Cline,
+   OpenCode, Roo Code, and Zed.
+3. **Pick how.** A copy per agent (the default), or one shared copy symlinked into each agent with
+   `--link` so they stay in sync.
+
+Running `install` again also updates anything already installed and tells you exactly what changed.
+An install manifest (`.aistacks/installed.json`) tracks only what AI Stacks put there, so `update`
+and `uninstall` never touch skills you wrote yourself.
+
+```sh
+npx aistacks update       # refresh installed skills
+npx aistacks uninstall    # remove them
+```
+
+### Useful flags
+
+| Flag | Effect |
+|---|---|
+| `--global` / `--local` | Install for your user (default) or just the current project |
+| `--copy` / `--link` | A copy per agent (default), or one shared copy plus symlinks |
+| `--agent <name>` | Restrict to specific agents (repeatable), e.g. `--agent claude --agent cursor` |
+| `--all` | Every skill, no prompt |
+| `--check` / `--dry-run` | Show the plan, write nothing (exits 1 if anything is out of date) |
+| `-y`, `--yes` | Apply without prompting |
+
+You can also name skills directly: `npx aistacks install build-on-aws compose-agent-stack`.
+
+## Use the skills
+
+Once installed, the skills live where each agent already looks for them, so you invoke them the way
+you invoke any other skill.
+
+### Build on one provider
+
+If you have committed to a platform, install its skill and ask your agent to build. The skill is
+constrained to that vendor's primitives: it builds on what is strong, names the gaps you will have
+to fill yourself, and does not shop other vendors.
+
+```text
+Build the agent runtime and sandbox on AWS Bedrock AgentCore.
+```
+
+### Compose a whole stack
+
+The composer turns the directory into an editable stack definition. Install it, then ask your agent
+to compose:
+
+```sh
+npx aistacks install
+# then, in your agent:
+/define-agent-stack          # or just: "compose my agent stack"
+```
+
+It walks the 12 primitives, recommends a provider for each (you confirm or override every pick), and
+writes an owned block to your project's `AGENTS.md`: a decision record, a build spec, and
+machine-readable config every coding agent already reads. A deterministic command writes the block,
+so the rest of your `AGENTS.md` is never touched.
+
+```sh
+aistacks stack apply --from stack.yaml   # write or reconcile the block (or pipe YAML on stdin)
+aistacks stack show                      # print the current stack
+```
+
+The YAML header is the source of truth. Edit it and re-apply, and the block reconciles without
+clobbering anything outside it.
+
+## Where the recommendations come from
+
+Every skill is generated from a provider page in this directory, scored against the same fixed
+[12-primitive taxonomy](/primitives/). So the advice your agent acts on is the same advice you can
+read and check here. Start from a [platform](/compare/), or browse the whole
+[directory](/primitives/).

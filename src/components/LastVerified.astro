@@ -1,0 +1,60 @@
+---
+/**
+ * LastVerified: shows the date a provider page was last checked against primary
+ * docs, and a "may be out of date" banner once it crosses the staleness
+ * threshold. Reads `lastVerified` from the page's own frontmatter by default.
+ * Freshness is evaluated at build time.
+ */
+const STALE_DAYS = 90;
+
+interface Props {
+  /** Override the page's frontmatter date if needed. */
+  date?: Date;
+}
+
+// Prefer the explicit prop. Fall back to the Starlight route's frontmatter when
+// rendered inside a page, but guard it: llms-full.txt and other non-Starlight
+// renderers have no `starlightRoute` and accessing it throws.
+let frontmatterDate: Date | undefined;
+try {
+  frontmatterDate = Astro.locals.starlightRoute?.entry?.data?.lastVerified as Date | undefined;
+} catch {
+  frontmatterDate = undefined;
+}
+const date = Astro.props.date ?? frontmatterDate;
+
+let iso = '';
+let stale = false;
+let ageDays = 0;
+if (date) {
+  const d = date instanceof Date ? date : new Date(date);
+  iso = d.toISOString().slice(0, 10);
+  ageDays = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  stale = ageDays > STALE_DAYS;
+}
+---
+
+{
+  date && (
+    <p class:list={['last-verified', { stale }]}>
+      {stale ? '⚠ ' : '✓ '}
+      Last verified: <time datetime={iso}>{iso}</time>
+      {stale && <span class="stale-note">, over {STALE_DAYS} days old; may be out of date.</span>}
+    </p>
+  )
+}
+
+<style>
+  .last-verified {
+    font-size: 0.85rem;
+    color: var(--sl-color-gray-2);
+    margin-block: 0.5rem;
+  }
+  .last-verified.stale {
+    color: var(--sl-color-orange-high, #bc4c00);
+    font-weight: 600;
+  }
+  .stale-note {
+    font-weight: 400;
+  }
+</style>

@@ -1,0 +1,47 @@
+---
+title: Mem0
+description: A focused memory layer that extracts, stores, and retrieves long-term facts from conversations so agents have continuity across sessions without prompt bloat.
+providerType: primitive
+owns: State & memory (long-term agent memory)
+position: A focused memory layer that extracts, stores, and retrieves long-term facts from conversations so agents have continuity across sessions without prompt bloat.
+lastVerified: 2026-06-17
+pricingUrl: https://mem0.ai/pricing
+primitives:
+  memory: 3
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** State &amp; memory (long-term agent memory) (primitive #6).
+
+A focused **memory layer**: extract, store, and retrieve long-term facts from conversations so agents
+have continuity across sessions without prompt bloat. OSS library + managed Platform (runs the vector
+store and rerankers for you).
+
+## Where it plugs in
+
+Drop between your app and the LLM: `add()` to capture, `search()` to retrieve, scoped per
+user/session/agent. MCP server (`mem0-mcp`) + integrations with LangChain, CrewAI, AutoGen, Vercel AI
+SDK. Built-in entity-linking graph memory (external graph DBs like Neo4j were removed from the OSS SDK
+in favor of this native approach).
+
+## Cost
+
+*As of June 2026.* OSS self-hosted free. Platform Free/Hobby $0 (10K adds, 1K retrievals); Starter
+$19/mo (50K/5K); Growth $79/mo (200K/20K); Pro $249/mo (500K/50K); Enterprise usage-based.
+
+## Pitfalls
+
+- Metered separately on **both** add-requests and retrieval-requests (high-traffic search exhausts
+  retrieval quota independently).
+- Large jumps between tiers.
+- Graph relations are applied only via retrieval ranking, not queryable as an explicit graph.
+- SSO/audit/on-prem are Enterprise-only.
+- A memory primitive only (bring your own LLM/runtime).
+
+---
+
+Mem0 is the reference long-term memory layer for [continuity-focused stacks](/use-cases/). Compare it
+with Pinecone, Weaviate, and others in the [per-primitive comparison](/compare/#6--state--memory).

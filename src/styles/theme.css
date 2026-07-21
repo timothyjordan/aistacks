@@ -1,0 +1,253 @@
+/*
+ * AI Stacks design system, layered over Starlight.
+ *
+ * Register: product (a directory you read), with an editorial/typographic
+ * identity. Brand: sharp & authoritative. One considered accent, a deep
+ * cultivated green (oklch hue 150) that sidesteps SaaS-blue, AI-purple, and
+ * crypto-neon. Display headings are set in a serif (Newsreader) like a field
+ * guide; body/UI is IBM Plex Sans; data and scores are IBM Plex Mono. See
+ * DESIGN.md for the full system.
+ *
+ * Colors are OKLCH. Tokens live in --ai-*; Starlight's own --sl-* variables are
+ * mapped from them so the built-in components inherit the brand for free.
+ */
+
+/* ------------------------------------------------------------------ tokens */
+:root {
+  /* Brand anchor: deep moss green, hue 150. */
+  --ai-green: oklch(0.40 0.106 150);
+  --ai-green-strong: oklch(0.34 0.10 150);
+  --ai-green-bright: oklch(0.72 0.13 150);
+
+  /* Coverage-symbol semantics (also carry text/shape meaning, not just hue). */
+  --ai-strong: oklch(0.42 0.11 150); /* ● strong first-party  */
+  --ai-partial: oklch(0.52 0.10 70); /* ◐ partial / preview   */
+  --ai-none: oklch(0.74 0 0); /*        ○ not offered        */
+
+  /* Type. The --font-* vars come from the Astro Fonts API (astro.config.mjs);
+     each already includes optimized fallback metrics, so a static fallback is
+     only a safety net if the var is ever unset. */
+  --ai-font-sans: var(--font-plex-sans, ui-sans-serif, system-ui, sans-serif);
+  --ai-font-serif: var(--font-newsreader, Georgia, 'Times New Roman', serif);
+  --ai-font-mono: var(--font-plex-mono, ui-monospace, Menlo, monospace);
+
+  /* Reusable display heading treatment. */
+  --ai-display-spacing: -0.015em;
+}
+
+/* ----------------------------------------------------------- light theme */
+:root[data-theme='light'] {
+  /* Neutral paper: true chroma 0, so it never tips into the cream/AI tell. */
+  --ai-bg: oklch(0.985 0 0);
+  --ai-surface: oklch(1 0 0);
+  --ai-surface-2: oklch(0.965 0 0);
+  --ai-ink: oklch(0.24 0 0);
+  --ai-ink-muted: oklch(0.45 0 0);
+  --ai-border: oklch(0.9 0 0);
+  --ai-border-strong: oklch(0.82 0 0);
+  --ai-accent: var(--ai-green);
+  --ai-accent-text: var(--ai-green-strong);
+  --ai-accent-tint: oklch(0.95 0.025 150);
+
+  --sl-color-accent-low: oklch(0.92 0.03 150);
+  --sl-color-accent: var(--ai-green);
+  --sl-color-accent-high: var(--ai-green-strong);
+  --sl-color-white: oklch(0.18 0 0);
+  --sl-color-gray-1: oklch(0.26 0 0);
+  --sl-color-gray-2: oklch(0.4 0 0);
+  --sl-color-gray-3: oklch(0.52 0 0);
+  --sl-color-gray-4: oklch(0.66 0 0);
+  --sl-color-gray-5: oklch(0.86 0 0);
+  --sl-color-gray-6: oklch(0.94 0 0);
+  --sl-color-gray-7: oklch(0.97 0 0);
+  --sl-color-black: var(--ai-bg);
+
+  --sl-color-text: var(--ai-ink);
+  --sl-color-text-accent: var(--ai-accent-text);
+  --sl-color-bg: var(--ai-bg);
+  --sl-color-bg-nav: color-mix(in oklab, var(--ai-bg) 88%, transparent);
+  --sl-color-bg-sidebar: var(--ai-surface-2);
+  --sl-color-hairline-light: var(--ai-border);
+  --sl-color-hairline: var(--ai-border);
+}
+
+/* ------------------------------------------------------------- dark theme */
+:root,
+:root[data-theme='dark'] {
+  --ai-bg: oklch(0.17 0 0);
+  --ai-surface: oklch(0.21 0 0);
+  --ai-surface-2: oklch(0.2 0 0);
+  --ai-ink: oklch(0.92 0 0);
+  --ai-ink-muted: oklch(0.7 0 0);
+  --ai-border: oklch(0.3 0 0);
+  --ai-border-strong: oklch(0.4 0 0);
+  --ai-accent: var(--ai-green-bright);
+  --ai-accent-text: oklch(0.8 0.11 150);
+  --ai-accent-tint: oklch(0.28 0.05 150);
+  --ai-strong: var(--ai-green-bright);
+  --ai-partial: oklch(0.74 0.11 75);
+  --ai-none: oklch(0.5 0 0);
+
+  --sl-color-accent-low: oklch(0.3 0.05 150);
+  --sl-color-accent: var(--ai-green-bright);
+  --sl-color-accent-high: oklch(0.86 0.09 150);
+  --sl-color-white: oklch(0.97 0 0);
+  --sl-color-gray-1: oklch(0.9 0 0);
+  --sl-color-gray-2: oklch(0.79 0 0);
+  --sl-color-gray-3: oklch(0.62 0 0);
+  --sl-color-gray-4: oklch(0.45 0 0);
+  --sl-color-gray-5: oklch(0.32 0 0);
+  --sl-color-gray-6: oklch(0.24 0 0);
+  --sl-color-gray-7: oklch(0.2 0 0);
+  --sl-color-black: var(--ai-bg);
+
+  --sl-color-text: var(--ai-ink);
+  --sl-color-text-accent: var(--ai-accent-text);
+  --sl-color-bg: var(--ai-bg);
+  --sl-color-bg-nav: color-mix(in oklab, var(--ai-bg) 82%, transparent);
+  --sl-color-bg-sidebar: var(--ai-surface-2);
+  --sl-color-hairline-light: var(--ai-border);
+  --sl-color-hairline: var(--ai-border);
+}
+
+/* --------------------------------------------------------------- type */
+:root {
+  --sl-font: var(--ai-font-sans);
+  --sl-font-mono: var(--ai-font-mono);
+}
+
+/* Editorial serif for content + page + site headings; UI labels stay sans. */
+.sl-markdown-content :is(h1, h2, h3, h4),
+.content-panel h1,
+h1#_top,
+.hero h1,
+.hero .tagline {
+  font-family: var(--ai-font-serif);
+  font-weight: 480;
+  letter-spacing: var(--ai-display-spacing);
+  text-wrap: balance;
+}
+
+.sl-markdown-content :is(h1, h2) {
+  font-weight: 460;
+}
+
+/* Long prose reads better with pretty wrapping. */
+.sl-markdown-content p,
+.sl-markdown-content li {
+  text-wrap: pretty;
+}
+
+/* The site title in the header: a quiet, confident wordmark. */
+.site-title {
+  font-family: var(--ai-font-serif);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+/* --------------------------------------------------- reference-book tables */
+/* Markdown tables across the report should read like a typeset reference,
+   not a default HTML table: hairline rules, monospaced figures, quiet zebra. */
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+  border-collapse: collapse;
+  border: 1px solid var(--ai-border);
+}
+.sl-markdown-content :is(th, td) {
+  border: none;
+  border-bottom: 1px solid var(--ai-border);
+  padding: 0.5rem 0.75rem;
+}
+.sl-markdown-content thead th {
+  background: var(--ai-surface-2);
+  border-bottom: 2px solid var(--ai-border-strong);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.sl-markdown-content tbody tr:nth-child(2n) {
+  background: color-mix(in oklab, var(--ai-surface-2) 55%, transparent);
+}
+/* Figures, scores, and inline code in the mono family. */
+.sl-markdown-content :is(code, kbd) {
+  font-family: var(--ai-font-mono);
+  font-size: 0.9em;
+}
+
+/* ---------------------------------------------------------------- accents */
+/* A quiet leading rule under the page title: editorial, not a stripe accent. */
+.sl-markdown-content a:hover {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+/* Asides/callouts: tint by the brand, full border (no side-stripe). */
+.sl-markdown-content .starlight-aside {
+  border: 1px solid var(--ai-border);
+  border-radius: 0.25rem;
+}
+
+/* Hairline divider used between major content blocks. */
+.sl-markdown-content hr {
+  border: none;
+  border-top: 1px solid var(--ai-border);
+  margin-block: 2.5rem;
+}
+
+/* ---------------------------------------------------------- mermaid */
+/* Recolor mermaid's rendered SVG to the brand neutral + green palette so the
+   diagrams read like the reference-book aesthetic in both themes, instead of
+   mermaid's default lavender. Tokens are theme-scoped, so this adapts to dark. */
+.mermaid svg {
+  --mermaid-node-fill: var(--ai-surface-2);
+}
+.mermaid .node :is(rect, polygon, circle, path),
+.mermaid .cluster rect {
+  fill: var(--ai-surface-2) !important;
+  stroke: var(--ai-border-strong) !important;
+}
+.mermaid .cluster rect {
+  fill: color-mix(in oklab, var(--ai-surface-2) 60%, transparent) !important;
+}
+.mermaid :is(.nodeLabel, .edgeLabel, .cluster-label, span, p),
+.mermaid text {
+  color: var(--ai-ink) !important;
+  fill: var(--ai-ink) !important;
+  background: transparent !important;
+}
+.mermaid .edgeLabel :is(rect, .labelBkg) {
+  fill: var(--ai-bg) !important;
+  background-color: var(--ai-bg) !important;
+}
+.mermaid :is(.edgePath, .flowchart-link) path,
+.mermaid .edgePaths path {
+  stroke: var(--ai-ink-muted) !important;
+}
+.mermaid marker path {
+  fill: var(--ai-ink-muted) !important;
+  stroke: var(--ai-ink-muted) !important;
+}
+
+/* ----------------------------------------------------- sidebar collapse */
+/* The header toggle (src/components/SiteTitle.astro) sets data-sidebar-collapsed
+   on <html>. On desktop that zeroes the sidebar width so the content reclaims
+   the space, and hides the (now zero-width) sidebar pane. On mobile the sidebar
+   is behind Starlight's own hamburger, so there is nothing to collapse. */
+@media (min-width: 50rem) {
+  :root[data-sidebar-collapsed] {
+    --sl-sidebar-width: 0rem;
+  }
+  :root[data-sidebar-collapsed] .sidebar-pane {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------- motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

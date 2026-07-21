@@ -1,0 +1,175 @@
+/*
+ * Landing-page styles. Builds on the brand tokens in src/styles/theme.css
+ * (--ai-* + --font-*). Editorial/typographic on the light paper system, with the
+ * deep green as a signal color and hairline "blueprint" rules. Scoped, section-
+ * specific styling lives in each landing component; this file is the shared base.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--ai-bg);
+  color: var(--ai-ink);
+  font-family: var(--ai-font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Layout */
+.lp-container {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 3rem);
+}
+
+.lp-section {
+  padding-block: clamp(3.5rem, 8vw, 6.5rem);
+}
+
+.lp-rule {
+  border: none;
+  border-top: 1px solid var(--ai-border);
+  margin: 0;
+}
+
+/* Typography */
+.lp-display {
+  font-family: var(--ai-font-serif);
+  font-weight: 480;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-wrap: balance;
+  margin: 0;
+  font-size: clamp(2.75rem, 7vw, 5.25rem);
+}
+
+.lp-h2 {
+  font-family: var(--ai-font-serif);
+  font-weight: 470;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-wrap: balance;
+  margin: 0;
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.lp-lede {
+  color: var(--ai-ink-muted);
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  line-height: 1.55;
+  max-width: 42ch;
+  text-wrap: pretty;
+  margin: 0;
+}
+
+/* The recurring mono label that names a section, used deliberately and sparingly. */
+.lp-kicker {
+  font-family: var(--ai-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ai-accent-text);
+  margin: 0 0 0.9rem;
+}
+
+/* Buttons */
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--ai-font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.7rem 1.1rem;
+  border-radius: 0.4rem;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.lp-btn-primary {
+  background: var(--ai-accent);
+  color: var(--ai-bg);
+  border-color: var(--ai-accent);
+}
+.lp-btn-primary:hover {
+  background: var(--ai-accent-text);
+  border-color: var(--ai-accent-text);
+}
+
+.lp-btn-secondary {
+  background: transparent;
+  color: var(--ai-ink);
+  border-color: var(--ai-border-strong);
+}
+.lp-btn-secondary:hover {
+  border-color: var(--ai-accent);
+  color: var(--ai-accent-text);
+}
+
+.lp-btn:focus-visible {
+  outline: 2px solid var(--ai-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-btn:active {
+    transform: translateY(1px);
+  }
+}
+
+/* A quiet text link with the brand underline behaviour. */
+.lp-link {
+  color: var(--ai-accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  font-weight: 500;
+}
+.lp-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.lp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

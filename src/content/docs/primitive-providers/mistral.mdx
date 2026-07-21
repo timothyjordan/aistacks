@@ -1,0 +1,50 @@
+---
+title: Mistral
+description: A Paris-based provider of open-weight and commercial models via La Plateforme, with first-party fine-tuning, an Agents API with built-in connectors, and EU data residency.
+providerType: primitive
+owns: Model / LLM access (open + frontier, EU data residency)
+position: A Paris-based provider of open-weight and commercial models via La Plateforme, with first-party fine-tuning and an Agents API that wraps its models with built-in connectors, persistent Conversations, and multi-agent handoffs, all with EU data residency.
+lastVerified: 2026-06-17
+pricingUrl: https://mistral.ai/pricing
+primitives:
+  model: 3
+  runtime: 2
+  tools: 2
+  rag: 2
+  guardrails: 1
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Model / LLM access (open + frontier, EU data residency) (primitive #1).
+
+A Paris-based provider of open-weight and commercial models via **La Plateforme** (AI Studio), with
+first-party fine-tuning and an **Agents API** that wraps its models with built-in connectors (code
+execution, web search, image gen, Document RAG, MCP), persistent **Conversations**, and multi-agent
+handoffs, all with EU data residency.
+
+## Where it plugs in
+
+REST API for the full catalog (Mistral Large 3, Medium 3.5, Small 4, Ministral, Codestral, Voxtral
+TTS, OCR 3, Embed, Moderation); Agents API as a hosted loop, or use models inside any external
+framework.
+
+## Cost
+
+*As of June 2026, confirmed.* Per-token. Medium 3.5 $1.5/$7.5; Large 3 $0.5/$1.5; Small 4 $0.1/$0.3;
+Codestral $0.3/$0.9; Embed $0.1/M; OCR 3 $2/1k pages; Moderation $0.1/M. Agent connectors: web
+search $30/1k, code exec $30/1k, image gen $100/1k.
+
+## Pitfalls
+
+- Custom Guardrails moderate **inputs only** (output moderation is your job).
+- Agent connectors carry per-use surcharges on top of tokens.
+- Many 2024–2025 model versions are being deprecated through mid-2026.
+- Context capped ~128k.
+- Observability suite (Campaigns/Judges/Datasets) is beta.
+
+---
+
+Compare Mistral with the other model providers in the [per-primitive comparison](/compare/).

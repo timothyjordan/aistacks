@@ -1,0 +1,7 @@
+[
+  { "unit": "upsertBlock", "impl": "/home/timothy/Development/aistacks/cli/src/stack/agents-md.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/upsertBlock.md" },
+  { "unit": "renderBlock", "impl": "/home/timothy/Development/aistacks/cli/src/stack/agents-md.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/renderBlock.md" },
+  { "unit": "parseStack", "impl": "/home/timothy/Development/aistacks/cli/src/stack/agents-md.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/parseStack.md" },
+  { "unit": "findBlock", "impl": "/home/timothy/Development/aistacks/cli/src/stack/agents-md.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/findBlock.md" },
+  { "unit": "isUpToDate", "impl": "/home/timothy/Development/aistacks/cli/src/stack/agents-md.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/isUpToDate.md" }
+]

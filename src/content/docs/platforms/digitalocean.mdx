@@ -1,0 +1,62 @@
+---
+title: "DigitalOcean: Gradient AI Platform"
+description: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations.
+providerType: platform
+position: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, leaning on adjacent DO primitives for compute and scheduling.
+lastVerified: 2026-06-17
+pricingUrl: https://www.digitalocean.com/pricing/gradient
+skill: build-on-digitalocean
+primitives:
+  model: 3
+  runtime: 1
+  tools: 2
+  durable: 1
+  sandbox: 0
+  memory: 1
+  rag: 3
+  identity: 1
+  observability: 3
+  guardrails: 3
+  deploy: 3
+  triggers: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations, plus serverless access to OpenAI/Anthropic/open models. A code-first **Agent Development Kit** (public preview) deploys existing LangGraph/PydanticAI agents as hosted services. It leans on adjacent DO primitives (App Platform, Functions, GPU Droplets) for compute and scheduling.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | Serverless Inference to OpenAI (GPT, o-series), Anthropic Claude, Llama, DeepSeek, Qwen, Nemotron + embeddings/reranking; fine-tuning is self-run on GPU Droplets | GA |
+| Runtime & orchestration | Managed agents (model + instructions + KBs + functions + guardrails); agent routes for multi-agent; ADK deploys LangGraph/LangChain/PydanticAI code (A2A "coming soon") | preview |
+| Tools & integrations | Functions as callable tools; DO MCP server (manages DO resources/KBs); agent-side MCP consumption "upcoming"; S3/Dropbox/Drive/web-crawl connectors | GA / preview |
+| Durable execution | No agent-native durable engine; delegate to App Platform jobs and Functions for retries/scheduled runs | partner |
+| Secure compute / sandbox | No managed code-interpreter sandbox; isolate via GPU Droplets / App Platform containers; a Computer-Using-Agent template exists | none |
+| State & memory | KBs for retrieval; agent long-term/session memory "upcoming"; Managed Weaviate (private preview); managed Postgres/Redis/Mongo for custom memory | preview |
+| Knowledge / RAG | **Knowledge Bases**: managed RAG (ingest from S3/Dropbox/Drive/crawl, auto-embed, rerank, citations), the core strength | GA |
+| Identity, auth & secrets | No agent-specific identity; DO API tokens + team/project scoping; secrets as App Platform/Functions env vars; endpoint access keys | GA |
+| Observability & eval | Agent tracing (timeline, tokens, latency), Insights, conversation logs; Agent Evaluations across ~15 metrics (DO markets "19"); ADK ships OTel-free observability | GA |
+| Guardrails & safety | Attachable input/output guardrails: Sensitive Data (PII anonymization), Jailbreak Detection (Llama Guard 4), Content Moderation; override output when triggered | GA |
+| Deployment & scaling | Managed serverless agent endpoints; ADK deploys to App Platform; GPU Droplets / Dedicated Inference for scale | GA |
+| Triggers & scheduling | No agent-native triggers; Functions cron triggers; App Platform scheduled jobs (15-min minimum) | GA |
+
+## Cost
+
+*As of June 2026, confirmed on the Inference pricing page the Gradient URL now redirects to.* Pay-per-token, agent creation free. GPT-4o mini $0.15/$0.60; Claude Sonnet 4.6 $3/$15 (≤200K); Llama 3.3 70B $0.65/$0.65; embeddings $0.009–$0.09/1M; guardrails $0.20–$0.34/1M; dedicated GPU inference ~$2.59/hr (MI300X) and up; ADK hosting free during preview.
+
+## Pitfalls
+
+1. No durable execution, no untrusted-code sandbox, and conversational memory is still upcoming. This is a RAG-agent platform, not a long-running autonomous one.
+2. ADK and A2A are preview/coming-soon.
+3. Not all exposed models support tool calling.
+4. Agent-side MCP tool consumption is not yet GA.
+
+---
+
+Building only on DigitalOcean? Install the **[`build-on-digitalocean`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-digitalocean)**
+agent skill, which constrains an agent to DigitalOcean primitives and names what you must bring yourself.
+Want to mix DigitalOcean with best-of-breed pieces? See the [per-primitive comparison](/compare/).

@@ -1,0 +1,51 @@
+---
+title: CrewAI
+description: An opinionated Python framework for role-playing multi-agent systems, Crews of role/goal/backstory agents plus event-driven Flows, with a hosted platform for execution.
+providerType: primitive
+owns: Multi-agent orchestration
+position: An opinionated Python framework (plus the hosted CrewAI AMP) for role-playing multi-agent systems built from Crews of role/goal/backstory agents and event-driven Flows.
+lastVerified: 2026-06-17
+pricingUrl: https://www.crewai.com/pricing
+primitives:
+  runtime: 3
+  tools: 2
+  memory: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Multi-agent orchestration (primitive #2).
+
+An opinionated Python framework (plus the hosted **CrewAI AMP**, formerly Enterprise) for
+role-playing multi-agent systems. **Crews** are teams of role/goal/backstory agents running Tasks
+sequentially or hierarchically; **Flows** add an event-driven layer (`@start`, `@listen`, `@router`)
+with Pydantic state, persistence, and HITL.
+
+## Where it plugs in
+
+Model-agnostic (LiteLLM-style routing, defaults to OpenAI); 60+ built-in tools + LangChain tools;
+full **MCP** (stdio/SSE/streamable HTTP). **No first-party sandbox**: built-in code execution was
+deprecated; docs point to **E2B or Modal**. Memory uses a unified system with LanceDB by default.
+
+## Cost
+
+*As of June 2026.* OSS free (**MIT license**, not Apache-2.0). Hosted AMP bills per workflow
+execution: Free 50 executions/mo; mid-tier (~$25/mo for ~100 executions, $0.50 overage) and
+Enterprise ($60k–$120k/yr) figures come from secondary sources, confirm with sales (the public page
+lists only Free + custom Enterprise).
+
+## Pitfalls
+
+- No first-party sandbox.
+- Not a model provider.
+- Per-execution billing with opaque mid-tier pricing.
+- Default `max_iter=20` can truncate long tasks.
+- Changing embedding models forces a memory-store migration.
+- MCP remote connections carry documented security considerations.
+
+---
+
+CrewAI is the reference multi-agent runtime for [team-of-agents stacks](/use-cases/). Compare it with
+other orchestration layers in the [per-primitive comparison](/compare/#2--agent-runtime--orchestration).

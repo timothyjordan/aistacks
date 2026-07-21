@@ -1,0 +1,265 @@
+---
+/**
+ * FunctionalDiagram: the landing hero's foundational element, a bespoke
+ * "blueprint" of how a production agent actually works. A trigger wakes the
+ * runtime loop; the loop calls the model and tools; tools run code in a sandbox;
+ * memory and knowledge are read/written; durable execution pauses and resumes;
+ * identity, observability, and guardrails cross-cut every step; it deploys
+ * somewhere. Hairline schematic, mono labels, green as the live signal flowing
+ * through the wiring (animation is reduced-motion-safe). One SVG so it scales
+ * cleanly; a visually-hidden description + the primitives section below carry the
+ * same information as text.
+ */
+interface Node {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  n: string;
+  label: string;
+  sub?: string;
+  heart?: boolean;
+}
+
+const nodes: Node[] = [
+  { id: 'trigger', x: 36, y: 196, w: 168, h: 66, n: '12', label: 'Trigger' },
+  { id: 'deploy', x: 36, y: 300, w: 168, h: 58, n: '11', label: 'Deploy' },
+  { id: 'model', x: 360, y: 36, w: 300, h: 60, n: '1', label: 'Model · LLM' },
+  {
+    id: 'loop',
+    x: 360,
+    y: 150,
+    w: 300,
+    h: 150,
+    n: '2',
+    label: 'Runtime loop',
+    sub: 'plan → call tool → observe',
+    heart: true,
+  },
+  { id: 'durable', x: 360, y: 346, w: 300, h: 58, n: '4', label: 'Durable execution' },
+  { id: 'tools', x: 724, y: 150, w: 240, h: 58, n: '3', label: 'Tools · MCP' },
+  { id: 'sandbox', x: 724, y: 232, w: 240, h: 58, n: '5', label: 'Sandbox' },
+  { id: 'memory', x: 724, y: 322, w: 240, h: 58, n: '6', label: 'Memory' },
+  { id: 'rag', x: 724, y: 404, w: 240, h: 58, n: '7', label: 'Knowledge · RAG' },
+];
+
+// Orthogonal "blueprint" connectors (request flows in the direction drawn).
+const links: { d: string; label?: string; lx?: number; ly?: number; dashed?: boolean }[] = [
+  { d: 'M204 229 H360', label: 'request', lx: 232, ly: 220 }, // trigger → loop
+  { d: 'M510 150 V96', label: '' }, // loop ↔ model
+  { d: 'M660 188 H724' }, // loop → tools
+  { d: 'M844 208 V232', label: 'runs code', lx: 850, ly: 224 }, // tools → sandbox
+  { d: 'M660 240 H700 V351 H724' }, // loop → memory
+  { d: 'M660 264 H684 V433 H724' }, // loop → knowledge
+  { d: 'M510 300 V346', label: 'pause · resume', lx: 516, ly: 327, dashed: true }, // loop ↔ durable
+  { d: 'M360 270 H150 V300', label: 'where it runs', lx: 60, ly: 290 }, // loop → deploy
+];
+
+// Cross-cutting control plane.
+const crosscut = [
+  { n: '8', label: 'Identity' },
+  { n: '9', label: 'Observability' },
+  { n: '10', label: 'Guardrails' },
+];
+---
+
+<figure class="fd" aria-label="How a production AI agent works: a trigger wakes a runtime loop that calls a model and tools, runs code in a sandbox, reads and writes memory and knowledge, pauses and resumes via durable execution, deploys to run somewhere, with identity, observability, and guardrails cross-cutting every step.">
+  <svg viewBox="0 0 1000 540" role="img" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker
+        id="fd-arrow"
+        viewBox="0 0 10 10"
+        refX="8"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto-start-reverse"
+      >
+        <path d="M0 1 L9 5 L0 9" fill="none" stroke="var(--fd-flow)" stroke-width="1.5" />
+      </marker>
+    </defs>
+
+    {/* Connectors */}
+    <g class="fd-links" fill="none">
+      {
+        links.map((l) => (
+          <>
+            <path d={l.d} class="fd-wire-base" />
+            <path
+              d={l.d}
+              class:list={['fd-wire', { 'fd-wire-dashed': l.dashed }]}
+              marker-end="url(#fd-arrow)"
+            />
+            {l.label && (
+              <text x={l.lx} y={l.ly} class="fd-wire-label">
+                {l.label}
+              </text>
+            )}
+          </>
+        ))
+      }
+    </g>
+
+    {/* Cross-cutting plane */}
+    <g class="fd-plane">
+      <line x1="36" y1="470" x2="964" y2="470" class="fd-plane-rule" />
+      {
+        [3, 5, 7].map((slot, i) => {
+          const x = 360 + slot * 0; // ties drop from the loop bottom
+          const tieX = 430 + i * 80;
+          return <line x1={tieX} y1="300" x2={tieX} y2="470" class="fd-tie" />;
+        })
+      }
+      <text x="36" y="502" class="fd-plane-label">
+        {crosscut.map((c, i) => (
+          <>
+            <tspan class="fd-plane-n">{c.n}</tspan>
+            <tspan>{` ${c.label}`}</tspan>
+            {i < crosscut.length - 1 && <tspan class="fd-plane-dot">{'   ·   '}</tspan>}
+          </>
+        ))}
+      </text>
+      <text x="964" y="502" text-anchor="end" class="fd-plane-caption">cross-cut every step</text>
+    </g>
+
+    {/* Nodes */}
+    <g class="fd-nodes">
+      {
+        nodes.map((node) => (
+          <g class:list={['fd-node', { 'fd-node-heart': node.heart }]}>
+            <rect x={node.x} y={node.y} width={node.w} height={node.h} rx="6" />
+            <circle class="fd-dot" cx={node.x + 14} cy={node.y + 16} r="3" />
+            <text x={node.x + 26} y={node.y + 20} class="fd-node-n">
+              {node.n}
+            </text>
+            <text
+              x={node.x + node.w / 2}
+              y={node.sub ? node.y + node.h / 2 - 2 : node.y + node.h / 2 + 5}
+              text-anchor="middle"
+              class="fd-node-label"
+            >
+              {node.label}
+            </text>
+            {node.sub && (
+              <text
+                x={node.x + node.w / 2}
+                y={node.y + node.h / 2 + 22}
+                text-anchor="middle"
+                class="fd-node-sub"
+              >
+                {node.sub}
+              </text>
+            )}
+          </g>
+        ))
+      }
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .fd {
+    margin: 0;
+    width: 100%;
+  }
+  .fd svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    --fd-flow: var(--ai-accent);
+  }
+
+  /* Nodes */
+  .fd-node rect {
+    fill: var(--ai-surface);
+    stroke: var(--ai-border-strong);
+    stroke-width: 1;
+  }
+  .fd-node-heart rect {
+    stroke: var(--ai-accent);
+    stroke-width: 1.5;
+  }
+  .fd-dot {
+    fill: var(--ai-accent);
+  }
+  .fd-node-n {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .fd-node-label {
+    fill: var(--ai-ink);
+    font-family: var(--ai-font-sans);
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .fd-node-sub {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 12.5px;
+  }
+
+  /* Wires */
+  .fd-wire-base {
+    stroke: var(--ai-border);
+    stroke-width: 1.5;
+  }
+  .fd-wire {
+    stroke: var(--fd-flow);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 7;
+    opacity: 0.95;
+    animation: fd-flow 0.9s linear infinite;
+  }
+  .fd-wire-dashed {
+    stroke-dasharray: 2 5;
+    opacity: 0.7;
+  }
+  @keyframes fd-flow {
+    to {
+      stroke-dashoffset: -10;
+    }
+  }
+  .fd-wire-label {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 11.5px;
+  }
+
+  /* Cross-cutting plane */
+  .fd-plane-rule {
+    stroke: var(--ai-border);
+    stroke-width: 1;
+  }
+  .fd-tie {
+    stroke: var(--ai-border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 1 5;
+    stroke-linecap: round;
+  }
+  .fd-plane-label {
+    fill: var(--ai-ink);
+    font-family: var(--ai-font-mono);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .fd-plane-n {
+    fill: var(--ai-accent-text);
+  }
+  .fd-plane-dot {
+    fill: var(--ai-border-strong);
+  }
+  .fd-plane-caption {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 11.5px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fd-wire {
+      animation: none;
+    }
+  }
+</style>

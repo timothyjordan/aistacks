@@ -1,0 +1,23 @@
+{
+  "name": "aistacks",
+  "owner": {
+    "name": "Timothy Jordan",
+    "url": "https://github.com/timothyjordan"
+  },
+  "metadata": {
+    "description": "Installable, constrained agent skills for building AI agents across cloud providers, generated from the AI Stacks directory. Three families: provider (build-on-X), composition (compose/choose), and application (use-case archetypes).",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "aistacks-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "timothyjordan/aistacks",
+        "path": "plugin"
+      },
+      "description": "27 agent skills derived from aistacks.dev (regenerated from page frontmatter).",
+      "version": "0.1.0"
+    }
+  ]
+}

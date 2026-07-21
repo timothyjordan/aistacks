@@ -1,0 +1,62 @@
+---
+title: "Snowflake: Cortex Agents"
+description: A fully-managed agentic platform that runs agents inside Snowflake's governed data perimeter, tightly coupled to enterprise data via Cortex Analyst and Cortex Search under existing RBAC.
+providerType: platform
+position: "A fully-managed agentic platform that runs agents inside Snowflake's governed data perimeter: tightly coupled to enterprise data via Cortex Analyst and Cortex Search under existing RBAC."
+lastVerified: 2026-06-17
+pricingUrl: https://www.snowflake.com/en/pricing/
+skill: build-on-snowflake
+primitives:
+  model: 3
+  runtime: 3
+  tools: 3
+  durable: 1
+  sandbox: 3
+  memory: 2
+  rag: 3
+  identity: 3
+  observability: 3
+  guardrails: 3
+  deploy: 3
+  triggers: 2
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Position:** A fully-managed agentic platform (GA Nov 2025) that runs agents *inside* Snowflake's governed data perimeter. An agent plans, calls tools, executes code, and responds with no orchestration loop or sandbox to operate yourself. Differentiator: tight coupling to enterprise data via **Cortex Analyst** (text-to-SQL) and **Cortex Search** (managed RAG), all under existing RBAC. Best as a data-grounded analytics/RAG agent.
+
+## Offering against the 12 primitives
+
+| Primitive | Offering | Maturity |
+|---|---|:--:|
+| Model / LLM access | Cortex AI Functions (`AI_COMPLETE`, `AI_EMBED`): Claude 4.x, GPT-5.x, Llama 3.x/4, Mistral, Gemini, Arctic; multimodal on select models; Cortex Fine-tuning on Snowflake-resident data | GA |
+| Runtime & orchestration | **Cortex Agents**: managed Plan → Use tools → Reflect loop; multi-agent via Snowflake Intelligence / CoWork | GA |
+| Tools & integrations | Built-in tools (Cortex Analyst, Cortex Search, Code Execution, Data-to-Chart, Web Search); custom tools as stored procs/UDFs; **MCP** connectors (Jira, Salesforce) | GA |
+| Durable execution | Threads persist context server-side, but the loop runs in a single synchronous request. **No durable workflow engine or built-in HITL pause**; durability via Snowflake Tasks outside the agent | preview |
+| Secure compute / sandbox | **Code Execution** tool runs agent Python in a secure sandbox; Snowpark Container Services for isolated custom tool/service hosting | GA |
+| State & memory | Agent Threads (session/conversation state); VECTOR type + `AI_EMBED` + Cortex Search indexes. No dedicated cross-session long-term memory beyond threads/your tables | GA |
+| Knowledge / RAG | **Cortex Search** (managed hybrid vector+keyword retrieval, auto-embed/index) and **Cortex Analyst** (structured retrieval via semantic models) | GA |
+| Identity, auth & secrets | Agents run under **Snowflake RBAC**, inheriting caller's roles and row/column policies; Secret objects + External Access Integrations govern outbound credentials | GA |
+| Observability & eval | Cortex Agent evaluations trace each step + score (Goal-Plan-Action, logical consistency, ground-truth, LLM-judge); answer-correctness GA, tool-selection/execution metrics preview | GA |
+| Guardrails & safety | **Cortex Guard** (Llama Guard) filters harmful categories via `guardrails:true`; RBAC + column-masking for PII at the data layer | GA |
+| Deployment & scaling | Fully serverless inside Snowflake; reachable via `agent:run` REST API or Snowsight/CoWork; Snowpark Container Services for long-running services; External Access Integrations for egress | GA |
+| Triggers & scheduling | **Snowflake Tasks** (cron/interval, DAGs); Streams+Tasks for change-data triggers. **No native inbound webhook for agents** (inbound is via REST API) | GA |
+
+## Cost
+
+*As of June 2026, confirmed:* consumption in **AI Credits** (a separate currency since April 1 2026) at **$2.00/credit (global)** or $2.20 (regional), per million tokens for AI Functions/Agents; Cortex Search bills serving compute per GB/month indexed + per-token embedding; platform compute ~$3.00/credit (Enterprise). *Nuance: capacity discounts do not apply to AI Credits, but ACV-based contract discounts do: "no contract discounts" is imprecise.*
+
+## Pitfalls
+
+1. The loop runs in a single synchronous request: no durable engine or built-in HITL; durability is bolted on via Tasks.
+2. Heavily coupled to Snowflake data/compute; best for analytics/RAG, not general external automation.
+3. AI Credits are hard to discount (capacity discounts don't apply) and Cortex Search serving bills continuously while the index is resumed.
+4. No native inbound webhook for agents.
+
+---
+
+Building only on Snowflake? Install the **[`build-on-snowflake`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-snowflake)**
+agent skill, which constrains an agent to Snowflake primitives and names what you must bring yourself.
+Want to mix Snowflake with best-of-breed pieces? See the [per-primitive comparison](/compare/).

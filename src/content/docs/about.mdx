@@ -1,0 +1,120 @@
+---
+title: About AI Stacks
+description: Why AI Stacks exists, how the 12-primitive scoring works, how the directory stays current, how it is built to be read by agents, and how it is licensed.
+---
+
+AI Stacks is an open-source directory of the building blocks used to ship production AI agents. It
+scores 15 end-to-end platforms and 16 canonical primitive providers against one fixed taxonomy, then
+recommends stacks for common kinds of agent. Everything here is meant to be read two ways: by an
+engineer making a build decision, and by an agent acting on that engineer's behalf.
+
+## Why this exists
+
+The interesting engineering in an AI agent is not the model. It is everything around the model: the
+runtime that turns a model into something that acts, the durable execution that survives a restart
+mid-task, the sandbox that isolates code the model wrote, the memory, the retrieval, the identity and
+secrets, the observability. The model is one primitive among many, and it is the one you are least
+likely to build yourself. The rest is the plumbing, and the plumbing is where the choices, the costs,
+and the failure modes actually live.
+
+The second shift is who reads your docs. Agents are now a first-class consumer of the web and of
+developer documentation. When an agent evaluates which building blocks to use, it does not want a
+navigation-heavy marketing site. It wants the source of truth in a form it can fetch, parse, and act
+on. A directory of agent infrastructure should be the best-read site in its category *by agents*, not
+only by people. So AI Stacks is built for both, from the same content.
+
+## What the directory is
+
+Every agent, on every provider, is assembled from the same set of building blocks. AI Stacks names
+twelve of them and uses that set as a fixed taxonomy, so a platform on AWS and a single-purpose
+primitive provider are scored on exactly the same axes and stay comparable.
+
+- **Platforms** are end-to-end providers that can host most of an agent themselves.
+- **Canonical primitive providers** are best-of-breed for one primitive: the vector store, the
+  durable-execution engine, the observability layer.
+- **Use-case stacks** assemble those pieces into a recommended build for a specific kind of agent,
+  from a customer-support RAG chat to a realtime voice agent.
+
+See [the 12 primitives](/primitives/) for the full taxonomy, [compare providers](/compare/) for the
+matrix, and the [use-case stacks](/use-cases/customer-support-rag-chat/) for worked builds.
+
+## How the scoring works
+
+Each provider page scores every primitive it offers on a 0 to 3 scale. The scale is deliberately
+coarse, because the honest signal is "how much of this can I lean on," not a false-precision number.
+
+| Score | Meaning |
+| :---: | :------ |
+| 0 | Not offered. Bring your own. |
+| 1 | Preview, partner, or beta. |
+| 2 | Generally available, but partial or adjacent. |
+| 3 | Strong first-party, generally available. |
+
+A platform gets a score on all twelve primitives; a primitive provider is scored only on the ones it
+actually addresses, and the rest stay at 0. The zeros are not filler. They are the point: the gaps
+tell you exactly what you will have to bring yourself if you commit to a given provider.
+
+Every score is anchored to the provider's own documentation. Where a claim could not be confirmed
+from a primary source, the page flags it rather than guessing. How claims are sourced and verified is
+written up on the [Sources](/sources/) page.
+
+## How it stays current
+
+Pricing and maturity in this space change monthly, so a directory is only worth as much as it is
+current. Two mechanisms keep it honest:
+
+- **Every page carries a `lastVerified` date** and a canonical pricing URL in its frontmatter. A page
+  that passes 90 days without re-verification renders a "may be out of date" banner, so staleness is
+  visible rather than hidden.
+- **Notable changes are logged.** New providers, score changes, preview-to-GA transitions, and
+  renames go in the [changelog](/changelog/) as they happen.
+
+Freshness is moving from a manual discipline to a scheduled one: an agent that watches provider docs
+and pricing, drafts the update, and opens a pull request with its sources cited, which a human
+reviews and merges. The process does not change, only who does the first draft. No change ships
+without a primary source and a human merge.
+
+## Built to be read by agents
+
+Practicing what the directory preaches, every page is published in forms an agent can consume
+directly, not just as rendered HTML:
+
+- **A Markdown copy of every page**, at the same path with a `.md` suffix (for example,
+  [`/platforms/aws.md`](/platforms/aws.md)).
+- **[`llms.txt`](/llms.txt)**, a machine-readable index of the site, and
+  **[`llms-full.txt`](/llms-full.txt)**, the full content in one file for retrieval.
+- **Installable agent skills.** The same provider, composition, and use-case recommendations, packaged
+  as constrained skills your coding agent can act on. Install them with `npx aistacks install` and
+  build. See [Install the skills](/skills/).
+
+The skills are generated from the same page frontmatter that drives the tables and the Markdown
+copies, so the advice your agent acts on is the same advice you can read and check here. There is one
+source of truth, rendered for humans and machines from the same file.
+
+## Open source and licensing
+
+AI Stacks is open core. The directory, the dataset, the CLI, the composer, and the skills are all
+open, because being genuinely useful and genuinely open is what earns the trust the directory runs
+on. The licenses are split by what each part is:
+
+- **Code** (site, scripts, config): [Apache-2.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSE).
+- **Data** (the provider dataset and page frontmatter): [ODbL-1.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSES/ODbL-1.0.txt).
+- **Written content** (the prose and generated skills): [CC-BY-SA-4.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSES/CC-BY-SA-4.0.txt).
+
+The data and content are share-alike. Use, share, and adapt them freely with attribution (a link back
+to aistacks.dev), but if you publicly build on the dataset, your adaptation stays open under the same
+terms. Individual use, research, citation, and agents reading or querying the directory are all
+covered by attribution alone. A separate commercial license is available for closed or proprietary use
+without the share-alike obligation.
+
+Contributions are welcome from humans and agents alike. Adding or fixing a provider is a repeatable,
+gated flow: decide platform versus primitive versus reject, research it from primary sources, score it
+on the 0 to 3 scale, and open a pull request with the sources cited. See
+[CONTRIBUTING.md](https://github.com/timothyjordan/aistacks/blob/main/CONTRIBUTING.md) to get started,
+and the [GitHub repository](https://github.com/timothyjordan/aistacks) for everything else.
+
+:::note[Accuracy]
+Capability and pricing claims are anchored to each provider's own documentation and were verified as
+of the `lastVerified` date on each page. They change frequently. Verify against the linked primary
+sources before relying on them.
+:::

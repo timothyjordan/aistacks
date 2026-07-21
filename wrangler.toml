@@ -1,0 +1,11 @@
+# Cloudflare Pages config for AI Stacks.
+# The site is a static Astro build (dist/); the invite-only alpha gate is a Pages
+# Function under functions/ (see functions/_middleware.js). Deploy with
+# `npm run deploy`; preview locally with `npm run pages:dev`.
+name = "aistacks"
+compatibility_date = "2026-07-01"
+pages_build_output_dir = "dist"
+
+# ALPHA_PASSWORD is NOT set here. Set it as an encrypted variable on the Pages
+# project (production) to enable the gate; leave it unset locally for the no-op
+# path, or put it in an uncommitted .dev.vars for `npm run pages:dev`.

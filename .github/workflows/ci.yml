@@ -66,3 +66,21 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E tests
         run: npm run test:e2e
+
+  a14y:
+    name: Agent-readability (a14y)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      # Serves the built site via wrangler (production-faithful, ungated because
+      # ALPHA_PASSWORD is unset in CI), then fails if the a14y site score drops
+      # below the threshold. See package.json a14y:* scripts.
+      - name: a14y readability gate
+        run: npm run test:a14y

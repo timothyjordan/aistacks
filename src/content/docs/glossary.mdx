@@ -1,0 +1,55 @@
+---
+title: Glossary
+description: The terminology AI Stacks uses, the taxonomy, the provider types, the scoring scale, and the agent-readable outputs, defined in one place.
+---
+
+The vocabulary this directory uses, in one place.
+
+## Building blocks
+
+**Primitive.** One of the twelve building blocks every production agent is assembled from, from model
+access to durable execution to observability. The full set is the [12-primitive taxonomy](/primitives/),
+and it is fixed: every provider is scored against the same twelve.
+
+**Agent stack.** The concrete set of providers chosen to supply an agent's primitives. A stack can be
+single-provider (everything on one platform) or best-of-breed (a different provider per primitive).
+
+**Use-case stack.** A recommended stack for a common kind of agent, for example a customer-support RAG
+chat agent or a real-time voice agent. See the [use-case stacks](/use-cases/).
+
+## Provider types
+
+**Platform.** An end-to-end provider that can host most of an agent by itself. Platforms are scored on
+all twelve primitives.
+
+**Canonical primitive provider.** A best-of-breed provider for a single primitive, for example a vector
+store or a durable-execution engine. It is scored only on the primitive(s) it actually addresses; the
+rest stay at 0.
+
+**Fit gate.** The admission test for a new entry: is a candidate a credible end-to-end platform, a
+canonical single-primitive provider, or not commensurate with peers. See
+[CONTRIBUTING.md](https://github.com/timothyjordan/aistacks/blob/main/CONTRIBUTING.md).
+
+## Scoring
+
+**Score (0 to 3).** How much of a primitive a provider offers: 0 (not offered), 1 (preview or beta),
+2 (generally available but partial), 3 (strong first-party, generally available). The scale is
+deliberately coarse; the honest signal is how much you can lean on a provider, not a false-precision
+number.
+
+**Self-sufficiency.** How much of a whole agent a single provider can host on its own, the total of its
+twelve scores. It drives the comparison matrix.
+
+**Last verified.** The date a provider's claims were last checked against its primary documentation.
+Pages past 90 days show a staleness banner. See [Sources](/sources/).
+
+## Agent-readable outputs
+
+**Markdown mirror.** The raw-Markdown copy of every page, served at the same path with a `.md` suffix
+(for example `/platforms/aws.md`), so an agent can fetch a page's source without parsing HTML.
+
+**llms.txt.** A machine-readable index of the site at [`/llms.txt`](/llms.txt), with the full content
+at [`/llms-full.txt`](/llms-full.txt).
+
+**Skill.** A constrained, installable unit of the directory's recommendations that a coding agent can
+act on directly. See [Install the skills](/skills/).

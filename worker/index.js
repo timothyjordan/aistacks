@@ -22,6 +22,31 @@ const htmlResponse = (body, status) =>
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 
+// Serve a static asset with agent-readable Markdown niceties: content-negotiate
+// to the .md mirror when the client asks for text/markdown, and attach a
+// canonical Link header to any .md response.
+async function serveAsset(url, request, env) {
+  const wantsMarkdown = /text\/markdown/i.test(request.headers.get('Accept') || '');
+  const isPage = url.pathname.endsWith('/') && url.pathname !== '/';
+  let servedPath = url.pathname;
+  let assetRequest = request;
+
+  if (wantsMarkdown && isPage) {
+    servedPath = `${url.pathname.replace(/\/$/, '')}.md`;
+    assetRequest = new Request(new URL(servedPath + url.search, url), request);
+  }
+
+  const response = await env.ASSETS.fetch(assetRequest);
+
+  if (servedPath.endsWith('.md') && response.status === 200) {
+    const canonical = new URL(servedPath.replace(/\.md$/, '/'), url).href;
+    const withCanonical = new Response(response.body, response);
+    withCanonical.headers.set('Link', `<${canonical}>; rel="canonical"`);
+    return withCanonical;
+  }
+  return response;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -33,12 +58,12 @@ export default {
     const password = env.ALPHA_PASSWORD;
 
     // Gate disabled when no password is configured: serve the asset directly.
-    if (!password) return env.ASSETS.fetch(request);
+    if (!password) return serveAsset(url, request, env);
 
     const token = await tokenFor(password);
 
     // Already authenticated: fall through to the static site.
-    if (isAuthed(request.headers.get('Cookie'), token)) return env.ASSETS.fetch(request);
+    if (isAuthed(request.headers.get('Cookie'), token)) return serveAsset(url, request, env);
 
     // Login submission from the interstitial form.
     if (request.method === 'POST' && url.pathname === LOGIN_PATH) {

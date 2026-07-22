@@ -35,12 +35,32 @@ function toCleanMarkdown(body: string): string {
     .trim();
 }
 
-export const GET: APIRoute = ({ props }) => {
+export const GET: APIRoute = ({ props, site }) => {
   const { entry } = props as { entry: Awaited<ReturnType<typeof getCollection>>[number] };
   const title = entry.data.title;
-  const description = entry.data.description ? `\n\n> ${entry.data.description}` : '';
+  const description = entry.data.description ?? '';
+  const base = site?.href.replace(/\/$/, '') ?? 'https://aistacks.dev';
+  const canonical = `${base}/${entry.id}/`;
+  const lastUpdated = (
+    entry.data.lastVerified ? new Date(entry.data.lastVerified) : new Date()
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  // YAML frontmatter so agents get title/description/version/freshness up top.
+  const frontmatter = [
+    '---',
+    `title: ${JSON.stringify(title)}`,
+    `description: ${JSON.stringify(description)}`,
+    'doc_version: "1.0"',
+    `last_updated: ${lastUpdated}`,
+    `canonical: ${canonical}`,
+    '---',
+  ].join('\n');
+
   const body = toCleanMarkdown(entry.body ?? '');
-  const markdown = `# ${title}${description}\n\n${body}\n`;
+  const lede = description ? `> ${description}\n\n` : '';
+  const markdown = `${frontmatter}\n\n# ${title}\n\n${lede}${body}\n\n## Sitemap\n\nEvery page, with its Markdown mirror: [/sitemap.md](/sitemap.md).\n`;
 
   return new Response(markdown, {
     headers: { 'Content-Type': 'text/markdown; charset=utf-8' },

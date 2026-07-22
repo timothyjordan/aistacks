@@ -13,6 +13,7 @@ import {
   isAuthed,
   sessionCookie,
   interstitialHTML,
+  apexRedirectLocation,
 } from './alpha-gate.js';
 
 const htmlResponse = (body, status) =>
@@ -23,6 +24,12 @@ const htmlResponse = (body, status) =>
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // Canonical host: 301 www.* to the apex, before the gate or asset serving.
+    const apex = apexRedirectLocation(url);
+    if (apex) return Response.redirect(apex, 301);
+
     const password = env.ALPHA_PASSWORD;
 
     // Gate disabled when no password is configured: serve the asset directly.
@@ -32,8 +39,6 @@ export default {
 
     // Already authenticated: fall through to the static site.
     if (isAuthed(request.headers.get('Cookie'), token)) return env.ASSETS.fetch(request);
-
-    const url = new URL(request.url);
 
     // Login submission from the interstitial form.
     if (request.method === 'POST' && url.pathname === LOGIN_PATH) {

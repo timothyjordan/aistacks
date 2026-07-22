@@ -24,6 +24,18 @@ export async function tokenFor(password) {
     .join('');
 }
 
+/**
+ * If the request host is a `www.` subdomain, return the apex URL to 301-redirect
+ * to (host with the leading `www.` stripped, path and query preserved); otherwise
+ * null. Keeps `www.aistacks.dev` canonicalizing to `aistacks.dev`.
+ */
+export function apexRedirectLocation(url) {
+  const u = url instanceof URL ? url : new URL(url);
+  if (!u.hostname.startsWith('www.')) return null;
+  u.hostname = u.hostname.slice(4);
+  return u.toString();
+}
+
 /** Parse a Cookie header into a plain object. Returns {} for a missing header. */
 export function parseCookies(header) {
   const out = {};

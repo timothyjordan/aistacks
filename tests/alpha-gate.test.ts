@@ -16,6 +16,7 @@ import {
   isAuthed,
   sessionCookie,
   interstitialHTML,
+  apexRedirectLocation,
 } from '../worker/alpha-gate.js';
 
 describe('parseCookies', () => {
@@ -82,6 +83,26 @@ describe('sessionCookie', () => {
     expect(c).toContain('SameSite=Lax');
     expect(c).toContain('Path=/');
     expect(c).toContain(`Max-Age=${COOKIE_MAX_AGE}`);
+  });
+});
+
+describe('apexRedirectLocation', () => {
+  it('redirects a www host to the apex, preserving path and query', () => {
+    expect(apexRedirectLocation(new URL('https://www.aistacks.dev/'))).toBe('https://aistacks.dev/');
+    expect(apexRedirectLocation(new URL('https://www.aistacks.dev/platforms/aws/?x=1'))).toBe(
+      'https://aistacks.dev/platforms/aws/?x=1',
+    );
+  });
+
+  it('accepts a string URL as well as a URL object', () => {
+    expect(apexRedirectLocation('https://www.aistacks.dev/llms.txt')).toBe(
+      'https://aistacks.dev/llms.txt',
+    );
+  });
+
+  it('returns null for the apex and other (non-www) hosts', () => {
+    expect(apexRedirectLocation(new URL('https://aistacks.dev/'))).toBeNull();
+    expect(apexRedirectLocation(new URL('https://aistacks.oakandohmllc.workers.dev/'))).toBeNull();
   });
 });
 

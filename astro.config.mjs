@@ -129,6 +129,7 @@ export default defineConfig({
         {
           label: 'Reference',
           items: [
+            { label: 'Glossary', slug: 'glossary' },
             { label: 'Sources', slug: 'sources' },
             { label: 'Changelog', slug: 'changelog' },
           ],

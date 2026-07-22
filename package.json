@@ -16,7 +16,7 @@
     "test:e2e": "playwright test",
     "test:links": "linkinator ./dist --config linkinator.config.json",
     "a14y:serve": "wrangler dev --port 8788 --ip 127.0.0.1",
-    "a14y:check": "a14y check http://127.0.0.1:8788/ --mode site --max-pages 60 --scorecard 0.2.0 --fail-under 55 --no-telemetry",
+    "a14y:check": "a14y check http://127.0.0.1:8788/ --mode site --max-pages 60 --scorecard 0.2.0 --fail-under 90 --no-telemetry",
     "test:a14y": "start-server-and-test a14y:serve http://127.0.0.1:8788 a14y:check",
     "check": "astro check",
     "worker:dev": "wrangler dev",

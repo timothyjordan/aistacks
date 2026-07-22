@@ -8,9 +8,57 @@
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
+
+// Route-derived agent-readability tags: a link to this page's Markdown mirror
+// and a JSON-LD block. `starlightRoute.entry` is the content entry (id = slug).
+const route = Astro.locals.starlightRoute;
+const entry = route?.entry;
+const slug = entry?.id ?? '';
+const base = Astro.site?.href.replace(/\/$/, '') ?? 'https://aistacks.dev';
+const mdHref = slug ? `${base}/${slug}.md` : null;
+const canonical = slug ? `${base}/${slug}/` : `${base}/`;
+const dateModified = (
+  entry?.data.lastVerified ? new Date(entry.data.lastVerified) : new Date()
+).toISOString();
+
+// Breadcrumb from the slug path (Home > segment > ...), last crumb is the page.
+const titleCase = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const segments = slug ? slug.split('/') : [];
+const crumbs = [{ name: 'Home', item: `${base}/` }];
+let acc = '';
+segments.forEach((seg, i) => {
+  acc += `/${seg}`;
+  const isLast = i === segments.length - 1;
+  crumbs.push({ name: isLast ? (entry?.data.title ?? titleCase(seg)) : titleCase(seg), item: `${base}${acc}/` });
+});
+
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'TechArticle',
+      headline: entry?.data.title ?? 'AI Stacks',
+      description: entry?.data.description ?? '',
+      url: canonical,
+      dateModified,
+      isPartOf: { '@type': 'WebSite', name: 'AI Stacks', url: base },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: c.name,
+        item: c.item,
+      })),
+    },
+  ],
+}).replace(/</g, '\\u003c');
 ---
 
 <Default><slot /></Default>
+{mdHref && <link rel="alternate" type="text/markdown" href={mdHref} />}
+<script type="application/ld+json" set:html={jsonLd} />
 <Font cssVariable="--font-newsreader" preload />
 <Font cssVariable="--font-plex-sans" preload />
 <Font cssVariable="--font-plex-mono" />

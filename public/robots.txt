@@ -1,0 +1,5 @@
+# AI Stacks
+User-agent: *
+Allow: /
+
+Sitemap: https://aistacks.dev/sitemap-index.xml

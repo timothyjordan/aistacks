@@ -24,7 +24,9 @@ Adding a provider is a repeatable, gated flow, not a rewrite.
    coverage map and matrix pick it up automatically.
 4. **Regenerate skills and verify.** Run `npm run generate:skills`, then `npm run build` and
    `npm run check`. The build must pass; `git diff` on `skills/` should reflect only your change.
-5. **Open a PR.** Include the fit-gate verdict and your primary sources.
+5. **Open a PR** with the [data-change template](./.github/PULL_REQUEST_TEMPLATE/data-change.md)
+   (add `?template=data-change.md` to the compare URL). Include the fit-gate verdict and a
+   primary-source citation, with a quoted line, for every score. No source, no merge.
 
 ## Scoring heuristic
 
@@ -44,8 +46,16 @@ For a **primitive provider**, set only the primitive(s) it actually addresses an
 
 Prices and maturity in this space change monthly. If you touch a provider page, update its
 `lastVerified` date. Pages past 90 days render a "may be out of date" banner. Record notable changes
-(new providers, score changes, preview→GA transitions, renames) in
+(new providers, score changes, preview to GA transitions, renames) in
 [`src/content/docs/changelog.mdx`](./src/content/docs/changelog.mdx).
+
+**Every data change is a PR with citations.** New entries, score changes, price updates, maturity
+transitions, and renames use the
+[data-change PR template](./.github/PULL_REQUEST_TEMPLATE/data-change.md), which requires a
+primary-source citation (a quoted line from the provider's own docs) and an updated `lastVerified`
+for every change. The rule is absolute: no source, no merge. A scheduled **freshness agent** (in the
+private `aistacks-internal` repo) does the monitoring and drafts these PRs; a human reviews and
+merges. It never merges its own work.
 
 ## Local development
 

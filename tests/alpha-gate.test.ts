@@ -102,7 +102,7 @@ describe('apexRedirectLocation', () => {
 
   it('returns null for the apex and other (non-www) hosts', () => {
     expect(apexRedirectLocation(new URL('https://aistacks.dev/'))).toBeNull();
-    expect(apexRedirectLocation(new URL('https://aistacks.oakandohmllc.workers.dev/'))).toBeNull();
+    expect(apexRedirectLocation(new URL('https://aistacks.example.workers.dev/'))).toBeNull();
   });
 });
 

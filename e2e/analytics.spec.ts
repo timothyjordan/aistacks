@@ -1,5 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { loadEnv } from 'vite';
 import { normalizeGaId } from '../src/lib/analytics.ts';
 
 /**
@@ -11,10 +12,42 @@ import { normalizeGaId } from '../src/lib/analytics.ts';
  * layouts must render the standard async gtag.js script and initialize
  * window.dataLayer with the configured measurement ID.
  */
-// Mirror Astro/Vite's env loading (.env, .env.local, and process.env) so local
-// runs with PUBLIC_GA_ID set in .env match what `astro dev` renders.
-const env = loadEnv('development', process.cwd(), 'PUBLIC_');
-const expectedGaId = normalizeGaId(env.PUBLIC_GA_ID);
+
+/**
+ * Mirror Astro/Vite's env precedence (`process.env` > `.env.development.local`
+ * > `.env.development` > `.env.local` > `.env`) without importing unlisted
+ * transitive dependencies.
+ */
+function resolvePublicGaId(): string | null {
+  if (process.env.PUBLIC_GA_ID !== undefined) {
+    return normalizeGaId(process.env.PUBLIC_GA_ID);
+  }
+  const files = ['.env.development.local', '.env.development', '.env.local', '.env'];
+  for (const name of files) {
+    const filePath = path.join(process.cwd(), name);
+    if (!fs.existsSync(filePath)) continue;
+    const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+    let found: string | undefined;
+    for (const line of lines) {
+      const match = line.match(/^\s*(?:export\s+)?PUBLIC_GA_ID\s*=\s*(.*)\s*$/);
+      if (!match) continue;
+      let raw = match[1].trim();
+      if (
+        (raw.startsWith('"') && raw.endsWith('"')) ||
+        (raw.startsWith("'") && raw.endsWith("'"))
+      ) {
+        raw = raw.slice(1, -1);
+      } else {
+        raw = raw.replace(/\s+#.*$/, '').trim();
+      }
+      found = raw;
+    }
+    if (found !== undefined) return normalizeGaId(found);
+  }
+  return null;
+}
+
+const expectedGaId = resolvePublicGaId();
 const routes = ['/', '/primitives/'];
 
 for (const route of routes) {

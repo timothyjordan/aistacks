@@ -32,7 +32,7 @@ test('about page renders and covers the required topics', async ({ page }) => {
   // Machine-readable outputs.
   await expect(body.getByRole('link', { name: /llms\.txt/i }).first()).toBeVisible();
 
-  expect(errors.filter((e) => !/favicon|partytown/i.test(e))).toEqual([]);
+  expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
 });
 
 test('about is reachable from the footer', async ({ page }) => {

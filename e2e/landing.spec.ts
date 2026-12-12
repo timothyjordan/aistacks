@@ -16,7 +16,7 @@ test('landing renders the hero, headline, and functional diagram', async ({ page
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/build any agent on any stack/i);
   // The foundational diagram is an SVG figure.
   await expect(page.locator('.fd svg')).toBeVisible();
-  expect(errors.filter((e) => !/favicon|partytown/i.test(e))).toEqual([]);
+  expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
 });
 
 test('the 12 primitives are all listed', async ({ page }) => {

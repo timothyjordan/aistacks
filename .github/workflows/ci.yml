@@ -5,13 +5,14 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   site:
@@ -78,9 +79,43 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build
+        env:
+          PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
         run: npm run build
       # Serves the built site via wrangler (production-faithful, ungated because
       # ALPHA_PASSWORD is unset in CI), then fails if the a14y site score drops
       # below the threshold. See package.json a14y:* scripts.
       - name: a14y readability gate
         run: npm run test:a14y
+
+  deploy:
+    name: Deploy to Cloudflare Workers
+    runs-on: ubuntu-latest
+    needs: [site, cli, e2e, a14y]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (with GA4)
+        env:
+          PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+        run: npm run build
+      - name: Verify GA4 tag in production build
+        if: vars.PUBLIC_GA_ID != ''
+        env:
+          PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
+        run: |
+          grep -q "googletagmanager.com/gtag/js?id=${PUBLIC_GA_ID}" dist/index.html
+          grep -q "googletagmanager.com/gtag/js?id=${PUBLIC_GA_ID}" dist/primitives/index.html
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run deploy

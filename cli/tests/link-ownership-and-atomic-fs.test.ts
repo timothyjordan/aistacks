@@ -193,6 +193,41 @@ describe('AUD-006 & AUD-008: link-mode ownership, atomic fs, I/O error safety, a
       expect(lstatSync(join(home, '.claude', 'skills', 'build-on-aws')).isSymbolicLink()).toBe(true);
       expect(lstatSync(join(home, '.cursor', 'skills', 'build-on-aws')).isSymbolicLink()).toBe(true);
     });
+
+    it('reports a self-referential symlink loop as blocked without throwing ELOOP, and replaces it under --force', async () => {
+      const claudeSkills = join(home, '.claude', 'skills');
+      mkdirSync(claudeSkills, { recursive: true });
+      const loopLink = join(claudeSkills, 'build-on-aws');
+      symlinkSync('build-on-aws', loopLink);
+
+      // readText on the loop returns null instead of throwing ELOOP.
+      expect(realFs.readText(join(loopLink, 'SKILL.md'))).toBeNull();
+
+      const blocked = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(blocked.exitCode).toBe(1);
+      const claudeEntry = blocked.plan.find((e) => e.path === loopLink);
+      expect(claudeEntry?.status).toBe('blocked');
+      expect(claudeEntry?.op).toBe('noop');
+
+      const forced = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        force: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(forced.exitCode).toBe(0);
+      expect(realFs.readlink(loopLink)).toBe(join(home, '.agents', 'skills', 'build-on-aws'));
+    });
   });
 
   describe('AUD-008: atomic writeText, readlink normalization, safe symlinkDir, and I/O errors', () => {

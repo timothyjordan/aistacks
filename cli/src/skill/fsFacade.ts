@@ -28,7 +28,11 @@ export interface SkillFs {
   exists(p: string): boolean;
   /** Kind of the entry at `p`, NOT following symlinks. */
   lstatKind(p: string): EntryKind;
-  /** File content (following symlinks), or null if missing / unreadable. */
+  /**
+   * File content (following symlinks), or null if missing/unresolvable due to expected
+   * path errors (ENOENT/ENOTDIR/EISDIR/ELOOP/ENAMETOOLONG). Unexpected I/O errors
+   * (e.g. EACCES, EPERM, EIO) are rethrown.
+   */
   readText(p: string): string | null;
   /** Absolute symlink target at `p`, or null if `p` is not a symlink. */
   readlink(p: string): string | null;
@@ -212,7 +216,7 @@ export function nodeFs(): SkillFs {
       try {
         return readFileSync(p, 'utf8');
       } catch (err) {
-        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR', 'EISDIR')) return null;
+        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR', 'EISDIR', 'ELOOP', 'ENAMETOOLONG')) return null;
         throw err;
       }
     },

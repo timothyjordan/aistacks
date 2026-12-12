@@ -3,6 +3,8 @@ title: The 12 primitives of a modern AI agent
 description: The fixed taxonomy of building blocks every production AI agent is assembled from, on every provider.
 ---
 
+import FunctionalDiagram from '../../components/landing/FunctionalDiagram.astro';
+
 Every agent, on every provider, is assembled from the same set of building blocks. This directory
 uses the following **12 primitives** as a fixed taxonomy. Not every provider offers all 12 (most do
 not), and that is exactly the point: the gaps tell you what you will have to bring yourself.
@@ -24,38 +26,16 @@ not), and that is exactly the point: the gaps tell you what you will have to bri
 
 ## A generic agent, drawn
 
-The reference architecture below shows how a single request flows through these primitives. Read it
-top to bottom: a trigger wakes the agent, the runtime drives a loop that calls a model and tools,
-code runs in a sandbox, state and knowledge are read and written, and everything is observed and
-guard-railed throughout.
+The reference architecture below shows how a single request flows through these primitives: a
+trigger wakes the runtime loop, which calls a model and tools, dispatches untrusted code to a
+sandbox, reads and writes memory and knowledge, and pauses or resumes through durable execution,
+all resting on identity, observability, and guardrails.
 
-```mermaid
-flowchart TB
-    T["12 · Trigger / event / schedule
-(cron, webhook, queue, chat)"] --> RT
-    subgraph RT["2 · Agent runtime & orchestration (the loop)"]
-        direction TB
-        LOOP["plan → call tool → observe → repeat"]
-    end
-    RT <--> M["1 · Model / LLM access
-(inference, multimodal)"]
-    RT <--> TOOLS["3 · Tools & integrations
-(function calling, MCP, connectors)"]
-    TOOLS --> SBX["5 · Secure compute & sandbox
-(run model-written code)"]
-    RT <--> MEM["6 · State & memory
-(threads + long-term)"]
-    RT <--> RAG["7 · Knowledge / RAG
-(embeddings + retrieval)"]
-    RT -. "pauses / resumes" .-> DUR["4 · Durable execution
-(survive crashes, HITL)"]
-    AUTH["8 · Identity, auth & secrets"] -.-> RT
-    AUTH -.-> TOOLS
-    GR["10 · Guardrails & safety"] -.-> RT
-    OBS["9 · Observability, eval & tracing"] -.-> RT
-    RT --> DEP["11 · Deployment, scaling & networking
-(where the process lives)"]
-```
+<FunctionalDiagram />
+
+Most cloud platforms dispatch untrusted code execution from a tool call into an ephemeral sandbox
+(Primitive 5, separate from Primitive 11 where the agent process lives), while coding agents often
+run the entire agent runtime inside a sandbox.
 
 A useful mental model: **primitives 1–3 make an agent _work_; primitives 4–6 make it _durable and
 stateful_; primitives 7–10 make it _useful and safe_; primitives 11–12 make it _operable_.**

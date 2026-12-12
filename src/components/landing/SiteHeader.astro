@@ -14,7 +14,16 @@ const nav = [
 
 <header class="sh">
   <div class="lp-container sh-inner">
-    <a href="/" class="sh-wordmark">AI Stacks</a>
+    <div class="sh-brand">
+      <a href="/" class="sh-wordmark">AI Stacks</a>
+      <span
+        class="sh-alpha"
+        data-alpha-status
+        title="Alpha: capabilities, scores, and pricing are still being refined"
+      >
+        alpha
+      </span>
+    </div>
 
     <nav class="sh-nav" aria-label="Primary">
       {nav.map((item) => <a href={item.href}>{item.label}</a>)}
@@ -74,6 +83,11 @@ const nav = [
     gap: 1.5rem;
     height: 4rem;
   }
+  .sh-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .sh-wordmark {
     font-family: var(--ai-font-serif);
     font-weight: 560;
@@ -81,6 +95,19 @@ const nav = [
     letter-spacing: -0.01em;
     color: var(--ai-ink);
     text-decoration: none;
+  }
+  .sh-alpha {
+    font-family: var(--ai-font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    padding: 0.14rem 0.42rem;
+    border-radius: 0.25rem;
+    color: var(--ai-accent-text);
+    background: var(--ai-accent-tint);
+    border: 1px solid color-mix(in oklab, var(--ai-accent) 40%, var(--ai-border));
   }
   .sh-nav {
     display: flex;

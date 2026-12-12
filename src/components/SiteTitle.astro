@@ -30,6 +30,13 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
 <a href={siteTitleHref} class="site-title sl-flex">
   <span translate="no">{siteTitle}</span>
 </a>
+<span
+  class="site-alpha"
+  data-alpha-status
+  title="Alpha: capabilities, scores, and pricing are still being refined"
+>
+  alpha
+</span>
 
 <script is:inline>
   (() => {
@@ -74,6 +81,22 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
       object-fit: contain;
       object-position: 0 50%;
     }
+  }
+
+  .site-alpha {
+    flex-shrink: 0;
+    margin-inline-start: 0.5rem;
+    font-family: var(--ai-font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    padding: 0.14rem 0.42rem;
+    border-radius: 0.25rem;
+    color: var(--ai-accent-text);
+    background: var(--ai-accent-tint);
+    border: 1px solid color-mix(in oklab, var(--ai-accent) 40%, var(--ai-border));
   }
 
   .sidebar-toggle {

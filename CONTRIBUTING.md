@@ -1,9 +1,10 @@
 # Contributing to AI Stacks
 
-This is an open-source directory. Humans and agents are welcome to add providers, fix data, and
-improve the site. Code is Apache-2.0; the data is ODbL-1.0 and the written content is CC-BY-SA-4.0
-(both share-alike). By contributing you agree to the terms in [Licensing and contributor
-terms](#licensing-and-contributor-terms) below.
+This is an open-source directory in alpha. Humans and agents are welcome to add providers, fix data,
+and improve the site. Maintenance is best-effort, so issues and PRs are reviewed intermittently.
+Code is Apache-2.0; the data is ODbL-1.0 and the written content is CC-BY-SA-4.0 (both share-alike).
+By contributing you agree to the terms in
+[Licensing and contributor terms](#licensing-and-contributor-terms) below.
 
 Design docs, feature specs, plans, and internal tooling live in the private `aistacks-internal` repo,
 not here. See [CLAUDE.md](./CLAUDE.md) for the public/private boundary.
@@ -78,20 +79,12 @@ npm test               # vitest
 
 ## Licensing and contributor terms
 
-AI Stacks is open core. Keeping the data and content share-alike (copyleft) is what keeps the open
-version open, and a separate commercial license is what funds the ongoing curation. For that model to
-work, contributions need clear terms up front. By opening a PR you agree to all of the following.
+AI Stacks keeps its code under Apache-2.0 and its data and written content under share-alike
+(copyleft) licenses so the directory stays open. By opening a PR you agree to the following terms.
 
 **Your contribution is licensed under the project's licenses.** Code contributions are licensed
 under Apache-2.0, data contributions under ODbL-1.0, and written-content contributions under
 CC-BY-SA-4.0, matching `LICENSE` and `LICENSE-content`.
-
-**You grant a relicensing right for dual-licensing.** You grant Timothy Jordan (the maintainer) a
-perpetual, worldwide, non-exclusive, royalty-free right to also license your contribution under
-alternative terms, including commercial licenses that omit the share-alike obligation. This is what
-lets the project offer a paid commercial license for closed use without having to track down every
-contributor. **You keep the copyright to your contribution**; this is an additional license grant,
-not an assignment.
 
 **Sign off your commits (DCO).** Certify that you have the right to submit your contribution under
 these terms by signing off each commit with `git commit -s`, which appends a `Signed-off-by` line

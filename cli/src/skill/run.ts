@@ -382,9 +382,8 @@ async function runUpdate(
           sharedSkills = sharedSkills.filter((s) => !alreadyUpdatedInShared.has(s.name));
         }
         if (sharedSkills.length > 0) {
-          const explicitSharedAgent = Boolean(opts.agent?.length && sharedDirGroup);
           const sharedAgents =
-            unitMode === 'link' && !explicitSharedAgent
+            unitMode === 'link'
               ? []
               : (sharedDirGroup?.agents ??
                 AGENT_REGISTRY.filter((a) => skillsDirFor(a, scope, ctx) === sharedDir));

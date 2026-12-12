@@ -288,6 +288,30 @@ describe('AUD-003: CLI skill lifecycle, manifest-driven update, link-mode/scoped
       expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
       expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
     });
+
+    it('preserves sharedDir link mode when update --agent targets a shared-dir agent without --copy', async () => {
+      await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('link');
+
+      // Running update --agent cline without --copy must not flip sharedDir to 'copy'.
+      const upd = await run({ action: 'update', global: true, yes: true, agent: ['cline'] });
+      expect(upd.exitCode).toBe(0);
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('link');
+
+      // Uninstalling claude still garbage-collects sharedDir cleanly.
+      const un = await run({ action: 'uninstall', global: true, yes: true, agent: ['claude'] });
+      expect(un.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
+      expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
+    });
   });
 
   describe('link-mode manifests, clean uninstall, and --agent scoping', () => {

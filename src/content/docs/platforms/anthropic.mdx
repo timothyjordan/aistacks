@@ -3,8 +3,8 @@ title: "Anthropic: Claude Agent SDK / MCP"
 description: Claude frontier models plus a three-tier agent surface (the Messages API, the Claude Agent SDK, and beta Claude Managed Agents) with first-class MCP.
 providerType: platform
 position: Claude frontier models plus a three-tier agent surface (Messages API, Agent SDK, beta Managed Agents); strongest at the model-and-tools core, with MCP as an industry standard.
-lastVerified: 2026-06-17
-pricingUrl: https://www.anthropic.com/pricing
+lastVerified: 2026-12-11
+pricingUrl: https://platform.claude.com/docs/en/about-claude/pricing
 skill: build-on-anthropic
 primitives:
   model: 3
@@ -31,9 +31,9 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | Claude via Messages API: Opus 4.8 (1M context, 128K output), Sonnet 4.6, Haiku 4.5, Fable 5 / Mythos 5; multimodal, structured outputs. **No customer fine-tuning** | GA |
-| Runtime & orchestration | (1) Manual loop on Messages API; (2) Agent SDK tool runner (beta); (3) **Managed Agents** (beta): Anthropic runs the loop, per-session container, multi-agent coordinator/subagents, rubric-graded Outcome loops | GA / preview |
-| Tools & integrations | Function calling + hosted server tools (code execution, web search/fetch, bash, text editor, memory); first-class **MCP** (`mcp_servers` param + local bridges); Tool Search for large libraries | GA |
+| Model / LLM access | Claude via Messages API: Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 (1M context, 128K output); multimodal, structured outputs. **No customer fine-tuning** | GA |
+| Runtime & orchestration | (1) Manual loop on Messages API; (2) Agent SDK tool runner (beta); (3) **Managed Agents** (beta): Anthropic runs the loop, per-session container, multi-agent coordinator/subagents, rubric-graded Outcome loops, and public preview on Amazon Bedrock (Dec 2026) | GA / preview |
+| Tools & integrations | Function calling + hosted server tools (code execution, web search/fetch with `allowed_domains`/`blocked_domains`, bash, text editor, memory); first-class **MCP** (`mcp_servers` param + local bridges); Tool Search for large libraries; per-tool permission policies (`auto`/`always_ask`) | GA |
 | Durable execution | Managed Agents sessions are stateful/long-running (persist history, filesystem, outputs; resume after idle; reschedule on retryable errors); HITL via `always_ask` policies. Raw Messages API is stateless | preview |
 | Secure compute / sandbox | Server-side code execution tool (isolated container, 1 CPU/5 GiB, no internet, GA); Managed Agents per-session sandbox w/ configurable egress; self-hosted sandbox option | GA / preview |
 | State & memory | In-session prompt caching, context editing, compaction (1M window); cross-session memory tool (you implement backend) + Managed Agents Memory Stores (beta). **No managed vector store** | GA / preview |
@@ -41,16 +41,16 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Identity, auth & secrets | API keys + OAuth/Workload Identity Federation; Managed Agents **Vaults** (beta) store MCP OAuth tokens/secrets, substituted at egress so the sandbox never sees real values; per-tool permission policies | preview |
 | Observability & eval | Per-request token/cache usage + request_id; Managed Agents SSE event stream + webhooks (trace-like); Console live sessions. No managed eval/dataset product | preview |
 | Guardrails & safety | Model-level: `refusal` stop_reason with categories; Fable 5 incoming-request safety classifiers; tool-execution guardrails via permission policies. No standalone moderation/PII API | GA |
-| Deployment & scaling | Fully managed inference (tier-based rate limits); Managed Agents (beta) hosts the runtime + per-session containers w/ configurable egress; self-hosted sandboxes in your VPC. Not a general FaaS | GA / preview |
+| Deployment & scaling | Fully managed inference (tier-based rate limits); Managed Agents (beta) hosts the runtime + per-session containers w/ configurable egress (also in public preview on Amazon Bedrock, Dec 2026); self-hosted sandboxes in your VPC. Not a general FaaS | GA / preview |
 | Triggers & scheduling | Managed Agents **Scheduled Deployments** (beta): recurring cron, each firing a session; webhooks for state changes; Batch API for bulk. No general event bus | preview |
 
 ## Cost
 
-*As of June 2026, confirmed.* Per-token. Opus 4.8 $5/$25 per 1M (1M context at standard rate, no long-context premium); Sonnet 4.6 $3/$15; Haiku 4.5 $1/$5; Fable 5 $10/$50. Cache read 0.1×; Batch 50% off. Web search $10/1k; code execution free w/ web tools else 1,550 free container-hours/mo then $0.05/container-hour; Managed Agents session runtime $0.08/session-hour.
+*As of December 2026, confirmed.* Per-token. Fable 5.2 $8/$40 per 1M; Opus 5.5 $4/$20; Sonnet 5.5 $2/$10; Haiku 5.5 $0.10/$0.50 (≤100K prompt) or $0.50/$2.50 (>100K prompt). Prompt cache reads $0.20/1M (Fable 5.2, Opus 5.5), $0.10/1M (Sonnet 5.5), $0.01/$0.05 (Haiku 5.5); Batch API 50% off (does not apply to Managed Agents); US-only inference (`inference_geo: "us"`) adds a 1.1x multiplier. Web search $10/1k; Managed Agents session runtime $0.08/session-hour (replaces container-hour billing during Managed Agent sessions; idle sessions not billed).
 
 ## Pitfalls
 
-1. The whole hosted runtime (Managed Agents, durable sessions, memory stores, vaults, scheduling) is **beta**, not on Bedrock/Vertex/Foundry, and ineligible for ZDR/HIPAA.
+1. The whole hosted runtime (Managed Agents, durable sessions, memory stores, vaults, scheduling) is still **beta** (with Amazon Bedrock public preview added Dec 2026, not yet GA on Vertex or Foundry), and hosted Managed Agents sessions remain ineligible for ZDR/HIPAA out of the box.
 2. The Messages API is stateless. Durability requires Managed Agents.
 3. No managed embeddings/vector/RAG.
 4. Opus 4.7+ use a new tokenizer that can consume ~35% more tokens for the same text: re-baseline cost with the Token Counting API.

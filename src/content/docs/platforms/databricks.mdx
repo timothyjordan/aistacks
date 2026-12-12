@@ -3,7 +3,7 @@ title: "Databricks: Mosaic AI Agent Framework"
 description: A data-centric platform for governed enterprise agents on the lakehouse, where the agent and everything it touches live inside one Unity-Catalog identity/lineage/audit boundary.
 providerType: platform
 position: A data-centric platform for governed enterprise agents on the lakehouse, where the agent and everything it touches live inside one Unity-Catalog identity/lineage/audit boundary.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://www.databricks.com/product/pricing
 skill: build-on-databricks
 primitives:
@@ -25,7 +25,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A data-centric platform for governed enterprise agents on the lakehouse. **Agent Bricks** (broad GA at DAIS 2026) and the **Mosaic AI Agent Framework** (GA March 2025) sit over Model Serving, Vector Search, MLflow 3 tracing/eval, Unity Catalog governance, and Lakebase (Postgres) memory. Its differentiator: the agent and everything it touches live inside one Unity-Catalog identity/lineage/audit boundary.
+**Position:** A data-centric platform for governed enterprise agents on the lakehouse. **Agent Bricks** (broad GA at DAIS 2026) and the **Mosaic AI Agent Framework** (GA March 2025) sit over Model Serving, **Databricks AI Search** (formerly Vector Search), MLflow 3 tracing/eval, Unity Catalog governance, and **Lakebase** (GA serverless Postgres) memory. Its differentiator: the agent and everything it touches live inside one Unity-Catalog identity/lineage/audit boundary.
 
 ## Offering against the 12 primitives
 
@@ -34,25 +34,25 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Model / LLM access | Foundation Model APIs + Model Serving: pay-per-token & provisioned throughput for Claude/OpenAI/Gemini (via partner ADI) and open models (Llama 3.3 70B, DBRX); custom/fine-tuned serving on CPU/GPU | GA |
 | Runtime & orchestration | Agent Framework (loop, tool-calling, deploy); Agent Bricks Supervisor Agent for multi-agent; Custom Agents on Apps run LangGraph/OpenAI Agents SDK on serverless | GA |
 | Tools & integrations | Unity Catalog functions as governed tools; managed OAuth **MCP** connectors (GitHub, Atlassian, Glean); Genie NL-to-data as a tool | GA |
-| Durable execution | Background mode (survive client disconnect, reconnect/resume); LangGraph checkpointing on Lakebase; HITL via Framework workflows + Lakeflow Jobs. **No single managed durable engine** | preview |
-| Secure compute / sandbox | Serverless compute runs code in sandboxed isolated containers (general isolation, not a purpose-built untrusted-code product) | preview |
-| State & memory | Thread IDs + checkpointing (short-term) and auto insight extraction (long-term) backed by **Lakebase** (managed serverless Postgres OLTP); prebuilt templates | preview |
-| Knowledge / RAG | **Mosaic AI Vector Search** over Delta tables; Knowledge Assistant auto-ingest; Document Intelligence; Genie Spaces over governed data | GA |
+| Durable execution | **AgentKit / DurableAgentServer** (Beta) on Agent Bricks handles worker crashes and redeployments via heartbeats and state recovery; Lakebase-backed Agent Sessions (Beta); Lakeflow Jobs for workflow orchestration | preview |
+| Secure compute / sandbox | **Databricks Sandbox** (Beta): isolated, serverless microVM compute for untrusted or agent-generated code with persistent home directory, custom UC Artifact Registry images, SDK/CLI/SSH, and built-in Agent Bricks tool | preview |
+| State & memory | **Lakebase** (managed serverless Postgres OLTP) is now **GA**; managed **Agent Sessions** (short-term conversation history) and **Agent Memory / Memory Pipelines** (long-term fact distillation) backed by Lakebase remain **Beta** | preview |
+| Knowledge / RAG | **Databricks AI Search** (formerly Mosaic AI Vector Search) adds hybrid semantic + BM25 keyword search, built-in reranking, ACLs, and Delta sync; Knowledge Assistant; Document Intelligence; Genie Spaces | GA |
 | Identity, auth & secrets | **Unity Catalog** fine-grained permissions across data/models/tools/MCP; **On-Behalf-Of** token passing (tools run with the requesting user's exact permissions); secret scopes | GA |
 | Observability & eval | **MLflow 3** GenAI tracing (OTel, one-line) + Agent Evaluation/CLEARS scorers; AI Gateway inference tables log payloads + per-identity/model cost | GA |
-| Guardrails & safety | Unity/Mosaic AI Gateway guardrails (PII redaction, content safety, prompt-injection, exfiltration prevention, hallucination guard). **Beta**; MLflow third-party Guardrails AI scorers | preview |
+| Guardrails & safety | **Unity Gateway** (formerly Mosaic AI Gateway) runtime governance; **Unity Gateway Service Policies / Guardrails** (built-in `system.ai` policies for unsafe content, jailbreaks, hallucinations, sensitive data plus custom SQL guardrails) remain **Beta**; MLflow third-party Guardrails AI scorers | preview |
 | Deployment & scaling | Model Serving + Databricks Apps on serverless autoscale (incl. scale-to-zero), GPU endpoints; inside the security boundary w/ private networking | GA |
 | Triggers & scheduling | **Lakeflow Jobs**: cron, event/file-arrival triggers, can fire agents; webhooks for external HTTP triggering | GA |
 
 ## Cost
 
-*As of June 2026.* Consumption on Databricks Units (DBUs). GPU Serving DBU-hour rates confirmed (e.g. ~10.48 T4, ~20.00 A10G×1, ~538.40 A100-40GB×8); 14-day trial; committed-use discounts via sales. *Per-million-token rates and a "$0.07/DBU" foundation-model figure circulate in third-party analyses but are not on the Databricks pricing page: treat as estimates that vary by cloud/region/tier.*
+*As of December 2026.* Consumption on Databricks Units (DBUs). GPU Serving DBU-hour rates confirmed (e.g. ~10.48 T4, ~20.00 A10G×1, ~538.40 A100-40GB×8); 14-day trial; committed-use discounts via sales. *Per-million-token rates and a "$0.07/DBU" foundation-model figure circulate in third-party analyses but are not on the Databricks pricing page: treat as estimates that vary by cloud/region/tier.*
 
 ## Pitfalls
 
-1. No purpose-built untrusted-code sandbox; isolation relies on serverless containers.
-2. Durable execution is assembled (background mode + LangGraph checkpointing + Lakeflow), not a turnkey engine; HITL is not first-class.
-3. AI Gateway guardrails/routing and agent memory are Beta.
+1. Databricks Sandbox (microVM untrusted-code execution) is currently in Beta and requires workspace Preview opt-in.
+2. DurableAgentServer and Agent Bricks CLI long-running execution are currently in Beta; HITL still requires workflow assembly.
+3. Unity Gateway Service Policies (guardrails) and managed Agent Memory are Beta (though underlying Lakebase Postgres is GA).
 4. DBU pricing is opaque; the public page shows only GPU rates and points to sales.
 5. Frontier OpenAI/Gemini come via partner ADI services, adding a governance layer.
 6. Value assumes your data/identity already live in Unity Catalog.

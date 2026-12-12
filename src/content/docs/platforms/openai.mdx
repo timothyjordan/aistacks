@@ -3,7 +3,7 @@ title: "OpenAI: Agents SDK / Responses API"
 description: "A model-lab-turned-agent-platform built on the Responses API, the Conversations API, and the open-source Agents SDK: strongest on inference, the loop, and hosted tools."
 providerType: platform
 position: "A model-lab-turned-agent-platform built on the Responses API, Conversations API, and Agents SDK: strong on inference, the loop, and hosted tools, but not a hosting platform."
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://openai.com/api/pricing/
 skill: build-on-openai
 primitives:
@@ -15,7 +15,7 @@ primitives:
   memory: 2
   rag: 3
   identity: 0
-  observability: 3
+  observability: 2
   guardrails: 3
   deploy: 0
   triggers: 0
@@ -25,35 +25,35 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A model-lab-turned-agent-platform built on the **Responses API** (the agent-native successor to Chat Completions and the deprecated Assistants API), the **Conversations API** for thread state, and the open-source **Agents SDK**. Strongest on frontier inference, the agent loop, and hosted tools, but it is *not* a hosting platform: you run your own agent process, and there is no cron or agent identity layer.
+**Position:** A model-lab-turned-agent-platform built on the **Responses API** (the agent-native successor to Chat Completions and the sunset Assistants API, shut down Aug 26, 2026), the **Conversations API** for thread state, and the open-source **Agents SDK**. Strongest on frontier inference, the agent loop, and hosted tools, but it is *not* a hosting platform: you run your own agent process, and there is no cron or agent identity layer.
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | First-party frontier/reasoning models via Responses API: GPT-5.5 / 5.5 Pro, GPT-5.4 + mini/nano, o-series, embeddings, image, audio. **Fine-tuning is being wound down in 2026** | GA |
+| Model / LLM access | First-party frontier/reasoning models via Responses API: **GPT-6 family** (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`), embeddings, image, audio. Base GPT-5 and `o3` shut down Dec 11, 2026; **new self-serve fine-tuning jobs cut off Dec 15, 2026** | GA |
 | Runtime & orchestration | **Agents SDK** (Python/TS): agent loop + multi-agent Handoffs; Responses API provides the single-call loop; provider-agnostic via Chat Completions | GA |
-| Tools & integrations | Function calling + hosted tools (web search, file search, code interpreter, computer use, image gen); remote **MCP** + 8 OpenAI-maintained OAuth connectors (Gmail, Drive, Calendar, Dropbox, Outlook, SharePoint, Teams) | GA |
-| Durable execution | **Background mode** (async, poll-able responses) + Conversations API thread state; Agents SDK HITL pauses. *Gotcha: background mode cannot combine with remote MCP tools (community-reported; not in the primary doc)* | GA |
+| Tools & integrations | Function calling + hosted tools (web search, file search, code interpreter, computer use, image gen); remote **MCP** (plus Secure MCP Tunnel for firewalled servers) and OpenAI-maintained OAuth connectors (Gmail, Drive, Calendar, Dropbox, Outlook, SharePoint, Teams) | GA |
+| Durable execution | **Background mode** (async responses with `completion_window` options, polling, and `response.completed` webhooks) + Conversations API thread state; Agents SDK HITL pauses. *Gotcha: background mode cannot combine with remote MCP tools (community-reported; not in the primary doc)* | GA |
 | Secure compute / sandbox | Code Interpreter / hosted shell in an OpenAI-hosted sandbox (timed ~20-min sessions); Computer Use drives a sandboxed virtual browser | GA |
 | State & memory | Conversations API server-side thread state; `previous_response_id` chaining; Agents SDK Sessions; vector stores back File Search. No managed semantic "agent memory" beyond vector stores | GA |
 | Knowledge / RAG | File Search hosted tool over managed vector stores + embeddings models | GA |
 | Identity, auth & secrets | API-key/OAuth for connectors/MCP, project-level scoping. **No per-agent identity, scoped credentials, or secret vault**. You manage secrets externally | none |
-| Observability & eval | Built-in Tracing (every LLM/tool/guardrail/handoff) in the Traces dashboard; Evals API + trace-grading. *Legacy Evals goes read-only Oct 31 2026, shuts Nov 30 2026* | GA |
+| Observability & eval | Built-in Tracing (every LLM/tool/guardrail/handoff) in the Traces dashboard. **Hosted Evals API, dashboard, and graders shut down Nov 30, 2026** (OpenAI recommends open-source Promptfoo for evals) | GA (partial) |
 | Guardrails & safety | Open-source OpenAI Guardrails library (moderation, PII, jailbreak, hallucination, URL filtering) + free Moderation API; Agents SDK parallel input/output guardrails | GA |
 | Deployment & scaling | Models and hosted tools are fully managed APIs, **but OpenAI does not host your agent process**: bring your own compute | none |
-| Triggers & scheduling | **None**: no cron/queue/webhook product; background mode is poll-based | none |
+| Triggers & scheduling | **None**: no cron/queue/webhook product; background mode is poll-based or completion-webhook only | none |
 
 ## Cost
 
-*As of June 2026, confirmed.* Per-token with ~90% cached-input discount and ~50% Batch discount. GPT-5.5 $5/$30 per 1M; GPT-5.4 $2.50/$15; mini $0.75/$4.50; nano $0.20/$1.25. Web Search $10/1k calls; File Search $2.50/1k calls + $0.10/GB/day; Code Interpreter ~$0.03–$1.92 per ~20-min session; Computer Use $1.50/$6.00 per 1M; Realtime audio $32/$64 per 1M.
+*As of December 2026, confirmed.* Per-token (short-context under 272K) with ~95% cached-input discount on GPT-6 and Batch/background-window discounts. GPT-6.3 Astra $8/$40 per 1M ($0.40 cached in); GPT-6.2 Sol $2/$10 ($0.10 cached); GPT-6.1 Terra $1/$5 ($0.05 cached); GPT-6 Luna $0.10/$0.50 ($0.01 cached). Web Search $10/1k calls; File Search $2.50/1k calls + $0.10/GB/day (1 GB free); Code Interpreter / Hosted Shell $0.03 to $1.92 per 20-min container session (1 GB to 64 GB).
 
 ## Pitfalls
 
 1. Not a deployment platform: no hosting, autoscale, or networking for *your* code.
 2. No native scheduling/triggers and no agent identity.
 3. Background mode currently incompatible with remote MCP tools.
-4. Several products are sunsetting (Assistants API deprecated; fine-tuning winding down; legacy Evals shutting down). Build on Responses + Conversations + trace-grading.
+4. Major legacy APIs have sunset or are closing: Assistants API shut down Aug 26, 2026; hosted Evals, Agent Builder, and `/v1/prompts` shut down Nov 30, 2026; base GPT-5 and `o3` shut down Dec 11, 2026; new self-serve fine-tuning jobs cut off Dec 15, 2026. Build on Responses + Conversations and bring external evals (such as Promptfoo).
 
 ---
 

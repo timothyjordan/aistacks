@@ -49,21 +49,21 @@ quadrantChart
     quadrant-2 "Deep but partial"
     quadrant-3 "Substrate"
     quadrant-4 "Broad PaaS"
-    AWS: [0.9, 0.95]
-    Google Cloud: [0.88, 0.95]
-    Cloudflare: [0.82, 0.92]
-    Azure: [0.85, 0.9]
-    Snowflake: [0.8, 0.88]
-    Vercel: [0.72, 0.8]
-    Databricks: [0.78, 0.77]
-    OpenAI: [0.45, 0.7]
-    Anthropic: [0.4, 0.56]
-    DigitalOcean: [0.62, 0.64]
+    AWS: [0.9, 0.97]
+    Google Cloud: [0.88, 0.97]
+    Cloudflare: [0.82, 0.94]
+    Azure: [0.85, 0.92]
+    Snowflake: [0.8, 0.89]
+    Vercel: [0.72, 0.81]
+    Databricks: [0.78, 0.78]
+    OpenAI: [0.45, 0.67]
+    DigitalOcean: [0.62, 0.67]
     Supabase: [0.5, 0.64]
-    Hugging Face: [0.42, 0.58]
+    Hugging Face: [0.42, 0.64]
+    Anthropic: [0.4, 0.56]
+    Render: [0.22, 0.47]
+    Fly.io: [0.18, 0.44]
     Modal: [0.2, 0.42]
-    Fly.io: [0.18, 0.45]
-    Render: [0.22, 0.39]
 ```
 
 ### The honest verdict
@@ -97,14 +97,14 @@ together (MCP and OpenAI-compatible APIs make this practical).
 | **OpenAI Agents SDK** | Simplest loop + handoffs, model-lab native |
 | **CrewAI** | Declarative role-based multi-agent teams |
 | **LlamaIndex Workflows** | Document/RAG-centric agent workflows |
-| **Hyperscaler runtimes (AgentCore/Agent Engine/Foundry)** | Managed hosting + the loop together |
+| **Hyperscaler runtimes (AgentCore / Gemini Enterprise Agent Platform / Foundry)** | Managed hosting + the loop together |
 
 ### 3 · Tools & integrations
 
 | Choice | Best for |
 |---|---|
 | **MCP** | The portable protocol: write a tool once, use everywhere |
-| **Composio** | 1,000+ authenticated SaaS connectors, per-user OAuth handled |
+| **Composio** | 2,000+ authenticated SaaS toolkits, per-user OAuth handled |
 | **Workato** | Enterprise iPaaS: deep business-system connectors (SAP/Oracle/Workday) + recipes as skills |
 | **AgentCore Gateway (AWS)** | Turning existing APIs/Lambdas into MCP tools with governance |
 | **OpenAI connectors** | Quick Gmail/Drive/Calendar/Teams via OAuth |
@@ -117,7 +117,7 @@ together (MCP and OpenAI-compatible APIs make this practical).
 | **Cloudflare Workflows** | Edge-native durable execution, minutes-to-weeks |
 | **Vercel Workflows** | JS/TS/Python durable runs that pause for months |
 | **LangGraph checkpointers** | Durability tied to your agent graph |
-| **Render Workflows** | Simple durable tasks on a PaaS (beta) |
+| **Render Workflows** | Simple durable tasks and Flows on a PaaS |
 
 ### 5 · Secure compute & sandboxing
 
@@ -147,7 +147,7 @@ together (MCP and OpenAI-compatible APIs make this practical).
 | **Cohere Embed + Rerank** | Best-in-class retrieval quality components |
 | **Pinecone Assistant / Weaviate generative** | Managed RAG with citations |
 | **Cloudflare AI Search / Bedrock Knowledge Bases / Vertex AI Search** | Turnkey managed RAG inside a platform |
-| **Snowflake Cortex Search / Databricks Vector Search** | RAG over governed warehouse data |
+| **Snowflake Cortex Search / Databricks AI Search (formerly Vector Search)** | RAG over governed warehouse data |
 
 ### 8 · Identity, auth & secrets
 

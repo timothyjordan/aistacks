@@ -1,8 +1,8 @@
-# AI Stacks (public open core)
+# AI Stacks (public open source)
 
 ## This project
 
-This is the **public open-core** repository for AI Stacks: the Astro/Starlight directory site, provider dataset, `aistacks` CLI, agent-stack composer, and skills marketplace. It has a private sibling, **`aistacks-internal`**, for everything outside the open core.
+This is the **public open-source** repository for AI Stacks: the Astro/Starlight directory site, provider dataset, `aistacks` CLI, agent-stack composer, and skills marketplace. It has a private sibling, **`aistacks-internal`**, for internal tooling, freshness automation, and unpublished drafts.
 
 ## Context map
 

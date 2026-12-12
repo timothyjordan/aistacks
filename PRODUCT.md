@@ -24,7 +24,7 @@ Sharp and authoritative. The voice of a well-edited field guide an engineer woul
 ## Anti-references
 
 - **Stock docs themes.** Must not look like an undesigned Starlight/Docusaurus install. It needs its own identity.
-- **Hyperscaler cloud docs.** Must not read like AWS / GCP / Azure documentation: utilitarian density, corporate blue/orange, navigation-heavy, soulless.
+- **Hyperscaler cloud docs.** Must not read like generic enterprise cloud reference docs: utilitarian density, corporate blue/orange chrome, navigation-heavy sidebars.
 - **Generic SaaS landing.** No gradient hero, pill badges, three-identical-feature-cards, or the big-number "hero-metric" template.
 - **AI-hype aesthetic.** No neon glows, purple gradients, sparkle/"magic" motifs, or vague futurism.
 - **Crypto / web3.** No dark-glass-on-neon, aggressive 3D, or coin-shine.

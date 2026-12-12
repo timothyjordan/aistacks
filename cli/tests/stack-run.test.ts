@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  chmodSync,
   mkdtempSync,
   writeFileSync,
   readFileSync,
@@ -8,6 +9,7 @@ import {
   lstatSync,
   readlinkSync,
   readdirSync,
+  statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -261,5 +263,21 @@ describe('hardening: CLI I/O, JSON errors, and symlink-preserving atomic writes'
 
     expect(await runStackApply({ from: 'stack.yaml', check: true }, stackDeps())).toBe(0);
     expect(logs.join('\n')).toMatch(/up to date/i);
+  });
+
+  it('preserves exact file permission bits (e.g. 0o664) regardless of process umask', async () => {
+    if (process.platform === 'win32') return;
+    writeFileSync(agentsPath(), FOREIGN);
+    chmodSync(agentsPath(), 0o664);
+    writeFileSync(join(dir, 'stack.yaml'), STACK_A);
+
+    const prevUmask = process.umask(0o022);
+    try {
+      expect(await runStackApply({ from: 'stack.yaml' }, stackDeps())).toBe(0);
+    } finally {
+      process.umask(prevUmask);
+    }
+
+    expect(statSync(agentsPath()).mode & 0o777).toBe(0o664);
   });
 });

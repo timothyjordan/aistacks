@@ -192,17 +192,22 @@ function isBeginMarkerLine(line: string): boolean {
 type BlockScanResult =
   | { kind: 'found'; start: number; end: number }
   | { kind: 'unclosed'; start: number }
+  | { kind: 'unbalanced-fence'; start: number }
   | { kind: 'none' };
 
 /**
  * Scan a document line-by-line for our managed block, ignoring fenced code
  * blocks outside the managed block and skipping fences (such as the YAML
- * header) inside it. Detects unclosed or nested begin markers.
+ * header) inside it. Detects unclosed/nested begin markers and unbalanced
+ * outer code fences that overlap a managed block.
  */
 function scanBlock(content: string): BlockScanResult {
   let outerFence: FenceState = null;
   let innerFence: FenceState = null;
   let blockStart = -1;
+  let fenceAnyBegin = -1;
+  let fenceOpenBegin = -1;
+  let unmatchedFencedBegin = -1;
 
   let pos = 0;
   const len = content.length;
@@ -214,14 +219,30 @@ function scanBlock(content: string): BlockScanResult {
 
     if (blockStart === -1) {
       if (outerFence) {
-        if (isCloseFence(line, outerFence)) outerFence = null;
+        if (isCloseFence(line, outerFence)) {
+          if (fenceOpenBegin !== -1 && unmatchedFencedBegin === -1) {
+            unmatchedFencedBegin = fenceOpenBegin;
+          }
+          outerFence = null;
+          fenceAnyBegin = -1;
+          fenceOpenBegin = -1;
+        } else if (isBeginMarkerLine(line)) {
+          if (fenceAnyBegin === -1) fenceAnyBegin = pos;
+          if (fenceOpenBegin === -1) fenceOpenBegin = pos;
+        } else if (line === END_MARKER) {
+          fenceOpenBegin = -1;
+        }
       } else {
         const opened = matchOpenFence(line);
         if (opened) {
           outerFence = opened;
+          fenceAnyBegin = -1;
+          fenceOpenBegin = -1;
         } else if (isBeginMarkerLine(line)) {
           blockStart = pos;
           innerFence = null;
+        } else if (line === END_MARKER && unmatchedFencedBegin !== -1) {
+          return { kind: 'unbalanced-fence', start: unmatchedFencedBegin };
         }
       }
     } else if (innerFence) {
@@ -243,6 +264,9 @@ function scanBlock(content: string): BlockScanResult {
   }
 
   if (blockStart !== -1) return { kind: 'unclosed', start: blockStart };
+  if (outerFence !== null && fenceAnyBegin !== -1) {
+    return { kind: 'unbalanced-fence', start: fenceAnyBegin };
+  }
   return { kind: 'none' };
 }
 
@@ -400,7 +424,8 @@ export function renderBlock(stack: Stack): string {
  * Insert or replace our block in an AGENTS.md document, leaving everything else
  * untouched. Missing file (empty string) → a new doc with a heading. No existing
  * block → appended after a blank line. Existing block → replaced in place.
- * Throws if an unclosed begin marker is found outside fenced code blocks.
+ * Throws if an unclosed begin marker or unbalanced code fence overlapping a
+ * managed block is found.
  */
 export function upsertBlock(content: string, stack: Stack): string {
   const rawBlock = renderBlock(stack);
@@ -408,6 +433,11 @@ export function upsertBlock(content: string, stack: Stack): string {
   if (scan.kind === 'unclosed') {
     throw new Error(
       'Found an unclosed agent-stack begin marker without a matching end marker. Fix or remove the stray marker before applying.',
+    );
+  }
+  if (scan.kind === 'unbalanced-fence') {
+    throw new Error(
+      'Found an unbalanced code fence overlapping an agent-stack block. Close or remove the stray code fence before applying.',
     );
   }
   const eol = detectEol(content);

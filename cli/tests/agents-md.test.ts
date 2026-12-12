@@ -339,6 +339,26 @@ describe('hardening: marker framing & injection defense', () => {
     expect(() => upsertBlock(strayBeforeReal, stack)).toThrow(/unclosed/i);
   });
 
+  it('throws in upsertBlock when an unbalanced outer code fence overlaps an existing block', () => {
+    // Backtick outer fence closed prematurely by the YAML header fence, stranding END_MARKER.
+    const unbalancedBacktick = `# A\n\n\`\`\`\nstray\n${renderBlock(stack)}\n`;
+    expect(findBlock(unbalancedBacktick)).toBeNull();
+    expect(() => upsertBlock(unbalancedBacktick, stack)).toThrow(/unbalanced code fence/i);
+
+    // Unclosed tilde outer fence swallowing the entire managed block through EOF.
+    const unbalancedTilde = `# A\n\n~~~\nstray\n${renderBlock(stack)}\n`;
+    expect(findBlock(unbalancedTilde)).toBeNull();
+    expect(() => upsertBlock(unbalancedTilde, stack)).toThrow(/unbalanced code fence/i);
+
+    // Properly closed outer tilde fence containing a full rendered block example still works.
+    const closedExample = `# A\n\n~~~markdown\n${renderBlock(stack)}\n~~~\n`;
+    expect(findBlock(closedExample)).toBeNull();
+    const out = upsertBlock(closedExample, stack);
+    expect(out.startsWith(closedExample)).toBe(true);
+    expect(isUpToDate(out, stack)).toBe(true);
+    expect(upsertBlock(out, stack)).toBe(out);
+  });
+
   it('rejects embedded block markers in any stack field', () => {
     const withEnd: Stack = {
       version: 1,

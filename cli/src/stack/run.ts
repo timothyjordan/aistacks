@@ -5,6 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import {
+  chmodSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -76,7 +77,8 @@ function resolveSymlinkTarget(p: string): string {
 /**
  * Atomically write `content` to `p` via temp-file + rename in the destination
  * directory. When `p` is a symlink (e.g. `AGENTS.md -> CLAUDE.md`), writes to
- * the resolved target path so the symlink is preserved.
+ * the resolved target path so the symlink is preserved. Note that atomic rename
+ * replaces the destination with a new inode (breaking hard links, if any).
  */
 function writeFileAtomicPreservingSymlink(p: string, content: string): void {
   const dest = resolveSymlinkTarget(p);
@@ -92,7 +94,13 @@ function writeFileAtomicPreservingSymlink(p: string, content: string): void {
 
   const tmp = join(dir, `.${basename(dest)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
   try {
-    writeFileSync(tmp, content, { encoding: 'utf8', ...(mode !== undefined ? { mode } : {}) });
+    if (mode !== undefined) {
+      writeFileSync(tmp, content, { encoding: 'utf8', mode: 0o600 });
+      // Apply exact permission bits via chmodSync so process.umask() does not mask them.
+      chmodSync(tmp, mode);
+    } else {
+      writeFileSync(tmp, content, 'utf8');
+    }
     renameSync(tmp, dest);
   } catch (err) {
     try {

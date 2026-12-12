@@ -20,7 +20,7 @@ The site is *about* building for agents, so it is built to be read *by* agents:
   `/platforms/aws.md`), so an agent can fetch the exact source of one page without scraping HTML.
 - **Site-wide `llms.txt`.** `/llms.txt`, `/llms-full.txt`, and `/llms-small.txt` are generated at
   build time from the same content.
-- **Installable skills.** The recommendations ship as `SKILL.md` files under `skills/`, generated
+- **Installable skills.** The recommendations ship as `SKILL.md` files under `plugin/skills/`, generated
   from the same page frontmatter that drives the comparison tables, so they can never contradict
   the docs.
 
@@ -59,7 +59,7 @@ src/content/docs/**/*.mdx (frontmatter)
         ├─► CoverageMap / SelfSufficiencyMatrix components (rendered tables)
         ├─► llms.txt / llms-full.txt (starlight-llms-txt)
         ├─► per-page .md equivalents (src/pages/[...slug].md.ts)
-        └─► skills/ (scripts/generate-skills.ts → committed SKILL.md files)
+        └─► plugin/skills/ (scripts/generate-skills.ts → committed SKILL.md files)
 ```
 
 Change a score on one page and the matrices, the machine-readable copies, and (after
@@ -73,9 +73,12 @@ Change a score on one page and the matrices, the machine-readable copies, and (a
 | `npm run dev` | Local dev server at `localhost:4321` |
 | `npm run build` | Build the production site to `./dist/` (also emits `llms*.txt`, `.md`, Pagefind index) |
 | `npm run preview` | Preview the production build locally |
-| `npm run generate:skills` | Regenerate the `skills/` tree from page frontmatter + `data/use-cases.json` |
+| `npm run generate:skills` | Regenerate the `plugin/skills/` tree from page frontmatter + `data/use-cases.json` |
 | `npm run check` | Type-check with `astro check` |
 | `npm test` | Run the unit/property tests with Vitest |
+| `npm run test:e2e` | Run the Playwright end-to-end test suite |
+| `npm run test:links` | Check links in the built site under `./dist/` |
+| `npm run test:a14y` | Serve the built site via Wrangler and run the a14y agent-readability gate |
 
 ## Project structure
 
@@ -94,7 +97,7 @@ src/
   pages/[...slug].md.ts        Per-page raw-Markdown equivalents
 scripts/generate-skills.ts     Skills generator (IO)
 data/use-cases.json            Use-case archetype data
-skills/                        Generated, committed SKILL.md files (3 families)
+plugin/skills/                 Generated, committed SKILL.md files (3 families)
 templates/provider.mdx         Provider page template (see CONTRIBUTING.md)
 ```
 
@@ -105,17 +108,11 @@ Google Analytics 4 is wired with the standard async Google tag (`gtag.js`) via
 `.env.example` to `.env` and set `PUBLIC_GA_ID` (for example, `G-...`) to activate it. With no ID,
 nothing loads, which is the local default.
 
-## Deferred (not yet wired)
-
-These come later (see the docs-site plan): domain registration (Cloudflare Registrar), hosting on
-**Cloudflare Pages**, an **a14y.dev** agent-readability score gate, scheduled re-verification, and
-**GitHub Actions** CI (build + link-check + a14y). The site is currently local-first.
-
 ## License
 
 - **Code** (`src/`, `scripts/`, config): [Apache-2.0](./LICENSE).
 - **Data** (`data/`, page frontmatter): [ODbL-1.0](./LICENSES/ODbL-1.0.txt): attribution + share-alike.
-- **Written content** (`src/content/` prose, `skills/`): [CC-BY-SA-4.0](./LICENSES/CC-BY-SA-4.0.txt): attribution + share-alike.
+- **Written content** (`src/content/` prose, `plugin/skills/`): [CC-BY-SA-4.0](./LICENSES/CC-BY-SA-4.0.txt): attribution + share-alike.
 
 The data and content are copyleft (share-alike): reuse freely with attribution, but a public
 product built on the dataset must share its derivative database under the same terms. See

@@ -45,7 +45,7 @@ pricing page. Quote the exact line, and give the date you retrieved it.
 - [ ] `lastVerified` updated on every touched page.
 - [ ] `changelog.mdx` entry added for notable moves (new provider, score change, preview to GA, rename).
 - [ ] Scores follow the 0 to 3 heuristic and match the cited evidence.
-- [ ] `npm run generate:skills` re-run if frontmatter changed (the `skills/` diff reflects only this change).
+- [ ] `npm run generate:skills` re-run if frontmatter changed (the `plugin/skills/` diff reflects only this change).
 
 ## Reviewer checklist
 

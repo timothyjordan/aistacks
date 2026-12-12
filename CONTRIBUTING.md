@@ -23,7 +23,7 @@ Adding a provider is a repeatable, gated flow, not a rewrite.
    and fill in the frontmatter, especially the `primitives` scores (0–3) and `lastVerified`. The
    coverage map and matrix pick it up automatically.
 4. **Regenerate skills and verify.** Run `npm run generate:skills`, then `npm run build` and
-   `npm run check`. The build must pass; `git diff` on `skills/` should reflect only your change.
+   `npm run check`. The build must pass; `git diff` on `plugin/skills/` should reflect only your change.
 5. **Open a PR** with the [data-change template](./.github/PULL_REQUEST_TEMPLATE/data-change.md)
    (add `?template=data-change.md` to the compare URL). Include the fit-gate verdict and a
    primary-source citation, with a quoted line, for every score. No source, no merge.
@@ -73,7 +73,7 @@ npm test               # vitest
 - The pure taxonomy logic is in [`src/lib/scoring.ts`](./src/lib/scoring.ts); the pure skill-content
   builders are in [`src/lib/skills.ts`](./src/lib/skills.ts). Both are unit-tested under `tests/`.
 - If you change either, update or add tests and run `npm test` before committing.
-- Never hand-edit files under `skills/`. They are generated. Edit the page frontmatter (or
+- Never hand-edit files under `plugin/skills/`. They are generated. Edit the page frontmatter (or
   `data/use-cases.json`) and re-run `npm run generate:skills`.
 
 ## Licensing and contributor terms

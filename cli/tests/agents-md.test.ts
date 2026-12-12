@@ -359,6 +359,24 @@ describe('hardening: marker framing & injection defense', () => {
     expect(upsertBlock(out, stack)).toBe(out);
   });
 
+  it('throws in upsertBlock when the document ends inside an unclosed code fence', () => {
+    const unclosedBacktick = '# A\n\n```\ncode\n';
+    expect(findBlock(unclosedBacktick)).toBeNull();
+    expect(() => upsertBlock(unclosedBacktick, stack)).toThrow(/unbalanced code fence/i);
+
+    const unclosedTilde = '# A\n\n~~~\ncode\n';
+    expect(findBlock(unclosedTilde)).toBeNull();
+    expect(() => upsertBlock(unclosedTilde, stack)).toThrow(/unbalanced code fence/i);
+
+    // A properly closed fence appends cleanly and converges.
+    const closedFence = '# A\n\n```\ncode\n```\n';
+    const out = upsertBlock(closedFence, stack);
+    expect(out.startsWith(closedFence)).toBe(true);
+    expect(findBlock(out)).not.toBeNull();
+    expect(isUpToDate(out, stack)).toBe(true);
+    expect(upsertBlock(out, stack)).toBe(out);
+  });
+
   it('rejects embedded block markers in any stack field', () => {
     const withEnd: Stack = {
       version: 1,

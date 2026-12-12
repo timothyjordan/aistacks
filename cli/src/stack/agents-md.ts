@@ -199,13 +199,13 @@ type BlockScanResult =
  * Scan a document line-by-line for our managed block, ignoring fenced code
  * blocks outside the managed block and skipping fences (such as the YAML
  * header) inside it. Detects unclosed/nested begin markers and unbalanced
- * outer code fences that overlap a managed block.
+ * outer code fences.
  */
 function scanBlock(content: string): BlockScanResult {
   let outerFence: FenceState = null;
+  let outerFenceStart = -1;
   let innerFence: FenceState = null;
   let blockStart = -1;
-  let fenceAnyBegin = -1;
   let fenceOpenBegin = -1;
   let unmatchedFencedBegin = -1;
 
@@ -224,10 +224,9 @@ function scanBlock(content: string): BlockScanResult {
             unmatchedFencedBegin = fenceOpenBegin;
           }
           outerFence = null;
-          fenceAnyBegin = -1;
+          outerFenceStart = -1;
           fenceOpenBegin = -1;
         } else if (isBeginMarkerLine(line)) {
-          if (fenceAnyBegin === -1) fenceAnyBegin = pos;
           if (fenceOpenBegin === -1) fenceOpenBegin = pos;
         } else if (line === END_MARKER) {
           fenceOpenBegin = -1;
@@ -236,7 +235,7 @@ function scanBlock(content: string): BlockScanResult {
         const opened = matchOpenFence(line);
         if (opened) {
           outerFence = opened;
-          fenceAnyBegin = -1;
+          outerFenceStart = pos;
           fenceOpenBegin = -1;
         } else if (isBeginMarkerLine(line)) {
           blockStart = pos;
@@ -264,8 +263,8 @@ function scanBlock(content: string): BlockScanResult {
   }
 
   if (blockStart !== -1) return { kind: 'unclosed', start: blockStart };
-  if (outerFence !== null && fenceAnyBegin !== -1) {
-    return { kind: 'unbalanced-fence', start: fenceAnyBegin };
+  if (outerFence !== null) {
+    return { kind: 'unbalanced-fence', start: outerFenceStart };
   }
   return { kind: 'none' };
 }
@@ -437,7 +436,7 @@ export function upsertBlock(content: string, stack: Stack): string {
   }
   if (scan.kind === 'unbalanced-fence') {
     throw new Error(
-      'Found an unbalanced code fence overlapping an agent-stack block. Close or remove the stray code fence before applying.',
+      'Found an unbalanced code fence in the document. Close or remove the stray code fence before applying.',
     );
   }
   const eol = detectEol(content);

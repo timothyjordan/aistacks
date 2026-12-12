@@ -51,7 +51,7 @@ export default defineConfig({
     starlight({
       title: 'AI Stacks',
       description:
-        'An open-source directory of the primitives, platforms, and canonical building blocks for production AI agents, built to be read by agents.',
+        'An open-source directory mapping the primitives, platforms, and specialist building blocks for production AI agents, built to be read by agents.',
       tagline: 'The agent-readable directory of cloud building blocks for AI agents.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/timothyjordan/aistacks' },
@@ -84,7 +84,7 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'platforms' } }],
         },
         {
-          label: 'Canonical primitive providers',
+          label: 'Primitive providers',
           collapsed: true,
           items: [{ autogenerate: { directory: 'primitive-providers' } }],
         },
@@ -93,7 +93,7 @@ export default defineConfig({
           items: [{ label: 'Compare providers', slug: 'compare' }],
         },
         {
-          label: 'Use-case stacks',
+          label: 'Use-case architectures',
           items: [
             { label: 'Overview', slug: 'use-cases' },
             { autogenerate: { directory: 'use-cases' } },

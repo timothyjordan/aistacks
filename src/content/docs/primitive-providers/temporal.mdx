@@ -1,14 +1,14 @@
 ---
 title: Temporal
-description: The canonical durable execution platform, write workflow code as if failures don't exist, and Temporal persists an event history and deterministically replays it after crashes.
+description: "An open-source and managed durable execution platform: write workflow code as if failures don't exist, and Temporal persists an event history and deterministically replays it after crashes."
 providerType: primitive
 owns: Long-running / durable execution
-position: The canonical durable execution platform (OSS + managed Cloud) where you write workflow code as if failures don't exist and Temporal persists and deterministically replays an event history after crashes.
+position: An open-source (MIT) and managed durable execution platform where you write workflow code as if failures don't exist and Temporal persists and deterministically replays an event history after crashes.
 lastVerified: 2026-12-11
 pricingUrl: https://temporal.io/pricing
 primitives:
-  durable: 3
-  triggers: 2
+  durable: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -17,7 +17,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** Long-running / durable execution (primitive #4).
 
-The canonical **durable execution** platform (OSS MIT + managed Temporal Cloud). You write workflow
+An open-source (MIT) and managed **durable execution** platform (Temporal Cloud). You write workflow
 code as if failures don't exist; Temporal persists an event history and deterministically replays it
 after crashes, deploys, and network failures. The backbone under long-running, human-in-the-loop,
 multi-step agent loops. Used by OpenAI, Replit, Cursor, Lovable.
@@ -45,8 +45,7 @@ Essentials (≥$100/mo) and Business (≥$500/mo).
 - Serverless Workers (AWS Lambda, AWS Bedrock AgentCore Runtime, and Google Cloud Run) and some SDK
   features remain in preview/pre-release.
 
----
 
-Temporal is the reference durable-execution engine for [long-running agent stacks](/use-cases/).
-Compare it with other durable runtimes in the
+Explore durable patterns in [use-case architectures](/use-cases/), or
+compare Temporal with other durable runtimes in the
 [per-primitive comparison](/compare/#4--long-running--durable-execution).

@@ -1,31 +1,31 @@
 ---
 title: "Microsoft Azure: Foundry Agent Service"
-description: A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
+description: An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
 providerType: platform
-position: A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
+position: An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
 lastVerified: 2026-12-11
 pricingUrl: https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/
 skill: build-on-microsoft-azure
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 2
-  sandbox: 3
-  memory: 2
-  rag: 3
-  identity: 3
-  observability: 3
-  guardrails: 3
-  deploy: 3
-  triggers: 2
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: partial
+  sandbox: ga
+  memory: partial
+  rag: ga
+  identity: ga
+  observability: ga
+  guardrails: ga
+  deploy: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties. Microsoft was named a Leader and positioned furthest for *Completeness of Vision* in Gartner's inaugural (Nov 2025) Magic Quadrant for AI Application Development Platforms. Agents come as fully-managed **Prompt agents** (GA) or code-first **Hosted agents** (GA; BYO AKS preview).
+**Position:** An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties. Agents come as fully-managed **Prompt agents** (GA) or code-first **Hosted agents** (GA; BYO AKS preview).
 
 ## Offering against the 12 primitives
 
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. Foundry Routines cover single-trigger schedules and events, while complex multi-step scheduling still relies on Azure Functions or Logic Apps.
 4. Official pricing pages load figures via JavaScript, so quotes from blogs may be stale. Confirm in the portal.
 
----
 
-Building only on Microsoft Azure? Install the **[`build-on-microsoft-azure`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-microsoft-azure)**
-agent skill, which constrains an agent to Microsoft Azure primitives and names what you must bring yourself.
-Want to mix Microsoft Azure with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Microsoft Azure? Install the [`build-on-microsoft-azure`](/skills/) skill to scope an agent to build-on-microsoft-azure primitives and surface gaps.
+Combining Microsoft Azure with other providers? See the [per-primitive comparison](/compare/).

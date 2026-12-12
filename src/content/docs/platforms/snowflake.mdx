@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://www.snowflake.com/en/pricing/
 skill: build-on-snowflake
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 1
-  sandbox: 3
-  memory: 2
-  rag: 3
-  identity: 3
-  observability: 3
-  guardrails: 3
-  deploy: 3
-  triggers: 2
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: preview
+  sandbox: ga
+  memory: partial
+  rag: ga
+  identity: ga
+  observability: ga
+  guardrails: ga
+  deploy: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. AI Credits are hard to discount (capacity discounts don't apply) and Cortex Search serving bills continuously while the index is resumed.
 4. No native inbound webhook for agents.
 
----
 
-Building only on Snowflake? Install the **[`build-on-snowflake`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-snowflake)**
-agent skill, which constrains an agent to Snowflake primitives and names what you must bring yourself.
-Want to mix Snowflake with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Snowflake? Install the [`build-on-snowflake`](/skills/) skill to scope an agent to build-on-snowflake primitives and surface gaps.
+Combining Snowflake with other providers? See the [per-primitive comparison](/compare/).

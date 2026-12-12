@@ -2,16 +2,24 @@
  * Per-page Markdown equivalents. Every docs page is also served as raw Markdown
  * at a predictable `.md` URL (e.g. /platforms/aws.md), so an agent can fetch the
  * exact source of a single page without scraping rendered HTML. This is the
- * per-page complement to the site-wide llms.txt / llms-full.txt.
+ * per-page complement to the site-wide llms.txt and llms-full.txt.
  */
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import {
+  PRIMITIVES,
+  coverageSymbol,
+  sortAlphabetically,
+  shortName,
+} from '../lib/taxonomy';
+
+type DocsEntry = CollectionEntry<'docs'>;
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const docs = await getCollection('docs');
   return docs.map((entry) => ({
     params: { slug: entry.id },
-    props: { entry },
+    props: { entry, docs },
   }));
 };
 
@@ -40,14 +48,64 @@ flowchart LR
     RAG -.-> FOUND
 \`\`\``;
 
+/** Render a Markdown Capability Matrix table for /compare.md so agents get the full data. */
+function renderCapabilityMatrixMarkdown(
+  docs: DocsEntry[],
+  type: 'platform' | 'primitive',
+  base: string,
+): string {
+  const providers = sortAlphabetically(
+    docs
+      .filter((e) => e.data.providerType === type)
+      .map((e) => ({
+        title: e.data.title,
+        short: shortName(e.data.title),
+        href: `${base}/${e.id}/`,
+        primitives: e.data.primitives ?? {},
+      })),
+  );
+
+  const header = `| Provider | ${PRIMITIVES.map((p) => p.short).join(' | ')} |`;
+  const divider = `| --- | ${PRIMITIVES.map(() => ':---:').join(' | ')} |`;
+  const rows = providers.map(
+    (prov) =>
+      `| [${prov.short}](${prov.href}) | ${PRIMITIVES.map((p) => coverageSymbol(prov.primitives[p.key])).join(' | ')} |`,
+  );
+
+  return [
+    header,
+    divider,
+    ...rows,
+    '',
+    'Legend: `●` first-party GA · `◐` partial, preview, or partner · `○` not offered (bring your own) · sorted alphabetically.',
+  ].join('\n');
+}
+
+/** Convert multi-line or single-line <LinkCard ... /> blocks to plain Markdown links. */
+function replaceLinkCards(body: string): string {
+  return body.replace(/<LinkCard\b([\s\S]*?)\/>/g, (_match, attrs: string) => {
+    const title = /title="([^"]*)"/.exec(attrs)?.[1] ?? 'Link';
+    const href = /href="([^"]*)"/.exec(attrs)?.[1] ?? '';
+    const desc = /description="([^"]*)"/.exec(attrs)?.[1] ?? '';
+    const link = href ? `[${title}](${href})` : title;
+    return desc ? `- **${link}:** ${desc}` : `- **${link}**`;
+  });
+}
+
 /**
- * Strip MDX-only syntax so the output is clean Markdown an agent can read:
- * `import ... from ...` lines and standalone JSX component tags (e.g.
- * `<LastVerified ... />`). `<FunctionalDiagram />` is expanded to its canonical
- * Mermaid representation so agents keep the architecture relationships.
+ * Strip MDX-only syntax and replace dynamic components with clean Markdown:
+ * - expands `<FunctionalDiagram />` into its canonical Mermaid diagram;
+ * - expands `<CoverageMap />` into the alphabetical Markdown capability matrix;
+ * - converts `<LinkCard ... />` blocks into Markdown links;
+ * - strips `import ... from ...` lines and remaining standalone JSX tags.
  */
-function toCleanMarkdown(body: string): string {
-  return body
+function toCleanMarkdown(body: string, docs: DocsEntry[], base: string): string {
+  let out = replaceLinkCards(body);
+  out = out.replace(/<CoverageMap(?:\s+type="(platform|primitive)")?\s*\/>/g, (_m, type) =>
+    renderCapabilityMatrixMarkdown(docs, type === 'primitive' ? 'primitive' : 'platform', base),
+  );
+
+  return out
     .split('\n')
     .flatMap((line) => {
       const trimmed = line.trim();
@@ -55,7 +113,6 @@ function toCleanMarkdown(body: string): string {
       if (/^<FunctionalDiagram(?:\s[^>]*)?\/>$/.test(trimmed)) {
         return [FUNCTIONAL_DIAGRAM_MARKDOWN];
       }
-      // Standalone component tags: <Comp/>, <Comp ...>, </Comp> (capitalized).
       if (/^<\/?[A-Z][A-Za-z0-9]*(\s[^>]*)?\/?>$/.test(trimmed)) return [];
       return [line];
     })
@@ -65,7 +122,7 @@ function toCleanMarkdown(body: string): string {
 }
 
 export const GET: APIRoute = ({ props, site }) => {
-  const { entry } = props as { entry: Awaited<ReturnType<typeof getCollection>>[number] };
+  const { entry, docs } = props as { entry: DocsEntry; docs: DocsEntry[] };
   const title = entry.data.title;
   const description = entry.data.description ?? '';
   const base = site?.href.replace(/\/$/, '') ?? 'https://aistacks.dev';
@@ -76,18 +133,22 @@ export const GET: APIRoute = ({ props, site }) => {
     .toISOString()
     .slice(0, 10);
 
-  // YAML frontmatter so agents get title/description/version/freshness up top.
-  const frontmatter = [
+  // YAML frontmatter so agents get title/description/version/freshness/pricing up top.
+  const fmLines = [
     '---',
     `title: ${JSON.stringify(title)}`,
     `description: ${JSON.stringify(description)}`,
     'doc_version: "1.0"',
     `last_updated: ${lastUpdated}`,
     `canonical: ${canonical}`,
-    '---',
-  ].join('\n');
+  ];
+  if (entry.data.pricingUrl) {
+    fmLines.push(`pricing_url: ${entry.data.pricingUrl}`);
+  }
+  fmLines.push('---');
+  const frontmatter = fmLines.join('\n');
 
-  const body = toCleanMarkdown(entry.body ?? '');
+  const body = toCleanMarkdown(entry.body ?? '', docs, base);
   const lede = description ? `> ${description}\n\n` : '';
   const markdown = `${frontmatter}\n\n# ${title}\n\n${lede}${body}\n\n## Sitemap\n\nEvery page, with its Markdown mirror: [/sitemap.md](/sitemap.md).\n`;
 

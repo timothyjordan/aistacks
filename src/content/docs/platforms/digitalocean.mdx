@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://www.digitalocean.com/pricing
 skill: build-on-digitalocean
 primitives:
-  model: 3
-  runtime: 1
-  tools: 2
-  durable: 1
-  sandbox: 1
-  memory: 1
-  rag: 3
-  identity: 1
-  observability: 3
-  guardrails: 3
-  deploy: 3
-  triggers: 2
+  model: ga
+  runtime: preview
+  tools: partial
+  durable: preview
+  sandbox: preview
+  memory: preview
+  rag: ga
+  identity: preview
+  observability: ga
+  guardrails: ga
+  deploy: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -37,7 +37,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Durable execution | **Harness Runtime** sandboxes (public preview) support persistent `/workspace`, session checkpointing, pause (suspends compute while retaining memory and filesystem), resume, and fork; delegate general workflows to App Platform jobs and Functions | preview |
 | Secure compute / sandbox | **Harness Runtime** (public preview): hardware-isolated Firecracker microVM sandboxes (`mars-1vcpu-1gb` up to `mars-16vcpu-32gb`) with persistent workspace, checkpointing, and pause/resume/fork | preview |
 | State & memory | KBs for retrieval; agent long-term/session memory "upcoming"; Managed Weaviate (private preview); managed Postgres/Redis/Mongo for custom memory | preview |
-| Knowledge / RAG | **Knowledge Bases**: managed RAG (ingest from S3/Dropbox/Drive/crawl, auto-embed, rerank, citations), the core strength | GA |
+| Knowledge / RAG | **Knowledge Bases**: managed RAG (ingest from S3/Dropbox/Drive/crawl, auto-embed, rerank, citations) | GA |
 | Identity, auth & secrets | No general agent identity; DO API tokens + team/project scoping; secrets as App Platform/Functions env vars; endpoint access keys; **Action Gateway** (public preview) brokers tool/API credentials without exposing raw secrets in model context | GA / preview |
 | Observability & eval | Agent tracing (timeline, tokens, latency), **Insights** (GA late 2026), conversation logs; Agent Evaluations across ~15 metrics (DO markets "19") | GA |
 | Guardrails & safety | Attachable input/output guardrails: Sensitive Data (PII anonymization), Jailbreak Detection (Llama Guard 4), Content Moderation; override output when triggered | GA |
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. Not all exposed models support tool calling.
 4. Agent-side MCP tool consumption via Action Gateway is in public preview, not yet GA.
 
----
 
-Building only on DigitalOcean? Install the **[`build-on-digitalocean`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-digitalocean)**
-agent skill, which constrains an agent to DigitalOcean primitives and names what you must bring yourself.
-Want to mix DigitalOcean with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on DigitalOcean? Install the [`build-on-digitalocean`](/skills/) skill to scope an agent to build-on-digitalocean primitives and surface gaps.
+Combining DigitalOcean with other providers? See the [per-primitive comparison](/compare/).

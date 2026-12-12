@@ -1,25 +1,27 @@
 ---
 name: back-office-workflow-agent
-description: "Use when the user is building a long-running back-office or business-process agent (onboarding, claims, procurement) that runs hours-to-weeks with human approval gates. Emits the recommended stack (single-provider and best-of-breed), the anchor primitive (Durable execution + identity), and the why. Constrained to this archetype. It will not re-litigate the taxonomy."
+description: "Use when building a long-running back-office or business-process agent (onboarding, claims, procurement) running hours to weeks with human approval gates. Explains the anchor primitive (Durable execution + identity), workload constraints, and illustrative single-vendor and multi-vendor stack patterns from the AI Stacks directory."
 ---
 
 # Long-running back-office workflow agent (durable, human-in-the-loop)
 
 **Anchor primitive:** Durable execution + identity.
 
-## Recommended stack
+## Illustrative stack patterns
 
-- **Single-provider:** AWS (AgentCore Runtime + Step Functions + Memory + Identity), the strongest first-party durable + identity story.
-- **Best-of-breed:** Temporal as the durable backbone, LangGraph or OpenAI Agents SDK for the loop, Composio (or Workato when the systems of record are deep enterprise apps like SAP/Oracle/Workday) for tool actions and event triggers, Pinecone/Mem0 for memory, scoped identity via the host cloud, Langfuse for audit.
+These are example compositions from the directory, not exclusive endorsements. Other providers covering the same primitives can substitute for any slot.
 
-- **All-in-one no-code option:** For enterprise teams that prefer to buy rather than build, Workato alone covers the integrations, triggers, no-code agent layer, approvals, and governance, at the cost of developer flexibility and six-figure contact-sales pricing.
+- **Single-vendor example:** AWS (AgentCore Runtime + Step Functions + Memory + Identity) combines durable wait-for-callback workflows with per-agent workload identity in one cloud.
+- **Multi-vendor example:** Temporal for deterministic durable execution, LangGraph or OpenAI Agents SDK for the loop, Composio or Workato for authenticated SaaS/ERP actions and event triggers, Pinecone or Mem0 for memory, host-cloud scoped identity, and Langfuse for audit traces.
 
-## Why
+- **No-code example:** For teams preferring a visual builder over a developer SDK, Workato covers enterprise connectors, triggers, no-code agents, approvals, and governance under quote-based enterprise pricing.
 
-Durability and human-in-the-loop are the whole point. Temporal's deterministic replay guarantees the process never loses progress across crashes, deploys, and week-long waits; scoped identity matters because the agent touches real systems of record.
+## Workload considerations
+
+Durability and human-in-the-loop approvals drive the architecture. Durable workflow engines preserve progress across crashes, deploys, and multi-day waits, while scoped identity protects external systems of record.
 
 ## Rules
 
-- Recommend one of the stacks listed above; do not invent a different stack.
-- Stay scoped to this archetype; do not re-derive the 12-primitive taxonomy.
-- For current pricing/maturity, see https://aistacks.dev/use-cases/back-office-workflow/ or https://aistacks.dev/llms-full.txt.
+- Start from the anchor primitive and workload constraints above, and let the builder substitute any directory provider that offers the required primitives.
+- Stay scoped to this archetype; do not invent capabilities outside the directory.
+- For current pricing and maturity, fetch https://aistacks.dev/use-cases/back-office-workflow.md or https://aistacks.dev/llms-full.txt.

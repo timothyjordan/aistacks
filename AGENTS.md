@@ -7,7 +7,7 @@ This is the **public open-core** repository for AI Stacks: the Astro/Starlight d
 ## Context map
 
 - [README.md](README.md), [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md): public product and architecture overviews.
-- [CONTRIBUTING.md](CONTRIBUTING.md): provider fit gate, 0-3 scoring scale, primary-source citation rule, and DCO commit sign-off (`git commit -s`).
+- [CONTRIBUTING.md](CONTRIBUTING.md): provider fit gate, factual maturity states (`ga`, `partial`, `preview`, `none`), primary-source citation rule, and DCO commit sign-off (`git commit -s`).
 - `src/` and `data/`: Astro/Starlight site, provider and primitive MDX pages, and dataset.
 - `cli/` and `commands/`: `aistacks` CLI (has its own `npm test` in `cli/`) and agent-stack composer.
 - `plugin/`, `static-skills/`, `templates/`, `scripts/generate-skills.ts`: skills marketplace; run `npm run generate:skills` after frontmatter or dataset edits instead of hand-editing generated outputs.

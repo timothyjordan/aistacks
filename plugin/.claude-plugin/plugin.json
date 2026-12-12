@@ -1,5 +1,5 @@
 {
   "name": "aistacks-skills",
   "version": "0.1.0",
-  "description": "Constrained agent skills for building AI agents across cloud providers."
+  "description": "Scoped agent skills for mapping AI agent stacks across cloud providers."
 }

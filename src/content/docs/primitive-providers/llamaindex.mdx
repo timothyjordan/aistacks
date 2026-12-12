@@ -1,15 +1,15 @@
 ---
 title: LlamaIndex
-description: The canonical document-agent framework, strongest at RAG via LlamaParse, Extract, and a managed Index, combined with code-first orchestration through Workflows.
+description: An open-source document-agent and RAG framework combining LlamaParse, Extract, and a managed Index, combined with code-first orchestration through Workflows.
 providerType: primitive
 owns: Knowledge / RAG
-position: An open-source data framework plus LlamaCloud for document-centric agents, strongest at RAG and repositioned from "RAG framework" to "document agent" platform.
+position: An open-source data framework plus LlamaCloud for document-centric agents, combining document parsing, extraction, and Workflows orchestration.
 lastVerified: 2026-12-11
 pricingUrl: https://www.llamaindex.ai/pricing
 primitives:
-  rag: 3
-  runtime: 2
-  durable: 1
+  rag: ga
+  runtime: partial
+  durable: preview
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -20,7 +20,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 An open-source data framework plus a managed document platform (historically **LlamaCloud**,
 increasingly branded around **LlamaParse** and **LlamaAgents**) for document-centric agents.
-Strongest at RAG: **LlamaParse** (v2 agentic parsing over 130+ formats), Extract, and a managed
+Its retrieval suite centers on **LlamaParse** (v2 agentic parsing over 130+ formats), Extract, and a managed
 Index, combined with code-first orchestration via **Workflows 1.0 / AgentWorkflow**.
 
 ## Where it plugs in
@@ -49,7 +49,6 @@ credits/page, Agentic Plus 25 credits/page.
 - Observability via third parties (Arize Phoenix/LlamaTrace, Langfuse).
 - VPC deploy is Enterprise-only.
 
----
 
-LlamaIndex is the reference document-agent layer for [RAG-heavy stacks](/use-cases/). Compare it with
+Explore RAG patterns in [use-case architectures](/use-cases/), or compare LlamaIndex with
 other knowledge providers in the [per-primitive comparison](/compare/#7--knowledge--rag).

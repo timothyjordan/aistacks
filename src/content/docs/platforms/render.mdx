@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://render.com/pricing
 skill: build-on-render
 primitives:
-  model: 0
-  runtime: 2
-  tools: 0
-  durable: 3
-  sandbox: 1
-  memory: 2
-  rag: 0
-  identity: 1
-  observability: 2
-  guardrails: 0
-  deploy: 3
-  triggers: 3
+  model: none
+  runtime: partial
+  tools: none
+  durable: ga
+  sandbox: preview
+  memory: partial
+  rag: none
+  identity: preview
+  observability: partial
+  guardrails: none
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -56,8 +56,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 4. Autoscaling and metrics/log streaming both require Pro+; autoscaling is incompatible with attached disks.
 5. PaaS, not a serverless-functions platform: no per-request billing or sub-second function cold starts.
 
----
 
-Building only on Render? Install the **[`build-on-render`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-render)**
-agent skill, which constrains an agent to Render primitives and names what you must bring yourself.
-Want to mix Render with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Render? Install the [`build-on-render`](/skills/) skill to scope an agent to build-on-render primitives and surface gaps.
+Combining Render with other providers? See the [per-primitive comparison](/compare/).

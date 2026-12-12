@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://www.databricks.com/product/pricing
 skill: build-on-databricks
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 1
-  sandbox: 1
-  memory: 1
-  rag: 3
-  identity: 3
-  observability: 3
-  guardrails: 1
-  deploy: 3
-  triggers: 3
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: preview
+  sandbox: preview
+  memory: preview
+  rag: ga
+  identity: ga
+  observability: ga
+  guardrails: preview
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -46,7 +46,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 ## Cost
 
-*As of December 2026.* Consumption on Databricks Units (DBUs). GPU Serving DBU-hour rates confirmed (e.g. ~10.48 T4, ~20.00 A10G×1, ~538.40 A100-40GB×8); 14-day trial; committed-use discounts via sales. *Per-million-token rates and a "$0.07/DBU" foundation-model figure circulate in third-party analyses but are not on the Databricks pricing page: treat as estimates that vary by cloud/region/tier.*
+*As of December 2026.* Consumption on Databricks Units (DBUs). GPU Serving DBU-hour rates confirmed (e.g. ~10.48 T4, ~20.00 A10G×1, ~538.40 A100 40 GB×8); 14-day trial; committed-use discounts via sales. *Per-million-token rates and a "$0.07/DBU" foundation-model figure circulate in third-party analyses but are not on the Databricks pricing page: treat as estimates that vary by cloud/region/tier.*
 
 ## Pitfalls
 
@@ -57,8 +57,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 5. Frontier OpenAI/Gemini come via partner ADI services, adding a governance layer.
 6. Value assumes your data/identity already live in Unity Catalog.
 
----
 
-Building only on Databricks? Install the **[`build-on-databricks`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-databricks)**
-agent skill, which constrains an agent to Databricks primitives and names what you must bring yourself.
-Want to mix Databricks with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Databricks? Install the [`build-on-databricks`](/skills/) skill to scope an agent to build-on-databricks primitives and surface gaps.
+Combining Databricks with other providers? See the [per-primitive comparison](/compare/).

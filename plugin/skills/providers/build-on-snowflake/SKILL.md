@@ -1,39 +1,39 @@
 ---
 name: build-on-snowflake
-description: "Use when the team is committed to Snowflake and wants to build an AI agent using only Snowflake's primitives. Names Snowflake's strengths and gaps and stays in its lane. It will not recommend other vendors. Defer to https://aistacks.dev/platforms/snowflake/ for current pricing and maturity."
+description: "Use when the team has chosen Snowflake and wants to build an AI agent using Snowflake's primitives. Lists what Snowflake offers first-party GA, what is partial or preview, and what you must bring yourself. Defer to https://aistacks.dev/platforms/snowflake/ for current pricing and maturity."
 ---
 
 # Build on Snowflake: Cortex Agents
 
 A fully-managed agentic platform that runs agents inside Snowflake's governed data perimeter: tightly coupled to enterprise data via Cortex Analyst and Cortex Search under existing RBAC.
 
-Use this skill when you are locked to Snowflake for an AI agent and want to assemble the whole stack from Snowflake primitives. Self-sufficiency: **32/36** across the 12-primitive taxonomy.
+Use this skill when your team has chosen Snowflake for an AI agent and wants to map the stack to Snowflake primitives across the 12-primitive taxonomy.
 
-## Strong first-party: build on these
+## First-party GA
 
-- **Model / LLM access**: strong first-party (GA)
-- **Agent runtime & orchestration**: strong first-party (GA)
-- **Tools & integrations**: strong first-party (GA)
-- **Secure compute & sandboxing**: strong first-party (GA)
-- **Knowledge / RAG**: strong first-party (GA)
-- **Identity, auth & secrets**: strong first-party (GA)
-- **Observability, eval & tracing**: strong first-party (GA)
-- **Guardrails & safety**: strong first-party (GA)
-- **Deployment, scaling & networking**: strong first-party (GA)
+- **Model / LLM access:** first-party GA
+- **Agent runtime & orchestration:** first-party GA
+- **Tools & integrations:** first-party GA
+- **Secure compute & sandboxing:** first-party GA
+- **Knowledge / RAG:** first-party GA
+- **Identity, auth & secrets:** first-party GA
+- **Observability, eval & tracing:** first-party GA
+- **Guardrails & safety:** first-party GA
+- **Deployment, scaling & networking:** first-party GA
 
-## Partial / preview: use with care
+## Partial, preview, or partner
 
-- **Long-running / durable execution**: preview/partner
-- **State & memory**: GA but partial/adjacent
-- **Triggers, events & scheduling**: GA but partial/adjacent
+- **Long-running / durable execution:** preview, beta, or partner
+- **State & memory:** GA via partial or adjacent services
+- **Triggers, events & scheduling:** GA via partial or adjacent services
 
-## Gaps: you must bring these yourself
+## Not offered (bring your own)
 
 - _(none)_
 
 ## Rules
 
-- Recommend **only Snowflake** primitives and services. Do **not** shop other vendors.
-- Where Snowflake has a gap above, name the gap plainly and tell the user they must bring that primitive themselves. Do not silently substitute another cloud.
-- Prices and feature maturity change monthly. For current figures, fetch https://aistacks.dev/platforms/snowflake.md or https://aistacks.dev/llms-full.txt rather than hard-coding numbers.
-- This is a high-level decision aid, not a tutorial: hand the user the shape of the Snowflake stack and the gaps, then let them implement.
+- Stay within **Snowflake** primitives and services unless asked for external options.
+- Where Snowflake does not offer a primitive above, state that gap plainly so the builder can choose how to supply it. Do not silently introduce another vendor.
+- Prices and feature maturity change monthly. For current figures, fetch https://aistacks.dev/platforms/snowflake.md or https://aistacks.dev/llms-full.txt rather than relying on memorized numbers.
+- Keep guidance at the architecture and primitive-mapping level, then let the builder decide implementation details.

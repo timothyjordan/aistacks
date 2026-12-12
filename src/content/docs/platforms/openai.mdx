@@ -42,7 +42,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Observability & eval | Built-in Tracing (every LLM/tool/guardrail/handoff) in the Traces dashboard. **Hosted Evals API, dashboard, and graders shut down Nov 30, 2026** (OpenAI recommends open-source Promptfoo for evals) | GA (partial) |
 | Guardrails & safety | Open-source OpenAI Guardrails library (moderation, PII, jailbreak, hallucination, URL filtering) + free Moderation API; Agents SDK parallel input/output guardrails | GA |
 | Deployment & scaling | Models and hosted tools are fully managed APIs, **but OpenAI does not host your agent process**: bring your own compute | none |
-| Triggers & scheduling | **None**: no cron/queue/webhook product; background mode is poll-based or completion-webhook only | none |
+| Triggers & scheduling | **None**: no cron, queue, or inbound event-trigger product; background mode only supports polling or outbound `response.completed` webhooks | none |
 
 ## Cost
 

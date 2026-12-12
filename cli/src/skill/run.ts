@@ -382,8 +382,12 @@ async function runUpdate(
           sharedSkills = sharedSkills.filter((s) => !alreadyUpdatedInShared.has(s.name));
         }
         if (sharedSkills.length > 0) {
+          const explicitSharedAgent = Boolean(opts.agent?.length && sharedDirGroup);
           const sharedAgents =
-            sharedDirGroup?.agents ?? AGENT_REGISTRY.filter((a) => skillsDirFor(a, scope, ctx) === sharedDir);
+            unitMode === 'link' && !explicitSharedAgent
+              ? []
+              : (sharedDirGroup?.agents ??
+                AGENT_REGISTRY.filter((a) => skillsDirFor(a, scope, ctx) === sharedDir));
           units.push({ dir: sharedDir, agents: sharedAgents, mode: unitMode, skills: sharedSkills });
         }
       }

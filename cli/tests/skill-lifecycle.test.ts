@@ -260,6 +260,34 @@ describe('AUD-003: CLI skill lifecycle, manifest-driven update, link-mode/scoped
       expect(res.exitCode).toBe(1);
       expect(res.applied).toEqual([]);
     });
+
+    it('preserves sharedDir link mode during unscoped update of a legacy link install so full uninstall still cleans agent symlinks', async () => {
+      await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      // Simulate a legacy pre-PR link install: only ~/.agents/skills has a manifest.
+      rmSync(join(home, '.claude', 'skills', '.aistacks'), { recursive: true, force: true });
+      const sharedSkillMd = join(home, '.agents', 'skills', 'build-on-aws', 'SKILL.md');
+      writeFileSync(sharedSkillMd, '---\nname: build-on-aws\n---\nold legacy body\n');
+
+      // Unscoped update refreshes the shared copy and keeps shared manifest in 'link' mode.
+      const upd = await run({ action: 'update', global: true, yes: true });
+      expect(upd.exitCode).toBe(0);
+      expect(readFileSync(sharedSkillMd, 'utf8')).not.toContain('old legacy body');
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('link');
+
+      // Subsequent full uninstall removes claude's symlink too (no dangling link left behind).
+      const un = await run({ action: 'uninstall', global: true, yes: true });
+      expect(un.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
+      expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
+    });
   });
 
   describe('link-mode manifests, clean uninstall, and --agent scoping', () => {

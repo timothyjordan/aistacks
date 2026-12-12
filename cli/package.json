@@ -39,7 +39,7 @@
     "url": "git+https://github.com/timothyjordan/aistacks.git",
     "directory": "cli"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Timothy Jordan",
   "dependencies": {
     "commander": "^15.0.0",

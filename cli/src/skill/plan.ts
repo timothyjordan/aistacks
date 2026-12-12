@@ -250,7 +250,7 @@ function pointsIntoDir(fs: SkillFs, targetPath: string, baseDir: string): boolea
   return false;
 }
 
-function hasRemainingSymlinkRef(
+export function hasRemainingSymlinkRef(
   skillName: string,
   sharedDir: string,
   removedPaths: Set<string>,
@@ -431,9 +431,10 @@ export function computeUninstallPlan(input: UninstallPlanInput): PlanEntry[] {
       if (!unlinkedSharedSkills.has(ms.name)) continue;
       if (sharedManifest.mode !== 'link') continue;
       if (hasRemainingSymlinkRef(ms.name, sharedDir, removedPaths, scope, ctx, fs)) continue;
-    } else if (isScoped && sharedManifest.mode === 'link') {
-      // Even if a shared-dir agent (e.g. cline) was explicitly uninstalled,
-      // preserve the shared copy if another agent still symlinks to it.
+    } else if (isScoped) {
+      // Even if a shared-dir agent (e.g. cline/codex) was explicitly uninstalled,
+      // preserve the shared copy whenever another agent still symlinks to it,
+      // regardless of whether sharedManifest.mode is 'copy' or 'link'.
       if (hasRemainingSymlinkRef(ms.name, sharedDir, removedPaths, scope, ctx, fs)) continue;
     }
 

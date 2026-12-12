@@ -20,6 +20,7 @@ import {
 import {
   computeInstallPlan,
   computeUninstallPlan,
+  hasRemainingSymlinkRef,
   skillsDirFor,
   type PlanEntry,
   type SkillMode,
@@ -501,7 +502,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
           );
       if (opts.output === 'json') log(JSON.stringify({ action, scope, plan, commands: cmdRemovals }, null, 2));
       if (plan.length === 0 && cmdRemovals.length === 0) {
-        if (!opts.check) pruneManifests(fs, scope, ctx, agents, []);
+        if (!opts.check) pruneManifests(fs, scope, ctx, agents, skills, []);
         if (opts.output !== 'json') log('Nothing to uninstall.');
         return base(action, scope, 'copy', plan, [], false, false, 0);
       }
@@ -520,7 +521,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
         if (localCwd) assertLocalContainment(fs, localCwd, dirname(c.path));
         fs.rm(c.path);
       }
-      pruneManifests(fs, scope, ctx, agents, plan);
+      pruneManifests(fs, scope, ctx, agents, skills, plan);
       if (opts.output !== 'json') log(`Removed ${total} install(s).`);
       return base(action, scope, 'copy', plan, plan, true, false, 0);
     } catch (err) {
@@ -699,6 +700,7 @@ function pruneManifests(
   scope: SkillScope,
   ctx: PathCtx,
   agents: AgentEntry[] | undefined,
+  skillsFilter: string[] | undefined,
   removed: PlanEntry[],
 ): void {
   const removedByDir = new Map<string, Set<string>>();
@@ -712,9 +714,13 @@ function pruneManifests(
     set.add(e.skill);
   }
 
+  const sharedDir = sharedSkillsDir(ctx, scope);
+  const targetedSharedDir = Boolean(agents?.some((a) => skillsDirFor(a, scope, ctx) === sharedDir));
+  const onlySkills = skillsFilter && skillsFilter.length > 0 ? new Set(skillsFilter) : null;
+
   const dirs = new Set<string>();
   for (const a of agents ?? AGENT_REGISTRY) dirs.add(skillsDirFor(a, scope, ctx));
-  if (!agents) dirs.add(sharedSkillsDir(ctx, scope));
+  if (!agents) dirs.add(sharedDir);
   for (const dir of removedByDir.keys()) dirs.add(dir);
 
   for (const dir of dirs) {
@@ -732,8 +738,30 @@ function pruneManifests(
       if (!isPathInside(skillDir, dir)) continue;
       if (fs.lstatKind(skillDir) === 'none') drop.add(ms.name);
     }
-    if (drop.size === 0) continue;
-    const next = removeSkills(manifest, [...drop]);
+    let next = drop.size > 0 ? removeSkills(manifest, [...drop]) : manifest;
+    let changed = drop.size > 0;
+
+    // If a shared-dir agent (e.g. cline/codex) was explicitly uninstalled while
+    // every remaining skill in sharedDir was kept solely because other agents
+    // still symlink to it, transition sharedDir's manifest from 'copy' to 'link'
+    // so uninstalling the last symlink consumer later garbage-collects it.
+    if (
+      next &&
+      dir === sharedDir &&
+      targetedSharedDir &&
+      next.mode === 'copy' &&
+      next.skills.length > 0 &&
+      next.skills.every(
+        (ms) =>
+          (!onlySkills || onlySkills.has(ms.name)) &&
+          hasRemainingSymlinkRef(ms.name, sharedDir, new Set(), scope, ctx, fs),
+      )
+    ) {
+      next = { ...next, mode: 'link' };
+      changed = true;
+    }
+
+    if (!changed) continue;
     if (next) writeManifest(fs, dir, next);
     else removeManifest(fs, dir);
   }

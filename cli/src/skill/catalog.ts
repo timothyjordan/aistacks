@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { parseFrontmatter } from './frontmatter.js';
 import { SKILL_FILENAME } from './registry.js';
-import type { SkillFs } from './fsFacade.js';
+import { isPathInside, isSafeSkillName, type SkillFs } from './fsFacade.js';
 
 /** The three skill families AI Stacks ships, in display order. */
 export const FAMILIES = ['providers', 'composition', 'applications'] as const;
@@ -29,11 +29,13 @@ export function loadCatalog(fs: SkillFs, skillsRoot: string): CatalogSkill[] {
     const familyDir = join(skillsRoot, family);
     const found: CatalogSkill[] = [];
     for (const dir of fs.listDir(familyDir)) {
+      if (!isSafeSkillName(dir)) continue;
       const path = join(familyDir, dir, SKILL_FILENAME);
+      if (!isPathInside(path, familyDir)) continue;
       const text = fs.readText(path);
       if (text === null) continue;
       const fm = parseFrontmatter(text);
-      if (!fm.name) continue;
+      if (!isSafeSkillName(fm.name)) continue;
       found.push({ family, name: fm.name, description: fm.description ?? '', path });
     }
     // Order within a family by the skill's name (what the picker shows), not by

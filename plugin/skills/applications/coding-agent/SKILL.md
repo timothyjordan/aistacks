@@ -1,23 +1,25 @@
 ---
 name: coding-agent
-description: "Use when the user is building a coding agent that writes and runs code, edits files, may run for many minutes, and must be isolated from their infrastructure. Emits the recommended stack (single-provider and best-of-breed), the anchor primitive (Secure compute & sandboxing), and the why. Constrained to this archetype. It will not re-litigate the taxonomy."
+description: "Use when building a coding agent that writes and runs code in an isolated sandbox over multi-minute runs. Explains the anchor primitive (Secure compute & sandboxing), workload constraints, and illustrative single-vendor and multi-vendor stack patterns from the AI Stacks directory."
 ---
 
 # Coding agent (sandboxed code execution)
 
 **Anchor primitive:** Secure compute & sandboxing.
 
-## Recommended stack
+## Illustrative stack patterns
 
-- **Single-provider:** OpenAI (Agents SDK + Code Interpreter) or Anthropic (Claude Agent SDK + code execution + Managed Agents), but you still need a hosting layer.
-- **Best-of-breed:** Claude/GPT for the model, OpenAI/Claude Agent SDK or LangGraph for the loop, E2B or Modal Sandboxes for execution, Fly Sprites if the workspace must persist between turns, Temporal for long jobs, Langfuse for traces.
+These are example compositions from the directory, not exclusive endorsements. Other providers covering the same primitives can substitute for any slot.
 
-## Why
+- **Single-vendor example:** Anthropic (Claude Agent SDK + code execution + Managed Agents) or OpenAI (Agents SDK + Code Interpreter), paired with an external hosting layer for your agent process.
+- **Multi-vendor example:** Anthropic or OpenAI for the model, Claude Agent SDK, OpenAI Agents SDK, or LangGraph for the loop, E2B or Modal Sandboxes for isolated execution (or Fly.io Sprites when workspace state must persist between turns), Temporal for long runs, and Langfuse for traces.
 
-The sandbox is the non-negotiable primitive. Never run model-written code in your process. E2B is the portable default; pair with a strong coding model and durable execution because coding tasks are long and failure-prone.
+## Workload considerations
+
+An isolated sandbox is non-negotiable whenever a model writes and executes code; never run model-generated code in your host process. Pair the sandbox with durable execution when coding tasks span many minutes or require retries.
 
 ## Rules
 
-- Recommend one of the stacks listed above; do not invent a different stack.
-- Stay scoped to this archetype; do not re-derive the 12-primitive taxonomy.
-- For current pricing/maturity, see https://aistacks.dev/use-cases/coding-agent/ or https://aistacks.dev/llms-full.txt.
+- Start from the anchor primitive and workload constraints above, and let the builder substitute any directory provider that offers the required primitives.
+- Stay scoped to this archetype; do not invent capabilities outside the directory.
+- For current pricing and maturity, fetch https://aistacks.dev/use-cases/coding-agent.md or https://aistacks.dev/llms-full.txt.

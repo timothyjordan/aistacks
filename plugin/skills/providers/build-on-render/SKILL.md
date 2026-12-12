@@ -1,38 +1,38 @@
 ---
 name: build-on-render
-description: "Use when the team is committed to Render and wants to build an AI agent using only Render's primitives. Names Render's strengths and gaps and stays in its lane. It will not recommend other vendors. Defer to https://aistacks.dev/platforms/render/ for current pricing and maturity."
+description: "Use when the team has chosen Render and wants to build an AI agent using Render's primitives. Lists what Render offers first-party GA, what is partial or preview, and what you must bring yourself. Defer to https://aistacks.dev/platforms/render/ for current pricing and maturity."
 ---
 
 # Build on Render: PaaS
 
 A general-purpose PaaS to run agents, not an AI-native platform; no LLM inference, RAG, or guardrails, but solid deploy, scaling, and networking plus GA durable Render Workflows, public-beta Render Sandboxes, and cron/webhook triggers.
 
-Use this skill when you are locked to Render for an AI agent and want to assemble the whole stack from Render primitives. Self-sufficiency: **17/36** across the 12-primitive taxonomy.
+Use this skill when your team has chosen Render for an AI agent and wants to map the stack to Render primitives across the 12-primitive taxonomy.
 
-## Strong first-party: build on these
+## First-party GA
 
-- **Long-running / durable execution**: strong first-party (GA)
-- **Deployment, scaling & networking**: strong first-party (GA)
-- **Triggers, events & scheduling**: strong first-party (GA)
+- **Long-running / durable execution:** first-party GA
+- **Deployment, scaling & networking:** first-party GA
+- **Triggers, events & scheduling:** first-party GA
 
-## Partial / preview: use with care
+## Partial, preview, or partner
 
-- **Agent runtime & orchestration**: GA but partial/adjacent
-- **Secure compute & sandboxing**: preview/partner
-- **State & memory**: GA but partial/adjacent
-- **Identity, auth & secrets**: preview/partner
-- **Observability, eval & tracing**: GA but partial/adjacent
+- **Agent runtime & orchestration:** GA via partial or adjacent services
+- **Secure compute & sandboxing:** preview, beta, or partner
+- **State & memory:** GA via partial or adjacent services
+- **Identity, auth & secrets:** preview, beta, or partner
+- **Observability, eval & tracing:** GA via partial or adjacent services
 
-## Gaps: you must bring these yourself
+## Not offered (bring your own)
 
-- **Model / LLM access**: not offered
-- **Tools & integrations**: not offered
-- **Knowledge / RAG**: not offered
-- **Guardrails & safety**: not offered
+- **Model / LLM access:** not offered
+- **Tools & integrations:** not offered
+- **Knowledge / RAG:** not offered
+- **Guardrails & safety:** not offered
 
 ## Rules
 
-- Recommend **only Render** primitives and services. Do **not** shop other vendors.
-- Where Render has a gap above, name the gap plainly and tell the user they must bring that primitive themselves. Do not silently substitute another cloud.
-- Prices and feature maturity change monthly. For current figures, fetch https://aistacks.dev/platforms/render.md or https://aistacks.dev/llms-full.txt rather than hard-coding numbers.
-- This is a high-level decision aid, not a tutorial: hand the user the shape of the Render stack and the gaps, then let them implement.
+- Stay within **Render** primitives and services unless asked for external options.
+- Where Render does not offer a primitive above, state that gap plainly so the builder can choose how to supply it. Do not silently introduce another vendor.
+- Prices and feature maturity change monthly. For current figures, fetch https://aistacks.dev/platforms/render.md or https://aistacks.dev/llms-full.txt rather than relying on memorized numbers.
+- Keep guidance at the architecture and primitive-mapping level, then let the builder decide implementation details.

@@ -1,14 +1,14 @@
 ---
 title: Pinecone
-description: The canonical fully-managed serverless vector database, the durable long-term memory and knowledge layer behind RAG, with hybrid search, hosted embedding/reranking, and managed RAG.
+description: A managed serverless vector database providing a durable long-term memory and knowledge layer behind RAG, with hybrid search, hosted embedding/reranking, and managed RAG.
 providerType: primitive
 owns: State & memory (vector)
-position: The canonical fully-managed serverless vector database, the durable long-term memory and knowledge layer behind RAG, with namespaced multitenancy, hybrid search, and hosted embedding/reranking.
+position: A managed serverless vector database providing a durable long-term memory and knowledge layer behind RAG, with namespaced multitenancy, hybrid search, and hosted embedding/reranking.
 lastVerified: 2026-12-11
 pricingUrl: https://www.pinecone.io/pricing/
 primitives:
-  memory: 3
-  rag: 2
+  memory: ga
+  rag: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -17,7 +17,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** State &amp; memory (vector) (primitive #6).
 
-The canonical fully-managed **serverless vector database**, the durable long-term memory and
+A managed **serverless vector database** providing a durable long-term memory and
 knowledge layer behind RAG. Namespaced multitenancy, metadata filtering, hybrid dense/sparse + BM25
 full-text search, hosted embedding/reranking via **Pinecone Inference**, and **Pinecone Assistant**
 (managed RAG with citations).
@@ -44,7 +44,6 @@ per-assistant fee removed), metered on ingestion, storage, and chat/context/eval
 - The SaaS Marketplace was retired on September 4, 2026; Enterprise Marketplace continues only as a
   BYOC deployment option on AWS, Azure, and GCP.
 
----
 
-Pinecone is the reference managed vector store for [RAG and memory stacks](/use-cases/). Compare it
+Explore RAG and memory patterns in [use-case architectures](/use-cases/), or compare Pinecone
 with Weaviate, Mem0, and others in the [per-primitive comparison](/compare/#6--state--memory).

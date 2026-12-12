@@ -1,18 +1,26 @@
 ---
 title: Coding agent (sandboxed code execution)
-description: Recommended single-provider and best-of-breed stacks for an agent that writes and runs code in an isolated sandbox, often for many minutes.
+description: Illustrative single-vendor and multi-vendor architectures for an agent that writes and executes code in an isolated sandbox over multi-minute runs.
 ---
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-*Writes and runs code, edits files, may run for many minutes, must be isolated from your infrastructure.*
+*Writes and runs code, edits files, may run for many minutes, and must remain isolated from your host infrastructure.*
 
 **Anchor primitive:** sandboxed code execution.
 
-## Recommended stacks
+## Illustrative architectures
 
-- **Single-provider:** OpenAI (Agents SDK + Code Interpreter) or Anthropic (Claude Agent SDK + code execution + Managed Agents), but you still need a hosting layer.
-- **Best-of-breed:** **Claude/GPT** for the model, **OpenAI/Claude Agent SDK or LangGraph** for the loop, **E2B or Modal Sandboxes** for execution, **Fly Sprites** if the workspace must persist between turns, **Temporal** for long jobs, **Langfuse** for traces.
+These are example compositions drawn from the directory, not endorsements. Any provider covering
+the same primitives can substitute for a given slot.
+
+- **Single-vendor example:** Anthropic (Claude Agent SDK + code execution + Managed Agents) or
+  OpenAI (Agents SDK + Code Interpreter), paired with an external hosting layer for your agent
+  process.
+- **Multi-vendor example:** **Anthropic or OpenAI** for the model, **Claude Agent SDK, OpenAI Agents
+  SDK, or LangGraph** for the loop, **E2B or Modal Sandboxes** for execution (or **Fly.io Sprites**
+  when workspace state must persist between turns), **Temporal** for long jobs, and **Langfuse** for
+  traces.
 
 ```mermaid
 flowchart LR
@@ -24,13 +32,14 @@ flowchart LR
     A --> O["Observe: Langfuse"]
 ```
 
-## Why
+## Workload considerations
 
-The sandbox is the non-negotiable primitive. E2B is the portable default; pair with a strong coding
-model and durable execution because coding tasks are long and failure-prone.
+An isolated sandbox is non-negotiable whenever a model writes and executes code; never run
+model-generated code in your host process. Pair the sandbox with durable execution when coding tasks
+span many minutes or require retries.
 
 <LinkCard
   title="coding-agent skill"
-  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/coding-agent"
-  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+  href="/skills/"
+  description="Install the coding-agent skill via npx aistacks install coding-agent."
 />

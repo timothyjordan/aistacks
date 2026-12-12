@@ -2,10 +2,11 @@
 
 Install the [AI Stacks](https://aistacks.dev) agent skills into your coding agents.
 
-AI Stacks is an open-source directory of the primitives, platforms, and canonical building blocks
-for production AI agents, and it ships those recommendations as installable, constrained agent
-**skills** (by provider, by composition, by use-case). This CLI installs them into whichever coding
-agents you use.
+AI Stacks is an open-source directory mapping 15 platforms and 16 specialist providers against a
+12-primitive taxonomy for production AI agents. This CLI installs the directory's scoped agent
+**skills** (by provider, by composition, and by use case) into whichever coding agents you use.
+
+Requires **Node.js 22 or newer**.
 
 ## Usage
 
@@ -24,7 +25,7 @@ applications), pick the agents to install into, and choose how. Running `install
 Two modes:
 
 - **copy** (default): a `SKILL.md` per agent, under that agent's skills directory.
-- **link** (`--link`): one shared copy under `~/.agents/skills`, symlinked from each agent so they
+- **link** (`--link`): one shared copy under `~/.agents/skills` (or `./.agents/skills` with `--local`), symlinked from each agent so they
   stay in sync.
 
 It detects the coding agents you have configured and installs into them: **Claude Code, Cursor,
@@ -49,26 +50,35 @@ You can also name skills directly: `aistacks install build-on-aws compose-agent-
 
 ## Compose your stack
 
-Beyond the reference skills, AI Stacks ships a guided **composer** that turns the directory into an
-editable stack definition. It installs like any skill (the `define-agent-stack` skill, plus a
-`/define-agent-stack` slash command on agents that support commands). Install, then ask your agent to
-compose:
+Beyond the reference skills, AI Stacks ships a guided **composer** (`define-agent-stack`) that turns
+the directory into an editable stack definition. On Claude Code, the installer also adds the
+`/define-agent-stack` slash command; on all other supported agents, invoke the skill in chat:
 
 ```sh
-npx aistacks install
+npx aistacks install define-agent-stack
 # then, in your agent:
-/define-agent-stack          # or just: "compose my agent stack"
+/define-agent-stack          # Claude Code; on other agents, ask to "compose my agent stack"
 ```
 
-It walks the 12 primitives, recommends a provider for each (you confirm or override), and writes an
-owned block to your project's `AGENTS.md`: a decision record, a build spec, and machine-readable
-config every coding agent already reads. The block is written by a deterministic command, so the
-rest of your `AGENTS.md` is never touched:
+It walks the 12 primitives, presents directory options, maturity states, and trade-offs neutrally so
+you choose or skip each slot, and writes an owned block to your project's `AGENTS.md`: a decision
+record, a build spec, and machine-readable config every coding agent already reads. The block is
+written by a deterministic command, so the rest of your `AGENTS.md` is never touched:
 
 ```sh
-aistacks stack apply --from stack.yaml   # write/reconcile the block (or pipe YAML on stdin)
-aistacks stack show                      # print the current stack
+npx aistacks stack apply --from stack.yaml          # write/reconcile the block (or pipe YAML on stdin)
+npx aistacks stack apply --from stack.yaml --check  # preview drift without writing (exits 1 on drift)
+npx aistacks stack show                             # print the current stack
 ```
+
+### Stack command flags
+
+| Command | Flag | Effect |
+| :--- | :--- | :--- |
+| `stack apply` | `--from <file>` | Read stack YAML or JSON from a file instead of stdin |
+| `stack apply` / `stack show` | `--file <path>` | Target a custom file instead of `./AGENTS.md` |
+| `stack apply` | `--check` | Report drift without writing; exit 1 if the block differs |
+| `stack apply` / `stack show` | `-o`, `--output <text\|json>` | Format output as text (default) or JSON |
 
 It's yours to edit and re-run: the YAML header is the source of truth, and re-applying reconciles
 without clobbering anything outside the block.

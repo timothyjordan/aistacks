@@ -1,23 +1,25 @@
 ---
 name: enterprise-analytics-agent
-description: "Use when the user is building an agent that answers over sensitive structured + unstructured enterprise data and must respect existing access controls and produce an audit trail. Emits the recommended stack (single-provider and best-of-breed), the anchor primitive (Governed identity), and the why. Constrained to this archetype. It will not re-litigate the taxonomy."
+description: "Use when building an enterprise analytics agent answering over sensitive structured and unstructured warehouse data under existing access controls and audit trails. Explains the anchor primitive (Governed identity), workload constraints, and illustrative single-vendor and multi-vendor stack patterns from the AI Stacks directory."
 ---
 
 # Enterprise data agent (governed warehouse data)
 
 **Anchor primitive:** Governed identity.
 
-## Recommended stack
+## Illustrative stack patterns
 
-- **Single-provider:** Snowflake Cortex Agents (data in Snowflake) or Databricks Mosaic AI (data in the lakehouse), agents run inside the data's RBAC perimeter with On-Behalf-Of identity.
-- **Best-of-breed:** Generally NOT recommended here. The governance value comes from keeping the agent inside the data boundary. Add Langfuse/MLflow for eval and Cohere Rerank if retrieval quality needs a boost.
+These are example compositions from the directory, not exclusive endorsements. Other providers covering the same primitives can substitute for any slot.
 
-## Why
+- **Single-vendor example:** Databricks Mosaic AI (for lakehouse data in Unity Catalog) or Snowflake Cortex Agents (for data in Snowflake) execute inside the data perimeter with On-Behalf-Of or RBAC identity.
+- **Multi-vendor example:** Crossing vendor boundaries requires re-implementing row and column governance outside the warehouse; teams augmenting an in-perimeter platform commonly add Langfuse or MLflow for evals and Cohere Rerank when retrieval quality needs extra tuning.
 
-For regulated data, the On-Behalf-Of identity model (tools execute with the requesting user's exact permissions) and the single governance/lineage boundary outweigh best-of-breed gains. Crossing vendor boundaries here means re-solving data governance yourself.
+## Workload considerations
+
+For regulated warehouse data, executing tools with the requesting user's exact permissions (On-Behalf-Of or RBAC) inside one lineage and audit boundary is the central constraint.
 
 ## Rules
 
-- Recommend one of the stacks listed above; do not invent a different stack.
-- Stay scoped to this archetype; do not re-derive the 12-primitive taxonomy.
-- For current pricing/maturity, see https://aistacks.dev/use-cases/enterprise-data-agent/ or https://aistacks.dev/llms-full.txt.
+- Start from the anchor primitive and workload constraints above, and let the builder substitute any directory provider that offers the required primitives.
+- Stay scoped to this archetype; do not invent capabilities outside the directory.
+- For current pricing and maturity, fetch https://aistacks.dev/use-cases/enterprise-data-agent.md or https://aistacks.dev/llms-full.txt.

@@ -19,8 +19,8 @@ test('about page renders and covers the required topics', async ({ page }) => {
   const body = page.locator('.sl-markdown-content');
   // Thesis: the engineering is the plumbing around the model.
   await expect(body).toContainText(/plumbing/i);
-  // The 12-primitive methodology and the 0-to-3 scoring scale.
-  await expect(page.getByRole('heading', { name: /how the scoring works/i })).toBeVisible();
+  // The 12-primitive methodology and factual capability mapping.
+  await expect(page.getByRole('heading', { name: /how capabilities are mapped/i })).toBeVisible();
   await expect(body.getByRole('link', { name: /the 12 primitives/i }).first()).toBeVisible();
   // Freshness mechanism.
   await expect(body).toContainText(/lastVerified/);

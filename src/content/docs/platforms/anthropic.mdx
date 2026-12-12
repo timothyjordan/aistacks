@@ -2,30 +2,30 @@
 title: "Anthropic: Claude Agent SDK / MCP"
 description: Claude frontier models plus a three-tier agent surface (the Messages API, the Claude Agent SDK, and beta Claude Managed Agents) with first-class MCP.
 providerType: platform
-position: Claude frontier models plus a three-tier agent surface (Messages API, Agent SDK, beta Managed Agents); strongest at the model-and-tools core, with MCP as an industry standard.
+position: Claude frontier models plus a three-tier agent surface (Messages API, Agent SDK, beta Managed Agents), centered on the model-and-tools core with first-class MCP.
 lastVerified: 2026-12-11
 pricingUrl: https://platform.claude.com/docs/en/about-claude/pricing
 skill: build-on-anthropic
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 1
-  sandbox: 2
-  memory: 1
-  rag: 1
-  identity: 1
-  observability: 1
-  guardrails: 2
-  deploy: 1
-  triggers: 1
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: preview
+  sandbox: partial
+  memory: preview
+  rag: preview
+  identity: preview
+  observability: preview
+  guardrails: partial
+  deploy: preview
+  triggers: preview
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** Claude frontier models plus a three-tier agent surface: the raw Messages API (your own loop), the **Claude Agent SDK** (handles the tool loop), and **Claude Managed Agents** (beta) where Anthropic runs the loop and hosts a per-session sandbox. Anthropic created **MCP**, which is now an industry standard. Strongest at the model-and-tools core; durable execution, identity, and observability arrive mainly through the beta Managed Agents.
+**Position:** Claude frontier models plus a three-tier agent surface: the raw Messages API (your own loop), the **Claude Agent SDK** (handles the tool loop), and **Claude Managed Agents** (beta) where Anthropic runs the loop and hosts a per-session sandbox. Anthropic created **MCP**, which is now an industry standard. The platform centers on the model-and-tools core; durable execution, identity, and observability arrive mainly through the beta Managed Agents.
 
 ## Offering against the 12 primitives
 
@@ -56,8 +56,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 4. Current models (Fable 5.2, Opus 5.5, and other Opus 4.7+ generations) use an updated tokenizer that produces ~30% more tokens for the same text than legacy 4.6-and-earlier models: re-baseline cost with the Token Counting API.
 5. Stream `max_tokens` above ~16K to avoid SDK timeouts.
 
----
 
-Building only on Anthropic? Install the **[`build-on-anthropic`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-anthropic)**
-agent skill, which constrains an agent to Anthropic primitives and names what you must bring yourself.
-Want to mix Anthropic with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Anthropic? Install the [`build-on-anthropic`](/skills/) skill to scope an agent to Anthropic primitives and surface gaps.
+Combining Anthropic with other providers? See the [per-primitive comparison](/compare/).

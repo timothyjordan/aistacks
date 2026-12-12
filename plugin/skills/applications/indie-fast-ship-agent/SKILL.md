@@ -1,23 +1,25 @@
 ---
 name: indie-fast-ship-agent
-description: "Use when the user is a solo developer who wants to ship an agent this week, keep idle cost near zero, and minimize moving parts. Emits the recommended stack (single-provider and best-of-breed), the anchor primitive (Idle-cheap hosting), and the why. Constrained to this archetype. It will not re-litigate the taxonomy."
+description: "Use when building an agent as a solo developer or small team optimizing for minimal setup and low idle cost. Explains the anchor primitive (Idle-cheap hosting), workload constraints, and illustrative single-vendor and multi-vendor stack patterns from the AI Stacks directory."
 ---
 
 # Indie / solo-dev fast-to-ship agent
 
 **Anchor primitive:** Idle-cheap hosting.
 
-## Recommended stack
+## Illustrative stack patterns
 
-- **Single-provider:** Vercel (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) or Supabase (Postgres + pgvector + Edge Functions + Queues + Auth), one account, batteries included.
-- **Best-of-breed:** Vercel AI Gateway (one key to all models) + AI SDK loop + Supabase for memory/RAG/auth + E2B if it runs code + Langfuse free tier for traces.
+These are example compositions from the directory, not exclusive endorsements. Other providers covering the same primitives can substitute for any slot.
 
-## Why
+- **Single-vendor example:** Supabase (Postgres + pgvector + Edge Functions + Queues + Auth) or Vercel (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) consolidate most primitives under one account.
+- **Multi-vendor example:** Vercel AI Gateway (one key across models) + AI SDK loop + Supabase for Postgres/pgvector memory and auth, adding E2B when code execution is required and Langfuse's free tier for traces.
 
-Solo developers optimize for time-to-ship and idle-cheap billing. Vercel's AI SDK + AI Gateway + Fluid compute (active-CPU billing) and Supabase's all-in-Postgres backend minimize integration work and idle cost; reach for E2B/Langfuse only when needed.
+## Workload considerations
+
+Small teams typically optimize for few moving parts and usage-based billing with low idle cost. Active-CPU or scale-to-zero runtimes and consolidated Postgres backends reduce operational overhead, leaving specialized sandboxes or observability as opt-in additions.
 
 ## Rules
 
-- Recommend one of the stacks listed above; do not invent a different stack.
-- Stay scoped to this archetype; do not re-derive the 12-primitive taxonomy.
-- For current pricing/maturity, see https://aistacks.dev/use-cases/indie-fast-ship/ or https://aistacks.dev/llms-full.txt.
+- Start from the anchor primitive and workload constraints above, and let the builder substitute any directory provider that offers the required primitives.
+- Stay scoped to this archetype; do not invent capabilities outside the directory.
+- For current pricing and maturity, fetch https://aistacks.dev/use-cases/indie-fast-ship.md or https://aistacks.dev/llms-full.txt.

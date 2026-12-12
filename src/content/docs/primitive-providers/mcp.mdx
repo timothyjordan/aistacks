@@ -6,7 +6,7 @@ owns: Tools & integrations (the protocol)
 position: Not a product but the open, vendor-neutral protocol (originated by Anthropic, now under open governance) that standardizes how AI apps connect to tools, data, and prompts.
 lastVerified: 2026-12-11
 primitives:
-  tools: 3
+  tools: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -19,7 +19,7 @@ Not a product but the **open, vendor-neutral protocol** (originated by Anthropic
 governance) that standardizes how AI apps connect to tools, data, and prompts. A JSON-RPC 2.0 data
 layer with three server primitives (**tools, resources, prompts**) and client primitives (sampling,
 elicitation), over stdio or Streamable HTTP. Write a server once; any MCP host (Claude, VS Code,
-Cursor, and nearly every platform in this report) can use it.
+Cursor, and most platforms in this directory) can use it.
 
 ## Where it plugs in
 
@@ -48,7 +48,6 @@ Cost is only your own server hosting + underlying model/compute.
   over-broad OAuth scopes).
 - Many hosts implement only `tools`, so `resources`/`prompts` have uneven support.
 
----
 
 MCP is the connective tissue across every [agent stack](/use-cases/). Compare the tooling layers that
 speak it in the [per-primitive comparison](/compare/#3--tools--integrations).

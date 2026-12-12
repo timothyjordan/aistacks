@@ -1,11 +1,24 @@
 ---
 title: Changelog
-description: What changed in the directory and when, including provider additions, score changes, and maturity transitions.
+description: What changed in the directory and when, including provider additions, capability updates, and maturity transitions.
 ---
 
 This directory treats **freshness as a first-class workflow**. Prices and feature maturity in this
 space change monthly, and products rename constantly (LangGraph Platform → LangSmith Deployment,
 DigitalOcean GenAI → Gradient, Azure AI Foundry → Foundry). This page records what moved.
+
+## 2026-12-12
+
+- **Neutral, non-rating data model.** Replaced numeric `0` to `3` heuristic scores, `Σ/36` totals,
+  the self-sufficiency scoreboard, and ranked leaderboards with factual availability/maturity states
+  (`ga`, `partial`, `preview`, `none`) sorted alphabetically across the capability matrix, comparison
+  tables, and generated skills.
+- **Visible pricing links and Gartner citations.** `LastVerified` now renders direct links to each
+  provider's official pricing page when public; `sources.mdx` and the home page link both Gartner
+  press releases (`$206.5 billion` forecast and `over 40%` cancellation prediction).
+- **Agent-readable `.md` upgrades.** `/compare.md` now expands the full Markdown capability matrix,
+  `/use-cases/*.md` converts `<LinkCard>` blocks into clean Markdown links, and `.md` frontmatter
+  includes `pricing_url` when set.
 
 ## 2026-12-11
 
@@ -71,10 +84,8 @@ DigitalOcean GenAI → Gradient, Azure AI Foundry → Foundry). This page record
   12-primitive taxonomy, with the coverage map, self-sufficiency matrix, per-primitive comparison,
   and six use-case stacks. Seed content verified as of 2026-06-17.
 
----
-
 :::tip[How freshness works]
-Every provider page shows a **Last verified** date. Pages past 90 days render a "may be out of date"
-banner. Scheduled re-verification (a deep-research pass on a monthly/quarterly cadence) opens a PR
-with diffs and new dates; preview→GA transitions update the maturity flags and land here.
+Every provider page shows a **Last verified** date and a link to its official pricing page when
+public. Pages past 90 days render a staleness banner. Scheduled re-verification opens a PR with
+diffs and new dates; preview-to-GA transitions update the maturity states and land here.
 :::

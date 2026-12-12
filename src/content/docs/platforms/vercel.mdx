@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://vercel.com/pricing
 skill: build-on-vercel
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 3
-  sandbox: 3
-  memory: 2
-  rag: 1
-  identity: 2
-  observability: 2
-  guardrails: 1
-  deploy: 3
-  triggers: 3
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: ga
+  sandbox: ga
+  memory: partial
+  rag: preview
+  identity: partial
+  observability: partial
+  guardrails: preview
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. Fluid *memory* keeps billing during I/O waits even though CPU pauses.
 4. Cron is UTC-only with no named expressions.
 
----
 
-Building only on Vercel? Install the **[`build-on-vercel`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-vercel)**
-agent skill, which constrains an agent to Vercel primitives and names what you must bring yourself.
-Want to mix Vercel with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Vercel? Install the [`build-on-vercel`](/skills/) skill to scope an agent to Vercel primitives and surface gaps.
+Combining Vercel with other providers? See the [per-primitive comparison](/compare/).

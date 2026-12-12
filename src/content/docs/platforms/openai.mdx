@@ -1,31 +1,31 @@
 ---
 title: "OpenAI: Agents SDK / Responses API"
-description: "A model-lab-turned-agent-platform built on the Responses API, the Conversations API, and the open-source Agents SDK: strongest on inference, the loop, and hosted tools."
+description: "A model-lab-turned-agent-platform built on the Responses API, the Conversations API, and the open-source Agents SDK: covering inference, the agent loop, and hosted tools without hosting your app process."
 providerType: platform
 position: "A model-lab-turned-agent-platform built on the Responses API, Conversations API, and Agents SDK: strong on inference, the loop, and hosted tools, but not a hosting platform."
 lastVerified: 2026-12-11
 pricingUrl: https://openai.com/api/pricing/
 skill: build-on-openai
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 2
-  sandbox: 3
-  memory: 2
-  rag: 3
-  identity: 0
-  observability: 2
-  guardrails: 3
-  deploy: 0
-  triggers: 0
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: partial
+  sandbox: ga
+  memory: partial
+  rag: ga
+  identity: none
+  observability: partial
+  guardrails: ga
+  deploy: none
+  triggers: none
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A model-lab-turned-agent-platform built on the **Responses API** (the agent-native successor to Chat Completions and the sunset Assistants API, shut down Aug 26, 2026), the **Conversations API** for thread state, and the open-source **Agents SDK**. Strongest on frontier inference, the agent loop, and hosted tools, but it is *not* a hosting platform: you run your own agent process, and there is no cron or agent identity layer.
+**Position:** A model-lab-turned-agent-platform built on the **Responses API** (the agent-native successor to Chat Completions and the sunset Assistants API, shut down Aug 26, 2026), the **Conversations API** for thread state, and the open-source **Agents SDK**. It covers model inference, the agent loop, and hosted tools, while it is *not* a hosting platform: you run your own agent process, and there is no cron or agent identity layer.
 
 ## Offering against the 12 primitives
 
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. Background mode currently incompatible with remote MCP tools.
 4. Major legacy APIs have sunset or are closing: Assistants API shut down Aug 26, 2026; hosted Evals, Agent Builder, and `/v1/prompts` shut down Nov 30, 2026; base GPT-5 and `o3` shut down Dec 11, 2026; new self-serve fine-tuning jobs cut off Dec 15, 2026. Build on Responses + Conversations and bring external evals (such as Promptfoo).
 
----
 
-Building only on OpenAI? Install the **[`build-on-openai`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-openai)**
-agent skill, which constrains an agent to OpenAI primitives and names what you must bring yourself.
-Want to mix OpenAI with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on OpenAI? Install the [`build-on-openai`](/skills/) skill to scope an agent to OpenAI primitives and surface gaps.
+Combining OpenAI with other providers? See the [per-primitive comparison](/compare/).

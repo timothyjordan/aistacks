@@ -95,7 +95,7 @@ describe('renderBlock', () => {
     const s: Stack = { version: 1, primitives: { model: { provider: 'x' }, editor: { provider: 'cursor' } } };
     const out = renderBlock(s);
     expect(out).toContain('editor');
-    expect(parseStack(out)!.primitives.editor.provider).toBe('cursor');
+    expect(parseStack(out)!.primitives.editor!.provider).toBe('cursor');
   });
 });
 

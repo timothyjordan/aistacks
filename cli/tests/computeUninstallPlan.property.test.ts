@@ -173,7 +173,7 @@ describe('computeUninstallPlan (property)', () => {
           writeManifest(files, manifest);
           // Choose one manifest skill whose on-disk SKILL.md is FOREIGN.
           const foreignIdx = pick % names.length;
-          const foreignName = names[foreignIdx];
+          const foreignName = names[foreignIdx]!;
           for (const n of names) {
             if (n === foreignName) {
               // A different, foreign frontmatter name occupies this path.

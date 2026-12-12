@@ -62,26 +62,52 @@ describe('install (copy mode)', () => {
     expect(r2.plan.every((e) => e.status === 'up-to-date')).toBe(true);
   });
 
-  it('installs only the named subset', async () => {
+  it('installs only the named subset and couples slash commands to their matching skill', async () => {
+    const cmdPath = join(home, '.claude', 'commands', 'define-agent-stack.md');
+
     await run({ action: 'install', skills: ['build-on-aws'] });
     expect(existsSync(join(skillsDir(), 'build-on-aws', 'SKILL.md'))).toBe(true);
     expect(existsSync(join(skillsDir(), 'build-on-vercel', 'SKILL.md'))).toBe(false);
+    // Unrelated skill install must NOT install /define-agent-stack.md.
+    expect(existsSync(cmdPath)).toBe(false);
+
+    // Installing define-agent-stack installs its paired /define-agent-stack.md command.
+    await run({ action: 'install', skills: ['define-agent-stack'] });
+    expect(existsSync(join(skillsDir(), 'define-agent-stack', 'SKILL.md'))).toBe(true);
+    expect(existsSync(cmdPath)).toBe(true);
+
+    // Uninstalling build-on-aws keeps /define-agent-stack.md intact.
+    await run({ action: 'uninstall', skills: ['build-on-aws'] });
+    expect(existsSync(cmdPath)).toBe(true);
+
+    // Uninstalling define-agent-stack removes both the skill and /define-agent-stack.md.
+    await run({ action: 'uninstall', skills: ['define-agent-stack'] });
+    expect(existsSync(join(skillsDir(), 'define-agent-stack'))).toBe(false);
+    expect(existsSync(cmdPath)).toBe(false);
   });
 });
 
 describe('uninstall', () => {
-  it('removes our skills and the manifest but never a foreign skill', async () => {
+  it('removes our skills, manifest, and legacy marked commands but never foreign skills/commands', async () => {
     await run({ action: 'install' });
     // Plant a foreign skill the installer must not touch.
     const foreign = join(skillsDir(), 'my-own-skill');
     mkdirSync(foreign, { recursive: true });
     writeFileSync(join(foreign, 'SKILL.md'), '---\nname: my-own-skill\n---\nmine\n');
 
+    // Plant a legacy marked command and a foreign user command.
+    const cmdsDir = join(home, '.claude', 'commands');
+    writeFileSync(join(cmdsDir, 'legacy-cmd.md'), 'old command\n<!-- installed by aistacks -->\n');
+    writeFileSync(join(cmdsDir, 'my-cmd.md'), '# user command\n');
+
     await run({ action: 'uninstall' });
 
     expect(existsSync(join(skillsDir(), 'build-on-aws'))).toBe(false);
     expect(existsSync(join(skillsDir(), '.aistacks', 'installed.json'))).toBe(false);
     expect(existsSync(join(foreign, 'SKILL.md'))).toBe(true); // foreign untouched
+    expect(existsSync(join(cmdsDir, 'define-agent-stack.md'))).toBe(false);
+    expect(existsSync(join(cmdsDir, 'legacy-cmd.md'))).toBe(false); // legacy marker-owned removed
+    expect(existsSync(join(cmdsDir, 'my-cmd.md'))).toBe(true); // foreign command untouched
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { addSkills, type Manifest, type ManifestSkill, type SkillMode } from '../src/skill/manifest.ts';
+import { addSkills, type Manifest, type ManifestSkill } from '../src/skill/manifest.ts';
+import type { SkillMode } from '../src/skill/plan.ts';
 
 // Spec recap (addSkills):
 //   addSkills(base: Manifest | null, version: string, mode: SkillMode, skills: ManifestSkill[]): Manifest
@@ -57,8 +58,10 @@ function shuffle<T>(arr: T[], picks: number[]): T[] {
   // Deterministic Fisher-Yates using a provided stream of pick indices.
   const out = [...arr];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = picks.length ? picks[(out.length - 1 - i) % picks.length] % (i + 1) : 0;
-    [out[i], out[j]] = [out[j], out[i]];
+    const j = picks.length ? picks[(out.length - 1 - i) % picks.length]! % (i + 1) : 0;
+    const tmp = out[i]!;
+    out[i] = out[j]!;
+    out[j] = tmp;
   }
   return out;
 }

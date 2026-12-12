@@ -99,6 +99,46 @@ describe('computeCommandPlan', () => {
     const plan = computeCommandPlan({ agents: [cursor], scope: 'global', ctx, fs: fakeFs(), commands: [CMD], force: false });
     expect(plan).toHaveLength(0);
   });
+
+  it('couples commands to matching selected skills per agent when selectedSkillsByAgent is provided', () => {
+    const selectedUnrelated = new Map([['claude', new Set(['build-on-aws'])]]);
+    expect(
+      computeCommandPlan({
+        agents: [claude],
+        scope: 'global',
+        ctx,
+        fs: fakeFs(),
+        commands: [CMD],
+        force: false,
+        selectedSkillsByAgent: selectedUnrelated,
+      }),
+    ).toHaveLength(0);
+
+    const selectedMatching = new Map([['claude', new Set(['define-agent-stack'])]]);
+    const matched = computeCommandPlan({
+      agents: [claude],
+      scope: 'global',
+      ctx,
+      fs: fakeFs(),
+      commands: [CMD],
+      force: false,
+      selectedSkillsByAgent: selectedMatching,
+    });
+    expect(matched).toHaveLength(1);
+    expect(matched[0]!.command).toBe('define-agent-stack');
+  });
+
+  it('deduplicates repeated agents targeting the same command path', () => {
+    const plan = computeCommandPlan({
+      agents: [claude, claude],
+      scope: 'global',
+      ctx,
+      fs: fakeFs(),
+      commands: [CMD],
+      force: false,
+    });
+    expect(plan).toHaveLength(1);
+  });
 });
 
 describe('planCommandUninstall', () => {
@@ -110,5 +150,16 @@ describe('planCommandUninstall', () => {
     expect(planCommandUninstall([claude], 'global', ctx, foreign, ['define-agent-stack'])).toHaveLength(0);
 
     expect(planCommandUninstall([claude], 'global', ctx, fakeFs(), ['define-agent-stack'])).toHaveLength(0);
+  });
+
+  it('scans commands dir for COMMAND_MARKER on full uninstall (omitted commandNames), removing legacy commands too', () => {
+    const fs = fakeFs({
+      [claudePath]: withMarker('BODY\n'),
+      '/h/.claude/commands/legacy-old-command.md': withMarker('LEGACY\n'),
+      '/h/.claude/commands/user-custom.md': '# My own slash command\n',
+      '/h/.claude/commands/notes.txt': withMarker('not markdown\n'),
+    });
+    const plan = planCommandUninstall([claude, claude], 'global', ctx, fs);
+    expect(plan.map((e) => e.command)).toEqual(['define-agent-stack', 'legacy-old-command']);
   });
 });

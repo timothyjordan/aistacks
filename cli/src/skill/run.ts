@@ -96,7 +96,7 @@ export function defaultDeps(opts: SkillRunOptions): SkillRunDeps {
     picker: promptsPicker(),
     catalog,
     log: (m) => console.log(m),
-    interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) && !opts.yes,
+    interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) && !opts.yes && opts.output !== 'json',
     commandsRoot: resolveCommandsRoot(process.env),
   };
 }
@@ -106,24 +106,34 @@ function resolveScope(opts: SkillRunOptions): SkillScope {
 }
 
 function resolveAgentsFromNames(names: string[]): AgentEntry[] {
-  return names.map((n) => {
+  const out: AgentEntry[] = [];
+  const seen = new Set<string>();
+  for (const n of names) {
     const a = agentByName(n);
     if (!a) {
       throw new Error(`unknown agent "${n}". Known: ${AGENT_REGISTRY.map((x) => x.name).join(', ')}`);
     }
-    return a;
-  });
+    if (seen.has(a.name)) continue;
+    seen.add(a.name);
+    out.push(a);
+  }
+  return out;
 }
 
-/** Resolve requested skill names against the catalog (errors on unknowns). */
+/** Resolve requested skill names against the catalog (errors on unknowns, deduplicates repeats). */
 function resolveSkillsFromNames(names: string[], catalog: CatalogSkill[]): CatalogSkill[] {
-  return names.map((n) => {
+  const out: CatalogSkill[] = [];
+  const seen = new Set<string>();
+  for (const n of names) {
     const s = catalog.find((c) => c.name === n);
     if (!s) {
       throw new Error(`unknown skill "${n}". Run "aistacks install --help" or omit to pick interactively.`);
     }
-    return s;
-  });
+    if (seen.has(s.name)) continue;
+    seen.add(s.name);
+    out.push(s);
+  }
+  return out;
 }
 
 function applyEntry(entry: PlanEntry, fs: SkillFs, localCwd?: string): void {
@@ -521,8 +531,17 @@ async function runUpdate(
     const reportMode: SkillMode = explicitMode ?? (modes.size === 1 ? [...modes][0]! : units[0]!.mode);
     const modeLabel = modes.size > 1 ? 'mixed' : reportMode;
     const uniqueSkills = new Map<string, CatalogSkill>();
+    const selectedSkillsByAgent = new Map<string, Set<string>>();
     for (const u of units) {
       for (const s of u.skills) uniqueSkills.set(s.name, s);
+      for (const a of u.agents) {
+        let set = selectedSkillsByAgent.get(a.name);
+        if (!set) {
+          set = new Set<string>();
+          selectedSkillsByAgent.set(a.name, set);
+        }
+        for (const s of u.skills) set.add(s.name);
+      }
     }
 
     return await finishInstall(
@@ -534,6 +553,7 @@ async function runUpdate(
       modeLabel,
       touchedAgents,
       [...uniqueSkills.values()],
+      selectedSkillsByAgent,
       opts,
       deps,
     );
@@ -548,12 +568,36 @@ async function runUpdate(
 export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promise<SkillRunResult> {
   const action = opts.action ?? 'install';
   const scope = resolveScope(opts);
+  const initialMode: SkillMode = opts.link ? 'link' : 'copy';
   const { ctx, fs, picker, catalog, log } = deps;
   const localCwd = scope === 'local' ? ctx.cwd : undefined;
 
+  if (opts.output !== undefined && opts.output !== 'text' && opts.output !== 'json') {
+    log(`Error: Invalid --output format "${String(opts.output)}". Expected "text" or "json".`);
+    return base(action, scope, initialMode, [], [], false, false, 1);
+  }
+  if (opts.global && opts.local) {
+    const msg = 'Conflicting flags: cannot combine --global and --local.';
+    if (opts.output === 'json') {
+      log(JSON.stringify({ action, scope, mode: initialMode, error: msg, plan: [], applied: [] }, null, 2));
+    } else {
+      log(`Error: ${msg}`);
+    }
+    return base(action, scope, initialMode, [], [], false, false, 1);
+  }
+  if (opts.copy && opts.link) {
+    const msg = 'Conflicting flags: cannot combine --copy and --link.';
+    if (opts.output === 'json') {
+      log(JSON.stringify({ action, scope, mode: initialMode, error: msg, plan: [], applied: [] }, null, 2));
+    } else {
+      log(`Error: ${msg}`);
+    }
+    return base(action, scope, initialMode, [], [], false, false, 1);
+  }
+
   if (action === 'uninstall') {
     const agents = opts.agent?.length ? resolveAgentsFromNames(opts.agent) : undefined;
-    const skills = opts.skills?.length ? opts.skills : undefined;
+    const skills = opts.skills?.length ? [...new Set(opts.skills)] : undefined;
     try {
       if (scope === 'local') {
         const targetAgents = agents ?? AGENT_REGISTRY;
@@ -565,20 +609,28 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
         assertLocalDirsSafe(fs, ctx, skillDirs, cmdDirs);
       }
       const plan = computeUninstallPlan({ scope, ctx, fs, agents, skills });
-      // Only remove our slash commands on a full (unfiltered) uninstall.
-      const cmdRemovals = skills
-        ? []
-        : planCommandUninstall(
-            agents ?? AGENT_REGISTRY,
-            scope,
-            ctx,
-            fs,
-            loadCommands(fs, deps.commandsRoot ?? resolveCommandsRoot(ctx.env)).map((c) => c.name),
-          );
-      if (opts.output === 'json') log(JSON.stringify({ action, scope, plan, commands: cmdRemovals }, null, 2));
+      // Remove matching bundled commands when uninstalling named skills, or scan
+      // for all marker-owned commands on a full (unfiltered) uninstall.
+      const cmdRemovals = planCommandUninstall(
+        agents ?? AGENT_REGISTRY,
+        scope,
+        ctx,
+        fs,
+        skills,
+      );
       if (plan.length === 0 && cmdRemovals.length === 0) {
         if (!opts.check) pruneManifests(fs, scope, ctx, agents, skills, []);
-        if (opts.output !== 'json') log('Nothing to uninstall.');
+        if (opts.output === 'json') {
+          log(
+            JSON.stringify(
+              { action, scope, plan, commands: cmdRemovals, drift: false, applied: false, cancelled: false },
+              null,
+              2,
+            ),
+          );
+        } else {
+          log('Nothing to uninstall.');
+        }
         return base(action, scope, 'copy', plan, [], false, false, 0);
       }
       if (opts.output !== 'json') {
@@ -586,9 +638,20 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
         renderPlan(plan, log);
         for (const c of cmdRemovals) log(`  - remove ${c.label}: ${c.path} (/${c.command})`);
       }
-      if (opts.check) return base(action, scope, 'copy', plan, [], true, false, 0);
+      if (opts.check) {
+        if (opts.output === 'json') {
+          log(
+            JSON.stringify(
+              { action, scope, plan, commands: cmdRemovals, drift: true, applied: false, cancelled: false },
+              null,
+              2,
+            ),
+          );
+        }
+        return base(action, scope, 'copy', plan, [], true, false, 1);
+      }
       const total = plan.length + cmdRemovals.length;
-      if (deps.interactive && !opts.yes && !(await picker.confirm(`Remove ${total} install(s)?`))) {
+      if (deps.interactive && !opts.yes && opts.output !== 'json' && !(await picker.confirm(`Remove ${total} install(s)?`))) {
         return base(action, scope, 'copy', plan, [], true, true, 0);
       }
       const sharedDir = sharedSkillsDir(ctx, scope);
@@ -647,7 +710,17 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
           pruneManifests(fs, scope, ctx, agents, skills, plan, prunedDirs);
         }
       }
-      if (opts.output !== 'json') log(`Removed ${total} install(s).`);
+      if (opts.output === 'json') {
+        log(
+          JSON.stringify(
+            { action, scope, plan, commands: cmdRemovals, drift: true, applied: true, cancelled: false },
+            null,
+            2,
+          ),
+        );
+      } else {
+        log(`Removed ${total} install(s).`);
+      }
       return base(action, scope, 'copy', plan, plan, true, false, 0);
     } catch (err) {
       if (err instanceof LocalContainmentError) {
@@ -677,7 +750,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
 
   // Choose skills.
   let skills: CatalogSkill[];
-  const canPrompt = deps.interactive && !opts.yes && !opts.check && !opts.agent?.length;
+  const canPrompt = deps.interactive && !opts.yes && !opts.check && opts.output !== 'json';
   if (opts.skills?.length) {
     skills = resolveSkillsFromNames(opts.skills, catalog);
   } else if (opts.all || !canPrompt) {
@@ -685,7 +758,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
   } else {
     const pickedSkills = await picker.selectSkills(catalog);
     if (!pickedSkills || pickedSkills.length === 0) {
-      log('No skills selected; nothing to do.');
+      if (opts.output !== 'json') log('No skills selected; nothing to do.');
       return base(action, scope, mode, [], [], false, true, 0);
     }
     skills = pickedSkills;
@@ -698,17 +771,19 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
   } else if (canPrompt && !opts.all) {
     const picked = await picker.selectAgents(detectAgents(ctx, fs), AGENT_REGISTRY);
     if (!picked || picked.length === 0) {
-      log('No agents selected; nothing to do.');
+      if (opts.output !== 'json') log('No agents selected; nothing to do.');
       return base(action, scope, mode, [], [], false, true, 0);
     }
     agents = picked;
-    if (!opts.link && !opts.copy) {
-      const m = await picker.selectMode(mode);
-      if (!m) return base(action, scope, mode, [], [], false, true, 0);
-      mode = m;
-    }
   } else {
     agents = defaultAgents(ctx, fs);
+  }
+
+  // Choose mode (copy vs link) when interactive and not fixed by flags.
+  if (canPrompt && !opts.all && !opts.link && !opts.copy) {
+    const m = await picker.selectMode(mode);
+    if (!m) return base(action, scope, mode, [], [], false, true, 0);
+    mode = m;
   }
 
   try {
@@ -721,7 +796,21 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
       assertLocalDirsSafe(fs, ctx, skillDirs, cmdDirs);
     }
     const plan = computeInstallPlan({ agents, mode, scope, ctx, fs, skills, force: opts.force ?? false });
-    return await finishInstall(plan, [{ mode, entries: plan }], action, scope, mode, mode, agents, skills, opts, deps);
+    const skillNameSet = new Set(skills.map((s) => s.name));
+    const selectedSkillsByAgent = new Map(agents.map((a) => [a.name, skillNameSet]));
+    return await finishInstall(
+      plan,
+      [{ mode, entries: plan }],
+      action,
+      scope,
+      mode,
+      mode,
+      agents,
+      skills,
+      selectedSkillsByAgent,
+      opts,
+      deps,
+    );
   } catch (err) {
     if (err instanceof LocalContainmentError) {
       return handleContainmentError(err, action, scope, mode, opts, log);
@@ -739,12 +828,13 @@ async function finishInstall(
   modeLabel: string,
   agents: AgentEntry[],
   skills: CatalogSkill[],
+  selectedSkillsByAgent: ReadonlyMap<string, ReadonlySet<string>>,
   opts: SkillRunOptions,
   deps: SkillRunDeps,
 ): Promise<SkillRunResult> {
   const { fs, picker, log } = deps;
 
-  // Slash commands for agents that support them (skipped for the rest).
+  // Slash commands for agents that support them (coupled to matching skill name).
   const commands = loadCommands(fs, deps.commandsRoot ?? resolveCommandsRoot(deps.ctx.env));
   const commandPlan = computeCommandPlan({
     agents,
@@ -753,6 +843,7 @@ async function finishInstall(
     fs,
     commands,
     force: opts.force ?? false,
+    selectedSkillsByAgent,
   });
   const cmdActionable = commandPlan.filter((e) => e.status === 'create' || e.status === 'update');
   const cmdBlocked = commandPlan.filter((e) => e.status === 'blocked');
@@ -762,9 +853,7 @@ async function finishInstall(
   const blocked = plan.filter((e) => e.status === 'blocked');
   const anyBlocked = blocked.length + cmdBlocked.length;
 
-  if (opts.output === 'json') {
-    log(JSON.stringify({ action, scope, mode, plan, commands: commandPlan }, null, 2));
-  } else {
+  if (opts.output !== 'json') {
     log(`AI Stacks skills (${skills.length} skill(s), ${modeLabel}, ${scope})`);
     renderPlan(plan, log);
     for (const b of blocked) log(`  blocked: ${b.path} ${b.reason ?? ''}`.trimEnd());
@@ -777,8 +866,19 @@ async function finishInstall(
 
   // --check / --dry-run: report drift, never write. Exit 1 if anything is out of date.
   if (opts.check) {
-    if (opts.output !== 'json') log(drift || anyBlocked ? 'Out of date.' : 'Up to date.');
-    return base(action, scope, mode, plan, [], drift || anyBlocked > 0, false, drift || anyBlocked ? 1 : 0);
+    const hasDrift = drift || anyBlocked > 0;
+    if (opts.output === 'json') {
+      log(
+        JSON.stringify(
+          { action, scope, mode, plan, commands: commandPlan, drift: hasDrift, applied: false, cancelled: false },
+          null,
+          2,
+        ),
+      );
+    } else {
+      log(hasDrift ? 'Out of date.' : 'Up to date.');
+    }
+    return base(action, scope, mode, plan, [], hasDrift, false, hasDrift ? 1 : 0);
   }
 
   const created = plan.filter((e) => e.status === 'create').length;
@@ -797,17 +897,24 @@ async function finishInstall(
   if (actionable.length === 0 && cmdActionable.length === 0) {
     // Ensure manifests exist/are complete for non-blocked up-to-date skills.
     syncManifests(fs, succeededByDir, sharedDir, localCwd, true);
-    if (anyBlocked > 0) {
-      if (opts.output !== 'json') {
-        log(`${created} installed, ${updated} updated, ${upToDate} up to date, ${anyBlocked} blocked.`);
-      }
-      return base(action, scope, mode, plan, [], true, false, 1);
+    const hasDrift = anyBlocked > 0;
+    if (opts.output === 'json') {
+      log(
+        JSON.stringify(
+          { action, scope, mode, plan, commands: commandPlan, drift: hasDrift, applied: false, cancelled: false },
+          null,
+          2,
+        ),
+      );
+    } else if (hasDrift) {
+      log(`${created} installed, ${updated} updated, ${upToDate} up to date, ${anyBlocked} blocked.`);
+    } else {
+      log('Already up to date.');
     }
-    if (opts.output !== 'json') log('Already up to date.');
-    return base(action, scope, mode, plan, [], false, false, 0);
+    return base(action, scope, mode, plan, [], hasDrift, false, hasDrift ? 1 : 0);
   }
 
-  if (deps.interactive && !opts.yes) {
+  if (deps.interactive && !opts.yes && opts.output !== 'json') {
     const ok = await picker.confirm(`Apply ${actionable.length + cmdActionable.length} change(s)?`);
     if (!ok) return base(action, scope, mode, plan, [], drift, true, 0);
   }
@@ -884,7 +991,15 @@ async function finishInstall(
     }
   }
 
-  if (opts.output !== 'json') {
+  if (opts.output === 'json') {
+    log(
+      JSON.stringify(
+        { action, scope, mode, plan, commands: commandPlan, drift: drift || anyBlocked > 0, applied: true, cancelled: false },
+        null,
+        2,
+      ),
+    );
+  } else {
     const blockedNote = anyBlocked > 0 ? `, ${anyBlocked} blocked` : '';
     const cmdNote = cmdActionable.length ? `, ${cmdActionable.length} command(s)` : '';
     log(`${created} installed, ${updated} updated, ${upToDate} up to date${blockedNote}${cmdNote}.`);

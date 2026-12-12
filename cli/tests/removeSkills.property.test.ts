@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { removeSkills } from '../src/skill/manifest.ts';
+import { removeSkills, type ManifestSkill } from '../src/skill/manifest.ts';
 
 // Property tests for `removeSkills(base, names)` derived strictly from the spec:
 //
@@ -13,7 +13,7 @@ import { removeSkills } from '../src/skill/manifest.ts';
 // - Must not mutate `base`.
 // - Must not throw on null base, empty names, or names not present.
 
-const FAMILIES = ['claude-code', 'codex', 'cursor', 'gemini', 'generic'] as const;
+const FAMILIES: readonly ManifestSkill['family'][] = ['providers', 'composition', 'applications'];
 const SKILL_MODES = ['copy', 'link'] as const;
 
 const ASSERT_OPTS = { seed: 42, numRuns: 100 } as const;

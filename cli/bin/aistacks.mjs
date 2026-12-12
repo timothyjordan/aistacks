@@ -28,5 +28,12 @@ if (existsSync(distEntry)) {
   const child = spawn(process.execPath, ['--import', tsxImport, srcEntry, ...process.argv.slice(2)], {
     stdio: 'inherit',
   });
-  child.on('exit', (code) => process.exit(code ?? 0));
+  child.on('error', (err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+  child.on('exit', (code, signal) => {
+    if (code !== null) process.exit(code);
+    process.exit(signal ? 1 : 1);
+  });
 }

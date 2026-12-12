@@ -44,7 +44,7 @@ describe('parseFrontmatter (property)', () => {
   it('strips surrounding double quotes from quoted values', () => {
     fc.assert(
       fc.property(plainValue, plainValue, (name, description) => {
-        const text = `---\nname: "${name}"\ndescription: "${description}"\n---\n`;
+        const text = `---\nname: ${JSON.stringify(name)}\ndescription: ${JSON.stringify(description)}\n---\n`;
         const result = parseFrontmatter(text);
         expect(result.name).toBe(name);
         expect(result.description).toBe(description);

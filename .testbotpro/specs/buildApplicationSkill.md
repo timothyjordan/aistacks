@@ -1,19 +1,10 @@
 # buildApplicationSkill
-> Build a use-case "application" skill from a use-case archetype record.
+> Build a neutral use-case archetype skill presenting workload constraints and illustrative stack patterns.
 
 ## Acceptance criteria
-- Returns an object with `name`, `family`, and `content`.
-- `family` is exactly `"applications"`.
-- `name` equals the use-case's `skillName`.
-- `content` begins with a YAML frontmatter block containing `name:` (equal to skillName) and `description:`.
-
-## Must
-- The content includes both the single-provider stack and the best-of-breed stack from the record.
-- The content includes the use-case's `why` text.
-- The content includes a Rules section.
-- The description references the use-case trigger and the anchor primitive.
-- When the record has a `noCodeOption`, it appears in the content; when absent, no all-in-one/no-code option line is emitted.
+- Returns `name: uc.skillName`, `family: "applications"`, and `content` with YAML frontmatter mentioning the anchor primitive.
+- Includes `Single-vendor example`, `Multi-vendor example`, `Workload considerations`, and a `Rules` section.
+- Emits `No-code example` only when `uc.noCodeOption` is present.
 
 ## Must not
-- Must not throw when `noCodeOption` is absent.
-- Must not emit an all-in-one / no-code option when the record has none.
+- Must not frame examples as exclusive endorsements or include em-dashes.

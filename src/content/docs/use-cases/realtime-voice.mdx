@@ -1,18 +1,24 @@
 ---
 title: Real-time voice / low-latency agent
-description: Recommended single-provider and best-of-breed stacks for a sub-second, streaming-audio agent that makes tool calls in the hot path.
+description: Illustrative single-vendor and multi-vendor architectures for a sub-second, streaming-audio agent with tool calls in the hot path.
 ---
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-*Sub-second responses, streaming audio, tool calls in the loop.*
+*Sub-second responses, streaming audio, and tool calls in the hot path.*
 
 **Anchor primitive:** low-latency inference at the edge.
 
-## Recommended stacks
+## Illustrative architectures
 
-- **Single-provider:** OpenAI (Realtime API + Agents SDK), the most mature real-time voice stack.
-- **Best-of-breed:** **Groq** for ultra-low-latency text inference, **OpenAI Realtime / a TTS-STT provider** for audio, a lightweight loop, **Cloudflare Workers** at the edge for minimal network latency, minimal RAG (precomputed/cached).
+These are example compositions drawn from the directory, not endorsements. Any provider covering
+the same primitives can substitute for a given slot.
+
+- **Single-vendor example:** OpenAI (Realtime API + Agents SDK) provides streaming audio I/O and
+  tool calling in one API surface.
+- **Multi-vendor example:** **Groq** for low-latency text inference, **OpenAI Realtime or a
+  dedicated STT/TTS provider** for audio, a lightweight loop hosted on **Cloudflare Workers** at the
+  edge to minimize network hops, and precomputed or cached context.
 
 ```mermaid
 flowchart LR
@@ -25,13 +31,14 @@ flowchart LR
     TTS --> V2["Voice out"]
 ```
 
-## Why
+## Workload considerations
 
-Every millisecond counts. Groq's LPU inference and Cloudflare's edge proximity minimize latency; keep
-RAG and durability out of the hot path (precompute, cache, or defer).
+Latency budgets dominate every turn. Edge hosting and low-latency inference minimize round-trip
+delay, while heavy RAG lookups and durable workflow checkpoints belong off the hot path
+(precomputed, cached, or deferred).
 
 <LinkCard
   title="realtime-voice-agent skill"
-  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/realtime-voice-agent"
-  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+  href="/skills/"
+  description="Install the realtime-voice-agent skill via npx aistacks install realtime-voice-agent."
 />

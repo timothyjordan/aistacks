@@ -1,37 +1,44 @@
 ---
 title: Enterprise data agent (governed warehouse data)
-description: Recommended single-provider stacks for an agent answering questions over governed warehouse data while respecting existing access controls and audit trails.
+description: Illustrative architectures for an agent answering questions over governed warehouse data while respecting existing access controls and audit trails.
 ---
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-*Answers questions over sensitive structured + unstructured enterprise data, must respect existing access controls and produce an audit trail.*
+*Answers questions over sensitive structured and unstructured enterprise data while respecting existing access controls and audit trails.*
 
 **Anchor primitive:** in-perimeter identity and governance.
 
-## Recommended stacks
+## Illustrative architectures
 
-- **Single-provider:** **Snowflake Cortex Agents** (data in Snowflake) or **Databricks Mosaic AI** (data in the lakehouse), agents run inside the data's RBAC perimeter with On-Behalf-Of identity.
-- **Best-of-breed:** generally *not* recommended here. The governance value comes from keeping the agent inside the data boundary. Add **Langfuse/MLflow** for eval and **Cohere Rerank** if retrieval quality needs a boost.
+These are example compositions drawn from the directory, not endorsements. Any provider covering
+the same primitives can substitute for a given slot.
+
+- **In-perimeter example:** **Databricks Mosaic AI** (data in a lakehouse governed by Unity Catalog)
+  or **Snowflake Cortex Agents** (data in Snowflake) execute inside the data perimeter with
+  On-Behalf-Of or RBAC identity.
+- **Augmenting with external tools:** Crossing vendor boundaries requires re-implementing row and
+  column governance outside the warehouse. Teams augmenting an in-perimeter platform commonly add
+  **Langfuse or MLflow** for evals and **Cohere Rerank** when retrieval quality needs extra tuning.
 
 ```mermaid
 flowchart LR
     U["Business user"] --> A["Cortex Agents / Mosaic AI (in-perimeter)"]
     A --> RBAC["Identity: Snowflake RBAC / Unity Catalog OBO"]
     A --> SQL["Structured: Cortex Analyst / Genie (text-to-SQL)"]
-    A --> RAG["Unstructured: Cortex Search / Databricks AI Search"]
+    A --> RAG["Unstructured: Cortex Search / AI Search"]
     A --> M["Model: Claude / GPT in-platform"]
     A --> AUD["Audit: MLflow / native tracing"]
 ```
 
-## Why
+## Workload considerations
 
-For regulated data, the On-Behalf-Of identity model (tools execute with the requesting user's exact
-permissions) and the single governance/lineage boundary outweigh best-of-breed gains. Crossing vendor
-boundaries here means re-solving data governance yourself.
+For regulated warehouse data, executing tools with the requesting user's exact permissions
+(On-Behalf-Of or RBAC) inside one lineage and audit boundary is the central constraint. Crossing
+vendor boundaries means rebuilding data governance outside the warehouse.
 
 <LinkCard
   title="enterprise-analytics-agent skill"
-  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/enterprise-analytics-agent"
-  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+  href="/skills/"
+  description="Install the enterprise-analytics-agent skill via npx aistacks install enterprise-analytics-agent."
 />

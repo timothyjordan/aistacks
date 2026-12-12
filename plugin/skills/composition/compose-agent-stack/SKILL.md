@@ -1,63 +1,74 @@
 ---
 name: compose-agent-stack
-description: "Use when assembling a best-of-breed AI agent stack across vendors: pick the strongest provider for each of the 12 primitives and wire them together with MCP and OpenAI-compatible APIs. Constrained to the AI Stacks taxonomy: it selects and wires, it does not redesign the taxonomy or invent providers."
+description: "Use when assembling a multi-vendor AI agent stack across the 12 primitives. Lists the specialist and platform providers in the AI Stacks directory for each primitive with factual maturity states so the builder can choose and wire them with MCP or standard APIs."
 ---
 
-# Compose an agent stack (best-of-breed)
+# Compose a multi-vendor agent stack
 
-For each of the 12 primitives, choose the strongest provider below (specialists are listed first). Wire them together: a model aggregator + an orchestration loop + MCP/Composio for tools + a sandbox + durable execution + memory + RAG + observability, hosted on an idle-cheap runtime.
+For each of the 12 primitives, the AI Stacks directory lists the providers below (alphabetical within specialists and platforms; maturity tags: `ga`, `partial`, `preview`). Present options and trade-offs neutrally so the builder chooses what fits their constraints, then wire the selected services together via standard protocols such as MCP and OpenAI-compatible APIs.
 
 ### 1 · Model / LLM access
 
-Strongest picks: Cohere (strong), Groq (strong), Mistral (strong), Together AI (strong), Anthropic (strong).
+- **Specialists:** Cohere (ga), Groq (ga), Mistral (ga), Together AI (ga)
+- **Platforms:** Anthropic (ga), AWS (ga), Cloudflare (ga), Databricks (ga), DigitalOcean (ga), Google Cloud (ga), Hugging Face (ga), Microsoft Azure (ga), Modal (preview), OpenAI (ga), Snowflake (ga), Supabase (preview), Vercel (ga)
 
 ### 2 · Agent runtime & orchestration
 
-Strongest picks: CrewAI (strong), LangChain / LangGraph (strong), Anthropic (strong), AWS (strong), Cloudflare (strong).
+- **Specialists:** CrewAI (ga), LangChain / LangGraph (ga), LlamaIndex (partial), Mistral (partial)
+- **Platforms:** Anthropic (ga), AWS (ga), Cloudflare (ga), Databricks (ga), DigitalOcean (preview), Google Cloud (ga), Hugging Face (ga), Microsoft Azure (ga), OpenAI (ga), Render (partial), Snowflake (ga), Vercel (ga)
 
 ### 3 · Tools & integrations
 
-Strongest picks: Composio (strong), Model Context Protocol (MCP) (strong), Workato (strong), Anthropic (strong), AWS (strong).
+- **Specialists:** Composio (ga), CrewAI (partial), Groq (partial), Mistral (partial), Model Context Protocol (MCP) (ga), Workato (ga)
+- **Platforms:** Anthropic (ga), AWS (ga), Cloudflare (ga), Databricks (ga), DigitalOcean (partial), Fly.io (preview), Google Cloud (ga), Hugging Face (ga), Microsoft Azure (ga), OpenAI (ga), Snowflake (ga), Supabase (partial), Vercel (ga)
 
 ### 4 · Long-running / durable execution
 
-Strongest picks: Temporal (strong), AWS (strong), Cloudflare (strong), Fly.io (strong), Google Cloud (strong).
+- **Specialists:** LangChain / LangGraph (partial), LlamaIndex (preview), Mistral (preview), Temporal (ga), Workato (preview)
+- **Platforms:** Anthropic (preview), AWS (ga), Cloudflare (ga), Databricks (preview), DigitalOcean (preview), Fly.io (ga), Google Cloud (ga), Microsoft Azure (partial), Modal (preview), OpenAI (partial), Render (ga), Snowflake (preview), Supabase (ga), Vercel (ga)
 
 ### 5 · Secure compute & sandboxing
 
-Strongest picks: E2B (strong), LangChain / LangGraph (strong), AWS (strong), Cloudflare (strong), Fly.io (strong).
+- **Specialists:** E2B (ga), Groq (preview), LangChain / LangGraph (ga), Together AI (partial)
+- **Platforms:** Anthropic (partial), AWS (ga), Cloudflare (ga), Databricks (preview), DigitalOcean (preview), Fly.io (ga), Google Cloud (ga), Hugging Face (ga), Microsoft Azure (ga), Modal (ga), OpenAI (ga), Render (preview), Snowflake (ga), Vercel (ga)
 
 ### 6 · State & memory
 
-Strongest picks: Mem0 (strong), Pinecone (strong), Weaviate (strong), AWS (strong), Cloudflare (strong).
+- **Specialists:** CrewAI (partial), LangChain / LangGraph (partial), Mem0 (ga), Pinecone (ga), Weaviate (ga), Workato (preview)
+- **Platforms:** Anthropic (preview), AWS (ga), Cloudflare (ga), Databricks (preview), DigitalOcean (preview), Fly.io (preview), Google Cloud (ga), Hugging Face (preview), Microsoft Azure (partial), Modal (preview), OpenAI (partial), Render (partial), Snowflake (partial), Supabase (ga), Vercel (partial)
 
 ### 7 · Knowledge / RAG
 
-Strongest picks: Cohere (strong), LlamaIndex (strong), AWS (strong), Cloudflare (strong), Databricks (strong).
+- **Specialists:** Cohere (ga), LlamaIndex (ga), Mistral (partial), Pinecone (partial), Weaviate (partial), Workato (partial)
+- **Platforms:** Anthropic (preview), AWS (ga), Cloudflare (ga), Databricks (ga), DigitalOcean (ga), Google Cloud (ga), Hugging Face (preview), Microsoft Azure (ga), OpenAI (ga), Snowflake (ga), Supabase (ga), Vercel (preview)
 
 ### 8 · Identity, auth & secrets
 
-Strongest picks: AWS (strong), Databricks (strong), Google Cloud (strong), Microsoft Azure (strong), Snowflake (strong).
+- **Specialists:** Composio (partial), E2B (partial), Workato (partial)
+- **Platforms:** Anthropic (preview), AWS (ga), Cloudflare (partial), Databricks (ga), DigitalOcean (preview), Fly.io (partial), Google Cloud (ga), Hugging Face (partial), Microsoft Azure (ga), Modal (partial), Render (preview), Snowflake (ga), Supabase (ga), Vercel (partial)
 
 ### 9 · Observability, eval & tracing
 
-Strongest picks: Langfuse (strong), AWS (strong), Databricks (strong), DigitalOcean (strong), Google Cloud (strong).
+- **Specialists:** LangChain / LangGraph (partial), Langfuse (ga), Mistral (preview)
+- **Platforms:** Anthropic (preview), AWS (ga), Cloudflare (partial), Databricks (ga), DigitalOcean (ga), Fly.io (partial), Google Cloud (ga), Hugging Face (partial), Microsoft Azure (ga), Modal (preview), OpenAI (partial), Render (partial), Snowflake (ga), Supabase (partial), Vercel (partial)
 
 ### 10 · Guardrails & safety
 
-Strongest picks: AWS (strong), Cloudflare (strong), DigitalOcean (strong), Google Cloud (strong), Microsoft Azure (strong).
+- **Specialists:** Mistral (preview), Workato (partial)
+- **Platforms:** Anthropic (partial), AWS (ga), Cloudflare (ga), Databricks (preview), DigitalOcean (ga), Google Cloud (ga), Microsoft Azure (ga), OpenAI (ga), Snowflake (ga), Vercel (preview)
 
 ### 11 · Deployment, scaling & networking
 
-Strongest picks: AWS (strong), Cloudflare (strong), Databricks (strong), DigitalOcean (strong), Fly.io (strong).
+- **Platforms:** Anthropic (preview), AWS (ga), Cloudflare (ga), Databricks (ga), DigitalOcean (ga), Fly.io (ga), Google Cloud (ga), Hugging Face (ga), Microsoft Azure (ga), Modal (ga), Render (ga), Snowflake (ga), Supabase (ga), Vercel (ga)
 
 ### 12 · Triggers, events & scheduling
 
-Strongest picks: Workato (strong), Cloudflare (strong), Databricks (strong), Modal (strong), Render (strong).
+- **Specialists:** Composio (partial), Temporal (partial), Workato (ga)
+- **Platforms:** Anthropic (preview), AWS (partial), Cloudflare (ga), Databricks (ga), DigitalOcean (partial), Fly.io (preview), Google Cloud (partial), Hugging Face (partial), Microsoft Azure (partial), Modal (ga), Render (ga), Snowflake (partial), Supabase (ga), Vercel (ga)
 
 ## Rules
 
-- Pick from the lists above; do **not** introduce providers outside the AI Stacks directory.
-- Prefer the specialist for a primitive over a do-it-all platform when going best-of-breed.
-- You are selecting and wiring, not redesigning the taxonomy.
-- For current pricing/maturity per provider, fetch the provider's page at https://aistacks.dev or https://aistacks.dev/llms-full.txt.
+- Draw from the directory providers listed above; do not fabricate provider capabilities.
+- Present options and trade-offs neutrally rather than declaring one vendor universally superior.
+- Stay within the 12-primitive taxonomy.
+- For current pricing, limits, and maturity per provider, fetch the provider's page at https://aistacks.dev (append `.md`) or https://aistacks.dev/llms-full.txt.

@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://huggingface.co/pricing
 skill: build-on-hugging-face
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 0
-  sandbox: 3
-  memory: 1
-  rag: 1
-  identity: 2
-  observability: 2
-  guardrails: 0
-  deploy: 3
-  triggers: 2
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: none
+  sandbox: ga
+  memory: preview
+  rag: preview
+  identity: partial
+  observability: partial
+  guardrails: none
+  deploy: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -56,8 +56,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 4. Endpoint scale-to-zero adds cold-start latency (502 during spin-up, no request queueing).
 5. Free accounts include $0 in monthly inference credits (credits start on PRO at $2/mo) and credits do not apply when using a custom provider key.
 
----
 
-Building only on Hugging Face? Install the **[`build-on-hugging-face`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-hugging-face)**
-agent skill, which constrains an agent to Hugging Face primitives and names what you must bring yourself.
-Want to mix Hugging Face with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Hugging Face? Install the [`build-on-hugging-face`](/skills/) skill to scope an agent to Hugging Face primitives and surface gaps.
+Combining Hugging Face with other providers? See the [per-primitive comparison](/compare/).

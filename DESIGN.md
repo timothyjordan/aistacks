@@ -16,7 +16,7 @@ warm-tinted surface (no cream/sand AI tell, surfaces are true chroma 0).
 ## Color (OKLCH)
 
 Strategy: **Restrained**: tinted-neutral surfaces + a single accent used for links, current
-selection, and the strongest scores only; never decoration.
+selection, and first-party GA markers only; never decoration.
 
 Brand anchor: deep cultivated green, hue 150 (sidesteps SaaS-blue, AI-purple, crypto-neon):
 
@@ -30,8 +30,8 @@ Brand anchor: deep cultivated green, hue 150 (sidesteps SaaS-blue, AI-purple, cr
 | Ink muted | `oklch(0.45 0 0)` | `oklch(0.70 0 0)` |
 | Hairline border | `oklch(0.90 0 0)` | `oklch(0.30 0 0)` |
 
-Coverage-symbol semantics (also carry glyph/text meaning, never hue alone): `●` strong =
-`--ai-strong` (brand green), `◐` partial = `--ai-partial` (ochre, hue 70), `○` none =
+Coverage-symbol semantics (also carry glyph/text meaning, never hue alone): `●` first-party GA =
+`--ai-strong` (brand green), `◐` partial, preview, or partner = `--ai-partial` (ochre, hue 70), `○` none =
 `--ai-none` (neutral gray). Contrast: body ≥ 4.5:1 in both themes (verified against the ramp);
 high contrast is on-thesis for machine + human legibility.
 
@@ -44,15 +44,15 @@ Fontsource (woff2, no CDN, better performance and offline agent-readability):
   ~460–480, letter-spacing −0.015em, `text-wrap: balance`. Used for content h1–h4, the page
   title, the hero, and the site wordmark. This is the "field guide" voice.
 - **Body / UI: IBM Plex Sans (variable).** Paragraphs, navigation, labels, controls. `--sl-font`.
-- **Data / scores / code: IBM Plex Mono.** Coverage symbols, the Σ totals, score cells, inline
+- **Data / symbols / code: IBM Plex Mono.** Capability symbols, tabular figures, and inline
   code. `--sl-font-mono`; `tabular-nums` for aligned figures. Reinforces "data as reference."
 
 Prose capped at the Starlight content measure; long prose uses `text-wrap: pretty`.
 
 ## Components
 
-- **Comparison tables are the hero** (coverage map, self-sufficiency matrix, the report's many
-  capability tables). Typeset like a reference: hairline rules, a 2px header underline, quiet
+- **Comparison tables are the hero** (the alphabetical capability matrix and each provider page's
+  12-primitive table). Typeset like a reference: hairline rules, a 2px header underline, quiet
   zebra striping (`surface-2` at ~55%), monospaced figures, sticky first column. No heavy grid
   lines, no card-wrapping.
 - **Asides / callouts:** full hairline border + radius, brand-tinted, never a side-stripe.
@@ -68,7 +68,7 @@ Spacing is varied for rhythm, not uniform.
 
 ## Motion
 
-Minimal and state-only, per product register: 150–250ms on interactive transitions, no
+Minimal and state-only, per product register: 150 to 250 ms on interactive transitions, no
 page-load choreography. Every transition has a `prefers-reduced-motion: reduce` fallback
 (near-instant), enforced globally in `theme.css`.
 

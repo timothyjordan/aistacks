@@ -2,30 +2,30 @@
 title: "Fly.io: global Machines compute"
 description: A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with secure sandboxing of LLM-generated code via Sprites.dev.
 providerType: platform
-position: A developer cloud running apps as fast-booting Firecracker micro-VMs globally; the standout is secure sandboxing of LLM-generated code via Sprites.dev. No model inference, agent runtime, RAG, evals, or guardrails.
+position: A developer cloud running apps as fast-booting Firecracker micro-VMs globally, with stateful sandboxing of LLM-generated code via Sprites.dev. No model inference, agent runtime, RAG, evals, or guardrails.
 lastVerified: 2026-12-11
 pricingUrl: https://fly.io/docs/about/pricing/
 skill: build-on-fly-io
 primitives:
-  model: 0
-  runtime: 0
-  tools: 1
-  durable: 3
-  sandbox: 3
-  memory: 1
-  rag: 0
-  identity: 2
-  observability: 2
-  guardrails: 0
-  deploy: 3
-  triggers: 1
+  model: none
+  runtime: none
+  tools: preview
+  durable: ga
+  sandbox: ga
+  memory: preview
+  rag: none
+  identity: partial
+  observability: partial
+  guardrails: none
+  deploy: ga
+  triggers: preview
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with autostop/autostart scale-to-zero. The standout for agents is **secure sandboxing of LLM-generated code**, formalized in early 2026 as **Sprites.dev** (stateful checkpoint/restore sandboxes with scale-to-zero billing). **Sprites 2** (public beta) adds per-service URLs, internal networking, forking checkpoints, custom container images, and an SSH control plane, and Sprites management is now built into `flyctl`. **No model inference** (GPUs remain deprecated), no agent runtime, RAG, evals, or guardrails.
+**Position:** A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with autostop/autostart scale-to-zero. For agent workloads, Fly.io provides **isolated code sandboxing**, formalized in early 2026 as **Sprites.dev** (stateful checkpoint/restore sandboxes with scale-to-zero billing). **Sprites 2** (public beta) adds per-service URLs, internal networking, forking checkpoints, custom container images, and an SSH control plane, and Sprites management is now built into `flyctl`. **No model inference** (GPUs remain deprecated), no agent runtime, RAG, evals, or guardrails.
 
 ## Offering against the 12 primitives
 
@@ -34,19 +34,19 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Model / LLM access | **None**: GPUs deprecated/unavailable after Aug 1; run your own inference server in a Machine, but no first-party model API | none |
 | Runtime & orchestration | **None**: Fly provides the VM substrate; bring your own framework (LangGraph, custom loops) | none |
 | Tools & integrations | No general hosted agent tool catalog; native remote **Fly MCP** server (`https://mcp.fly.io`, consolidating `sprites.dev/mcp`) manages Fly and Sprites resources via scoped tokens, plus Go/TS/Python/Elixir SDKs | preview / partial |
-| Durable execution | **Sprites.dev** stateful sandboxes: copy-on-write checkpoint (~300ms) / restore (&lt;1s), pause/resume (hibernate after ~30s idle); **Sprites 2** (public beta) adds **forking checkpoints** (snapshot once, fork into multiple independent Sprites). VM-level state preservation, not a step-function engine | GA |
-| Secure compute / sandbox | **Core strength**: ephemeral Fly Machines boot in a few hundred ms with **Firecracker kernel isolation**; Sprites.dev = hardware-isolated persistent Linux computers (≤8 CPU/16 GB), per-sprite HTTPS URLs, L3/DNS egress policies; Sprites CLI merged into `flyctl` (v0.5.20+), and **Sprites 2** (public beta) adds custom container image boot, internal inter-Sprite networking, and SSH control plane | GA |
+| Durable execution | **Sprites.dev** stateful sandboxes: copy-on-write checkpoint (~300 ms) / restore (&lt;1s), pause/resume (hibernate after ~30s idle); **Sprites 2** (public beta) adds **forking checkpoints** (snapshot once, fork into multiple independent Sprites). VM-level state preservation, not a step-function engine | GA |
+| Secure compute / sandbox | Ephemeral Fly Machines boot in a few hundred ms with **Firecracker kernel isolation**; Sprites.dev = hardware-isolated persistent Linux computers (≤8 CPU/16 GB), per-sprite HTTPS URLs, L3/DNS egress policies; Sprites CLI merged into `flyctl` (v0.5.20+), and **Sprites 2** (public beta) adds custom container image boot, internal inter-Sprite networking, and SSH control plane | GA |
 | State & memory | No agent session/memory abstraction or vector store; storage substrate only: Fly Volumes ($0.15/GB-mo), Sprites' persistent ext4, managed Postgres, partner Upstash Redis | partner |
 | Knowledge / RAG | **None**: self-assemble on Postgres/pgvector or LanceDB + Tigris | none |
 | Identity, auth & secrets | Fly Secrets (encrypted env vars) + a KMS-like Secrets API; org/app access control. No dedicated agent identity | GA |
 | Observability & eval | Managed Prometheus (VictoriaMetrics/MetricsQL) + Grafana + logs. Infra-level only: no agent tracing/LLM evals | GA |
 | Guardrails & safety | **None**: infrastructure-layer safety only (kernel isolation, network egress controls) | none |
-| Deployment & scaling | **Core strength**: deploy OCI containers as Machines across regions behind anycast Fly Proxy; autostop/autostart scale-to-zero; suspend for faster cold starts; per-second billing | GA |
+| Deployment & scaling | Deploy OCI containers as Machines across regions behind anycast Fly Proxy; autostop/autostart scale-to-zero; suspend for faster cold starts; per-second billing | GA |
 | Triggers & scheduling | No first-party cron/queue/webhook bus; build it yourself (cron in a Machine, or create ephemeral Machines via the Machines API); partner Upstash QStash | partner |
 
 ## Cost
 
-*As of December 2026, confirmed.* Per-second VM billing: `shared-cpu-1x`/256MB $2.19/mo, `performance-1x`/2GB $33.00/mo; Volumes (and stopped/suspended Machine root filesystems) $0.15/GB-mo. **Sprites.dev** pay-as-you-go (no idle compute charge): $0.0385/CPU-hr + $0.021875/GB-hr RAM + ~$0.50/GB-mo (~$0.000683/GB-hr) hot storage + ~$0.02/GB-mo (~$0.000027/GB-hr) cold storage. **Sprites monthly capacity plans:** Adventurer $20/mo (20 concurrent active/warm sprites, 450 CPU-hrs, 1,800 RAM GB-hrs, 50 GB-mo storage), Veteran $50/mo (50 concurrent), Hero $100/mo (100 concurrent, 1,200 CPU-hrs, 4,800 RAM GB-hrs, 150 GB storage), scaling up to Mythic $2,000/mo (2,000 concurrent). GPUs remain deprecated.
+*As of December 2026, confirmed.* Per-second VM billing: `shared-cpu-1x`/256 MB $2.19/mo, `performance-1x`/2 GB $33.00/mo; Volumes (and stopped/suspended Machine root filesystems) $0.15/GB-mo. **Sprites.dev** pay-as-you-go (no idle compute charge): $0.0385/CPU-hr + $0.021875/GB-hr RAM + ~$0.50/GB-mo (~$0.000683/GB-hr) hot storage + ~$0.02/GB-mo (~$0.000027/GB-hr) cold storage. **Sprites monthly capacity plans:** Adventurer $20/mo (20 concurrent active/warm sprites, 450 CPU-hrs, 1,800 RAM GB-hrs, 50 GB-mo storage), Veteran $50/mo (50 concurrent), Hero $100/mo (100 concurrent, 1,200 CPU-hrs, 4,800 RAM GB-hrs, 150 GB storage), scaling up to Mythic $2,000/mo (2,000 concurrent). GPUs remain deprecated.
 
 ## Pitfalls
 
@@ -56,8 +56,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 4. Individual Sprites cap at 8 vCPU, though subscription plans now scale concurrency from 20 (Adventurer) up to 2,000 concurrent active/warm Sprites (Mythic).
 5. Volumes on stopped Machines still bill.
 
----
 
-Building only on Fly.io? Install the **[`build-on-fly-io`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-fly-io)**
-agent skill, which constrains an agent to Fly.io primitives and names what you must bring yourself.
-Want to mix Fly.io with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Fly.io? Install the [`build-on-fly-io`](/skills/) skill to scope an agent to Fly.io primitives and surface gaps.
+Combining Fly.io with other providers? See the [per-primitive comparison](/compare/).

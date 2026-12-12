@@ -1,17 +1,17 @@
 ---
 title: LangChain / LangGraph
-description: The most widely used open-source agent runtime, graph-based orchestration with durable state, checkpointers, and human-in-the-loop, plus a managed cloud for hosting, tracing, and evals.
+description: An open-source graph-based agent runtime offering orchestration with durable state, checkpointers, and human-in-the-loop, plus a managed cloud for hosting, tracing, and evals.
 providerType: primitive
 owns: Agent runtime & orchestration
-position: The most widely used open-source agent stack plus a managed cloud, where LangGraph is the low-level runtime and LangChain adds a tool-calling loop, middleware, subagents, planning, and a virtual filesystem.
+position: An open-source agent stack plus a managed cloud, where LangGraph is the low-level runtime and LangChain adds a tool-calling loop, middleware, subagents, planning, and a virtual filesystem.
 lastVerified: 2026-12-11
 pricingUrl: https://www.langchain.com/pricing
 primitives:
-  runtime: 3
-  durable: 2
-  memory: 2
-  observability: 2
-  sandbox: 3
+  runtime: ga
+  durable: partial
+  memory: partial
+  observability: partial
+  sandbox: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -20,7 +20,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** Agent runtime &amp; orchestration (primitive #2).
 
-The most widely used open-source agent stack plus a managed cloud. **LangGraph** is the low-level
+An open-source agent stack plus a managed cloud. **LangGraph** is the low-level
 runtime: agents are graphs of nodes with durable state, **checkpointers**, and human-in-the-loop
 interrupts. LangChain 1.0's `create_agent` and the **Deep Agents** harness add a tool-calling loop,
 middleware, subagents, planning, and a virtual filesystem. The commercial side: **LangSmith
@@ -54,8 +54,7 @@ Sandboxes 0.0576 LSU/vCPU-hr + 0.01845 LSU/GiB-hr memory + 0.000123 LSU/GiB-hr s
   Agent Servers, databases, and sandboxes) is hard to forecast.
 - Checkpointer `async` mode can lose the last step on a crash while `sync` adds latency.
 
----
 
-LangGraph is the default open-source runtime for the [mix-and-match agent stack](/use-cases/). Compare
-it with other orchestration layers in the
+Explore multi-vendor patterns in [use-case architectures](/use-cases/), or compare LangGraph
+with other orchestration layers in the
 [per-primitive comparison](/compare/#2--agent-runtime--orchestration).

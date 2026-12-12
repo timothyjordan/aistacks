@@ -7,9 +7,9 @@ position: Fast inference on custom LPU hardware via GroqCloud, OpenAI-compatible
 lastVerified: 2026-12-11
 pricingUrl: https://groq.com/pricing
 primitives:
-  model: 3
-  tools: 2
-  sandbox: 1
+  model: ga
+  tools: partial
+  sandbox: preview
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -48,6 +48,5 @@ bill through standard model token consumption rather than separate Compound line
 - Open-weight models only (no GPT/Claude).
 - No first-party fine-tuning, embeddings, vector store, memory, or observability.
 
----
 
 Compare Groq with the other model providers in the [per-primitive comparison](/compare/).

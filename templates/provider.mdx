@@ -1,39 +1,42 @@
 ---
-# Provider page template. Copy into src/content/docs/platforms/<slug>.mdx (a full
+# Provider page template. Copy into src/content/docs/platforms/<slug>.mdx (an
 # end-to-end platform) or src/content/docs/primitive-providers/<slug>.mdx (a
-# canonical single-primitive provider). Fill in the frontmatter, then the body.
+# focused single-primitive provider). Fill in the frontmatter, then the body.
 #
-# The `primitives` scores drive the coverage map, the self-sufficiency matrix, and
-# the generated skills, so score honestly against the heuristic:
-#   0 = not offered · 1 = preview/partner · 2 = GA but partial/adjacent · 3 = strong first-party GA
-title: Provider Name (Product)
-description: One-sentence summary of what this provider is for an agent builder.
+# The `primitives` maturity map drives the capability matrix and generated
+# skills. Use factual availability states (no numeric grades):
+#   ga      = first-party GA product
+#   partial = GA via general, partial, or adjacent services
+#   preview = preview, beta, or partner offering
+#   none    = not offered (bring your own)
+title: "Provider Name: Product"
+description: One-sentence factual summary of what this provider offers for an agent builder.
 providerType: platform          # platform | primitive
-position: One-line positioning statement (what makes this provider distinctive).
-# owns: "State & memory (vector)"   # primitive providers only: the primitive it owns
-lastVerified: 2026-06-17         # date you checked the claims against primary docs
+position: One-line factual summary of the provider's architecture and offerings.
+# owns: "State & memory (vector)"   # primitive providers only: the primitive it focuses on
+lastVerified: 2026-12-12         # date you checked the claims against primary docs
 pricingUrl: https://example.com/pricing
 skill: build-on-slug             # platforms only: matching build-on-<slug> skill
-primitives:                      # platforms set all 12; primitives set only what they address
-  model: 0
-  runtime: 0
-  tools: 0
-  durable: 0
-  sandbox: 0
-  memory: 0
-  rag: 0
-  identity: 0
-  observability: 0
-  guardrails: 0
-  deploy: 0
-  triggers: 0
+primitives:                      # platforms set all 12; primitives set only what they offer
+  model: none
+  runtime: none
+  tools: none
+  durable: none
+  sandbox: none
+  memory: none
+  rag: none
+  identity: none
+  observability: none
+  guardrails: none
+  deploy: none
+  triggers: none
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A short paragraph on what this provider is and where it sits in the market.
+**Position:** A short factual paragraph on what this provider offers and its architecture.
 
 ## Offering against the 12 primitives
 
@@ -46,12 +49,10 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 ## Cost
 
-*As of <date>.* Pricing summary, anchored to the pricingUrl above.
+*As of `<date>`.* Pricing summary, anchored to the `pricingUrl` above.
 
 ## Pitfalls
 
-1. The things that bite in production.
-
----
+1. Documented limits, preview caveats, and operational trade-offs.
 
 <!-- Close with links to the build-on skill (platforms) and /compare/. -->

@@ -1,15 +1,20 @@
 ---
 title: Install the skills and build
-description: Install the AI Stacks agent skills with npx aistacks install, then use them in your coding agent to build a production agent on any stack.
+description: Install AI Stacks agent skills via npx aistacks install, run the guided stack composer to write an editable AGENTS.md block, or consume raw Markdown directly.
 ---
 
-The directory is only half of AI Stacks. The other half ships as installable, constrained agent
-**skills**: the same provider, composition, and use-case recommendations, packaged so your coding
-agent can act on them directly. You install them once, then build with them in Claude Code, Cursor,
-Copilot, Gemini CLI, Codex, and the rest.
+Left unconstrained, coding agents pick SDKs from training weights, overlook preview caveats, and
+introduce extra vendors you did not ask for. AI Stacks ships **27 scoped agent skills** and a
+**guided stack composer** generated from the same frontmatter that drives this directory, so your
+coding agent works from current, factual capability data.
 
-The fix for "which building block do I use, and how" is straightforward: install the skills, then
-ask your agent to build.
+## Prerequisites
+
+- **Node.js 22 or newer** (`node --version` to check; required by the `aistacks` CLI).
+- At least one supported coding agent configured on your machine (or pass `--agent <name>` explicitly).
+
+Supported agents detected automatically: **Claude Code, Cursor, GitHub Copilot, Gemini CLI, Codex,
+Windsurf, Antigravity, Cline, OpenCode, Roo Code, and Zed**.
 
 ## Install
 
@@ -19,35 +24,38 @@ One command, interactive by default:
 npx aistacks install
 ```
 
-It walks you through three choices and then does the work:
+It walks you through three choices and applies the install:
 
-1. **Pick skills**, grouped by family: providers (build on one vendor), composition (compose a whole
-   stack), and applications (the use-case stacks).
-2. **Pick your agents.** It detects the coding agents you already have configured and installs into
-   them: Claude Code, Cursor, GitHub Copilot, Gemini CLI, Codex, Windsurf, Antigravity, Cline,
-   OpenCode, Roo Code, and Zed.
-3. **Pick how.** A copy per agent (the default), or one shared copy symlinked into each agent with
-   `--link` so they stay in sync.
+1. **Pick skills**, grouped by family: providers (15 `build-on-<platform>` skills), composition (6
+   skills: `compose-agent-stack`, four `choose-*` primitive comparisons, and the `define-agent-stack`
+   composer), and applications (6 use-case archetype skills).
+2. **Pick your agents.** It detects configured coding agents automatically.
+3. **Pick how.** A copy per agent (default), or one shared copy in `.agents/skills` symlinked into
+   each agent with `--link` so they stay in sync.
 
-Running `install` again also updates anything already installed and tells you exactly what changed.
-An install manifest (`.aistacks/installed.json`) tracks only what AI Stacks put there, so `update`
-and `uninstall` never touch skills you wrote yourself.
+Running `install` again also updates anything already installed and reports what changed. An install
+manifest (`.aistacks/installed.json`) tracks only AI Stacks files, so `update` and `uninstall` never
+touch your own skills.
 
 ```sh
 npx aistacks update       # refresh installed skills
 npx aistacks uninstall    # remove them
 ```
 
-### Useful flags
+### Skill installer flags
+
+All flags below work with `install`, `update`, and `uninstall`:
 
 | Flag | Effect |
-|---|---|
-| `--global` / `--local` | Install for your user (default) or just the current project |
-| `--copy` / `--link` | A copy per agent (default), or one shared copy plus symlinks |
+| :--- | :--- |
+| `--global` / `--local` | Install for your user home directory (default) or the current project |
+| `--copy` / `--link` | Copy per agent (default), or one shared copy plus symlinks |
 | `--agent <name>` | Restrict to specific agents (repeatable), e.g. `--agent claude --agent cursor` |
-| `--all` | Every skill, no prompt |
-| `--check` / `--dry-run` | Show the plan, write nothing (exits 1 if anything is out of date) |
+| `--all` | Select every skill without prompting |
+| `--check` / `--dry-run` | Show the plan and write nothing (exits 1 if anything is out of date) |
+| `--force` | Overwrite a foreign or user-modified file at a target path |
 | `-y`, `--yes` | Apply without prompting |
+| `-o`, `--output <text\|json>` | Human-readable output (default) or JSON plan |
 
 You can also name skills directly: `npx aistacks install build-on-aws compose-agent-stack`.
 
@@ -58,41 +66,54 @@ you invoke any other skill.
 
 ### Build on one provider
 
-If you have committed to a platform, install its skill and ask your agent to build. The skill is
-constrained to that vendor's primitives: it builds on what is strong, names the gaps you will have
-to fill yourself, and does not shop other vendors.
+When your team has chosen a platform, install its `build-on-<platform>` skill. It maps the platform's
+first-party GA primitives, surfaces partial or preview services, names what is not offered, and
+stays within that vendor's boundary unless you ask for external options.
 
 ```text
-Build the agent runtime and sandbox on AWS Bedrock AgentCore.
+Map our agent runtime and sandbox to AWS Bedrock AgentCore primitives.
 ```
 
 ### Compose a whole stack
 
-The composer turns the directory into an editable stack definition. Install it, then ask your agent
-to compose:
+Turn the directory into a committed architectural decision record inside your repository. The
+`define-agent-stack` composer walks all 12 primitives, shows matching providers, maturity states,
+and trade-offs neutrally from this directory, and writes your choices into an owned block in
+`AGENTS.md`: a human decision record, a runtime-agnostic build spec, and machine-readable YAML that
+every coding agent already reads.
 
 ```sh
-npx aistacks install
+npx aistacks install define-agent-stack
 # then, in your agent:
-/define-agent-stack          # or just: "compose my agent stack"
+/define-agent-stack          # Claude Code; on other agents, ask to "compose my agent stack"
 ```
 
-It walks the 12 primitives, recommends a provider for each (you confirm or override every pick), and
-writes an owned block to your project's `AGENTS.md`: a decision record, a build spec, and
-machine-readable config every coding agent already reads. A deterministic command writes the block,
-so the rest of your `AGENTS.md` is never touched.
+On **Claude Code**, the installer also adds the `/define-agent-stack` slash command. On all other
+supported agents, invoke the `define-agent-stack` skill directly in chat.
+
+A deterministic CLI command writes the block so everything outside the `aistacks:stack:begin` and
+`end` markers stays untouched:
 
 ```sh
-aistacks stack apply --from stack.yaml   # write or reconcile the block (or pipe YAML on stdin)
-aistacks stack show                      # print the current stack
+npx aistacks stack apply --from stack.yaml          # write or reconcile the block (or pipe YAML on stdin)
+npx aistacks stack apply --from stack.yaml --check  # preview drift without writing (exits 1 on drift)
+npx aistacks stack show                             # print the current stack YAML
 ```
 
-The YAML header is the source of truth. Edit it and re-apply, and the block reconciles without
-clobbering anything outside it.
+| Command | Flag | Effect |
+| :--- | :--- | :--- |
+| `stack apply` | `--from <file>` | Read stack YAML or JSON from a file instead of stdin |
+| `stack apply` / `stack show` | `--file <path>` | Target a custom file instead of `./AGENTS.md` |
+| `stack apply` | `--check` | Report drift without writing; exit 1 if the block differs |
+| `stack apply` / `stack show` | `-o`, `--output <text\|json>` | Format output as text (default) or JSON |
 
-## Where the recommendations come from
+The YAML header is the source of truth. Edit it and re-apply to reconcile without touching anything
+outside the block.
 
-Every skill is generated from a provider page in this directory, scored against the same fixed
-[12-primitive taxonomy](/primitives/). So the advice your agent acts on is the same advice you can
-read and check here. Start from a [platform](/compare/), or browse the whole
-[directory](/primitives/).
+## Where the data comes from
+
+Every generated skill is built from provider frontmatter in this directory against the same fixed
+[12-primitive taxonomy](/primitives/). Agents can also fetch any page directly as Markdown (for
+example [`/platforms/aws.md`](/platforms/aws.md) or [`/compare.md`](/compare.md)), read
+[`/llms.txt`](/llms.txt) and [`/llms-full.txt`](/llms-full.txt), or browse
+[Compare providers](/compare/).

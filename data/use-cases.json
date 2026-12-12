@@ -4,60 +4,60 @@
     "title": "Customer-support / RAG chat agent",
     "pageSlug": "customer-support-rag-chat",
     "anchor": "RAG + guardrails",
-    "trigger": "the user is building a customer-support or grounded RAG chat agent that answers over their own docs, is latency-sensitive, and must not hallucinate or leak PII",
-    "singleProvider": "Google Cloud (Vertex AI Search + Gemini Flash + Gemini Enterprise Agent Platform / Agent Runtime + Model Armor) or Azure (Foundry + AI Search + Content Safety), turnkey RAG, guardrails, and tracing in one bill.",
-    "bestOfBreed": "Cohere Embed/Rerank + Pinecone for retrieval, Anthropic/OpenAI for generation, LlamaIndex for ingestion, Langfuse for eval, Cloudflare/Vercel for hosting, Llama Guard for moderation.",
-    "why": "Support agents live or die on retrieval quality (Cohere Rerank) and trustworthiness (guardrails + citations). They are latency-sensitive but rarely long-running, so durability and sandboxing matter less."
+    "trigger": "building a customer-support or grounded RAG chat agent over internal docs that requires low latency and PII/hallucination guardrails",
+    "singleProvider": "Google Cloud (Vertex AI Search + Gemini Flash + Gemini Enterprise Agent Platform / Agent Runtime + Model Armor) or Microsoft Azure (Foundry + AI Search + Content Safety) bundle managed RAG, guardrails, and tracing in one account.",
+    "multiVendor": "Cohere Embed/Rerank + Pinecone (or Weaviate) for retrieval, Anthropic or OpenAI for generation, LlamaIndex for document ingestion, Langfuse for evals, Cloudflare or Vercel for hosting, and Llama Guard for moderation.",
+    "why": "Support agents depend on retrieval quality (embeddings, reranking, and citations) and output safety (PII filtering and policy guardrails). They are latency-sensitive but rarely long-running, so durable execution and code sandboxes are usually secondary."
   },
   {
     "skillName": "coding-agent",
     "title": "Coding agent (sandboxed code execution)",
     "pageSlug": "coding-agent",
     "anchor": "Secure compute & sandboxing",
-    "trigger": "the user is building a coding agent that writes and runs code, edits files, may run for many minutes, and must be isolated from their infrastructure",
-    "singleProvider": "OpenAI (Agents SDK + Code Interpreter) or Anthropic (Claude Agent SDK + code execution + Managed Agents), but you still need a hosting layer.",
-    "bestOfBreed": "Claude/GPT for the model, OpenAI/Claude Agent SDK or LangGraph for the loop, E2B or Modal Sandboxes for execution, Fly Sprites if the workspace must persist between turns, Temporal for long jobs, Langfuse for traces.",
-    "why": "The sandbox is the non-negotiable primitive. Never run model-written code in your process. E2B is the portable default; pair with a strong coding model and durable execution because coding tasks are long and failure-prone."
+    "trigger": "building a coding agent that writes and runs code in an isolated sandbox over multi-minute runs",
+    "singleProvider": "Anthropic (Claude Agent SDK + code execution + Managed Agents) or OpenAI (Agents SDK + Code Interpreter), paired with an external hosting layer for your agent process.",
+    "multiVendor": "Anthropic or OpenAI for the model, Claude Agent SDK, OpenAI Agents SDK, or LangGraph for the loop, E2B or Modal Sandboxes for isolated execution (or Fly.io Sprites when workspace state must persist between turns), Temporal for long runs, and Langfuse for traces.",
+    "why": "An isolated sandbox is non-negotiable whenever a model writes and executes code; never run model-generated code in your host process. Pair the sandbox with durable execution when coding tasks span many minutes or require retries."
   },
   {
     "skillName": "back-office-workflow-agent",
     "title": "Long-running back-office workflow agent (durable, human-in-the-loop)",
     "pageSlug": "back-office-workflow",
     "anchor": "Durable execution + identity",
-    "trigger": "the user is building a long-running back-office or business-process agent (onboarding, claims, procurement) that runs hours-to-weeks with human approval gates",
-    "singleProvider": "AWS (AgentCore Runtime + Step Functions + Memory + Identity), the strongest first-party durable + identity story.",
-    "bestOfBreed": "Temporal as the durable backbone, LangGraph or OpenAI Agents SDK for the loop, Composio (or Workato when the systems of record are deep enterprise apps like SAP/Oracle/Workday) for tool actions and event triggers, Pinecone/Mem0 for memory, scoped identity via the host cloud, Langfuse for audit.",
-    "noCodeOption": "For enterprise teams that prefer to buy rather than build, Workato alone covers the integrations, triggers, no-code agent layer, approvals, and governance, at the cost of developer flexibility and six-figure contact-sales pricing.",
-    "why": "Durability and human-in-the-loop are the whole point. Temporal's deterministic replay guarantees the process never loses progress across crashes, deploys, and week-long waits; scoped identity matters because the agent touches real systems of record."
+    "trigger": "building a long-running back-office or business-process agent (onboarding, claims, procurement) running hours to weeks with human approval gates",
+    "singleProvider": "AWS (AgentCore Runtime + Step Functions + Memory + Identity) combines durable wait-for-callback workflows with per-agent workload identity in one cloud.",
+    "multiVendor": "Temporal for deterministic durable execution, LangGraph or OpenAI Agents SDK for the loop, Composio or Workato for authenticated SaaS/ERP actions and event triggers, Pinecone or Mem0 for memory, host-cloud scoped identity, and Langfuse for audit traces.",
+    "noCodeOption": "For teams preferring a visual builder over a developer SDK, Workato covers enterprise connectors, triggers, no-code agents, approvals, and governance under quote-based enterprise pricing.",
+    "why": "Durability and human-in-the-loop approvals drive the architecture. Durable workflow engines preserve progress across crashes, deploys, and multi-day waits, while scoped identity protects external systems of record."
   },
   {
     "skillName": "realtime-voice-agent",
     "title": "Real-time voice / low-latency agent",
     "pageSlug": "realtime-voice",
     "anchor": "Low latency",
-    "trigger": "the user is building a real-time voice or low-latency agent needing sub-second responses, streaming audio, and tool calls in the loop",
-    "singleProvider": "OpenAI (Realtime API + Agents SDK), the most mature real-time voice stack.",
-    "bestOfBreed": "Groq for ultra-low-latency text inference, OpenAI Realtime / a TTS-STT provider for audio, a lightweight loop, Cloudflare Workers at the edge for minimal network latency, minimal RAG (precomputed/cached).",
-    "why": "Every millisecond counts. Groq's LPU inference and Cloudflare's edge proximity minimize latency; keep RAG and durability out of the hot path (precompute, cache, or defer)."
+    "trigger": "building a real-time voice or low-latency agent needing sub-second responses, streaming audio, and tool calls in the hot path",
+    "singleProvider": "OpenAI (Realtime API + Agents SDK) provides streaming audio I/O and tool calling in one API surface.",
+    "multiVendor": "Groq for low-latency text inference, OpenAI Realtime or a dedicated STT/TTS provider for audio, a lightweight loop hosted on Cloudflare Workers at the edge to minimize network hops, and precomputed or cached context.",
+    "why": "Latency budgets dominate every turn. Edge hosting and low-latency inference minimize round-trip delay, while heavy RAG lookups and durable workflow checkpoints belong off the hot path (precomputed, cached, or deferred)."
   },
   {
     "skillName": "enterprise-analytics-agent",
     "title": "Enterprise data agent (governed warehouse data)",
     "pageSlug": "enterprise-data-agent",
     "anchor": "Governed identity",
-    "trigger": "the user is building an agent that answers over sensitive structured + unstructured enterprise data and must respect existing access controls and produce an audit trail",
-    "singleProvider": "Snowflake Cortex Agents (data in Snowflake) or Databricks Mosaic AI (data in the lakehouse), agents run inside the data's RBAC perimeter with On-Behalf-Of identity.",
-    "bestOfBreed": "Generally NOT recommended here. The governance value comes from keeping the agent inside the data boundary. Add Langfuse/MLflow for eval and Cohere Rerank if retrieval quality needs a boost.",
-    "why": "For regulated data, the On-Behalf-Of identity model (tools execute with the requesting user's exact permissions) and the single governance/lineage boundary outweigh best-of-breed gains. Crossing vendor boundaries here means re-solving data governance yourself."
+    "trigger": "building an enterprise analytics agent answering over sensitive structured and unstructured warehouse data under existing access controls and audit trails",
+    "singleProvider": "Databricks Mosaic AI (for lakehouse data in Unity Catalog) or Snowflake Cortex Agents (for data in Snowflake) execute inside the data perimeter with On-Behalf-Of or RBAC identity.",
+    "multiVendor": "Crossing vendor boundaries requires re-implementing row and column governance outside the warehouse; teams augmenting an in-perimeter platform commonly add Langfuse or MLflow for evals and Cohere Rerank when retrieval quality needs extra tuning.",
+    "why": "For regulated warehouse data, executing tools with the requesting user's exact permissions (On-Behalf-Of or RBAC) inside one lineage and audit boundary is the central constraint."
   },
   {
     "skillName": "indie-fast-ship-agent",
     "title": "Indie / solo-dev fast-to-ship agent",
     "pageSlug": "indie-fast-ship",
     "anchor": "Idle-cheap hosting",
-    "trigger": "the user is a solo developer who wants to ship an agent this week, keep idle cost near zero, and minimize moving parts",
-    "singleProvider": "Vercel (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) or Supabase (Postgres + pgvector + Edge Functions + Queues + Auth), one account, batteries included.",
-    "bestOfBreed": "Vercel AI Gateway (one key to all models) + AI SDK loop + Supabase for memory/RAG/auth + E2B if it runs code + Langfuse free tier for traces.",
-    "why": "Solo developers optimize for time-to-ship and idle-cheap billing. Vercel's AI SDK + AI Gateway + Fluid compute (active-CPU billing) and Supabase's all-in-Postgres backend minimize integration work and idle cost; reach for E2B/Langfuse only when needed."
+    "trigger": "building an agent as a solo developer or small team optimizing for minimal setup and low idle cost",
+    "singleProvider": "Supabase (Postgres + pgvector + Edge Functions + Queues + Auth) or Vercel (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) consolidate most primitives under one account.",
+    "multiVendor": "Vercel AI Gateway (one key across models) + AI SDK loop + Supabase for Postgres/pgvector memory and auth, adding E2B when code execution is required and Langfuse's free tier for traces.",
+    "why": "Small teams typically optimize for few moving parts and usage-based billing with low idle cost. Active-CPU or scale-to-zero runtimes and consolidated Postgres backends reduce operational overhead, leaving specialized sandboxes or observability as opt-in additions."
   }
 ]

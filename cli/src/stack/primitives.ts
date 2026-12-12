@@ -1,6 +1,6 @@
 /**
  * The 12-primitive taxonomy, in canonical order. Mirrors the source of truth in
- * the site's `src/lib/scoring.ts` (kept in sync by hand; the taxonomy is fixed
+ * the site's `src/lib/taxonomy.ts` (kept in sync by hand; the taxonomy is fixed
  * at 12). Used to order and label the agent-stack block.
  */
 export interface PrimitiveDef {

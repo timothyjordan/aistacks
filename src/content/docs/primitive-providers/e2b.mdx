@@ -1,14 +1,14 @@
 ---
 title: E2B
-description: The canonical secure code sandbox, Firecracker microVMs for running AI-generated or untrusted code, framework-agnostic and open source.
+description: Open-source Firecracker microVM sandboxes for running AI-generated or untrusted code, framework-agnostic and open source.
 providerType: primitive
 owns: Secure compute & sandboxing
 position: Open-source infrastructure for running AI-generated/untrusted code in Firecracker microVM sandboxes (each gets its own kernel and KVM hardware isolation), boots in well under a second, controllable via Python/JS SDKs.
 lastVerified: 2026-12-11
 pricingUrl: https://e2b.dev/pricing
 primitives:
-  sandbox: 3
-  identity: 2
+  sandbox: ga
+  identity: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -23,8 +23,7 @@ boots in well under a second, controllable via Python/JS SDKs.
 
 ## Where it plugs in
 
-LLM/framework-agnostic: the go-to sandbox for OpenAI, Anthropic, CrewAI (which explicitly
-recommends it), smolagents, and custom loops. Code Interpreter SDK (stateful sessions, streamed
+LLM- and framework-agnostic; integrates with OpenAI, Anthropic, CrewAI (whose docs point to E2B and Modal), smolagents, and custom loops. Code Interpreter SDK (stateful sessions, streamed
 stdout/charts), Desktop Sandbox (GUI computer-use), custom templates (prebuilt MCP servers),
 pause/resume persistence (filesystem + full memory state), **E2B Secrets** (egress-proxy header
 injection keeping credentials out of sandbox filesystems), **Workload Identity** (GA Nov 2026,
@@ -48,7 +47,6 @@ separately.
 - A sandbox primitive (plus sandbox workload identity/secrets), no LLM/runtime/memory/RAG/guardrails.
 - Paused sandboxes still accrue storage cost.
 
----
 
-E2B is the portable default for the [coding-agent stack](/use-cases/coding-agent/). Compare it with
+E2B appears as a sandbox option in the [coding-agent architecture example](/use-cases/coding-agent/). Compare it with
 Modal Sandboxes and Fly Sprites in the [per-primitive comparison](/compare/#5--secure-compute--sandboxing).

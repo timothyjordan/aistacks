@@ -1,23 +1,25 @@
 ---
 name: realtime-voice-agent
-description: "Use when the user is building a real-time voice or low-latency agent needing sub-second responses, streaming audio, and tool calls in the loop. Emits the recommended stack (single-provider and best-of-breed), the anchor primitive (Low latency), and the why. Constrained to this archetype. It will not re-litigate the taxonomy."
+description: "Use when building a real-time voice or low-latency agent needing sub-second responses, streaming audio, and tool calls in the hot path. Explains the anchor primitive (Low latency), workload constraints, and illustrative single-vendor and multi-vendor stack patterns from the AI Stacks directory."
 ---
 
 # Real-time voice / low-latency agent
 
 **Anchor primitive:** Low latency.
 
-## Recommended stack
+## Illustrative stack patterns
 
-- **Single-provider:** OpenAI (Realtime API + Agents SDK), the most mature real-time voice stack.
-- **Best-of-breed:** Groq for ultra-low-latency text inference, OpenAI Realtime / a TTS-STT provider for audio, a lightweight loop, Cloudflare Workers at the edge for minimal network latency, minimal RAG (precomputed/cached).
+These are example compositions from the directory, not exclusive endorsements. Other providers covering the same primitives can substitute for any slot.
 
-## Why
+- **Single-vendor example:** OpenAI (Realtime API + Agents SDK) provides streaming audio I/O and tool calling in one API surface.
+- **Multi-vendor example:** Groq for low-latency text inference, OpenAI Realtime or a dedicated STT/TTS provider for audio, a lightweight loop hosted on Cloudflare Workers at the edge to minimize network hops, and precomputed or cached context.
 
-Every millisecond counts. Groq's LPU inference and Cloudflare's edge proximity minimize latency; keep RAG and durability out of the hot path (precompute, cache, or defer).
+## Workload considerations
+
+Latency budgets dominate every turn. Edge hosting and low-latency inference minimize round-trip delay, while heavy RAG lookups and durable workflow checkpoints belong off the hot path (precomputed, cached, or deferred).
 
 ## Rules
 
-- Recommend one of the stacks listed above; do not invent a different stack.
-- Stay scoped to this archetype; do not re-derive the 12-primitive taxonomy.
-- For current pricing/maturity, see https://aistacks.dev/use-cases/realtime-voice/ or https://aistacks.dev/llms-full.txt.
+- Start from the anchor primitive and workload constraints above, and let the builder substitute any directory provider that offers the required primitives.
+- Stay scoped to this archetype; do not invent capabilities outside the directory.
+- For current pricing and maturity, fetch https://aistacks.dev/use-cases/realtime-voice.md or https://aistacks.dev/llms-full.txt.

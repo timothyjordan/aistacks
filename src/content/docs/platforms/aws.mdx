@@ -1,31 +1,31 @@
 ---
 title: "AWS: Bedrock AgentCore"
-description: "The most modular hyperscaler agent platform: independently-usable, framework-agnostic services for runtime, memory, gateway, identity, sandbox, and observability."
+description: "A modular hyperscaler agent platform: independently-usable, framework-agnostic services for runtime, memory, gateway, identity, sandbox, and observability."
 providerType: platform
-position: "The most modular hyperscaler offering: a set of independently-usable, framework-agnostic services that work with any framework and any model, in or outside Bedrock."
+position: "A modular hyperscaler offering: a set of independently-usable, framework-agnostic services that work with any framework and any model, in or outside Bedrock."
 lastVerified: 2026-12-11
 pricingUrl: https://aws.amazon.com/bedrock/agentcore/pricing/
 skill: build-on-aws
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 3
-  sandbox: 3
-  memory: 3
-  rag: 3
-  identity: 3
-  observability: 3
-  guardrails: 3
-  deploy: 3
-  triggers: 2
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: ga
+  sandbox: ga
+  memory: ga
+  rag: ga
+  identity: ga
+  observability: ga
+  guardrails: ga
+  deploy: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** The most *modular* hyperscaler offering. **Bedrock AgentCore** (GA October 2025) is a
+**Position:** A *modular* hyperscaler offering. **Bedrock AgentCore** (GA October 2025) is a
 set of independently-usable, framework-agnostic services: Runtime, Harness, Memory, Gateway,
 Identity, Browser, Code Interpreter, Observability, Policy, Evaluations. It works with any framework
 (Strands, LangGraph, CrewAI, LlamaIndex, OpenAI Agents SDK, Google ADK) and any model in or outside
@@ -50,7 +50,9 @@ Bedrock.
 
 ## Cost
 
-*As of December 2026, confirmed against the AWS pricing page.* Runtime V2 microVMs consumption-based billing: $0.1276/vCPU-hour + $0.0169/GB-hour (Arm; v1 Runtime, Browser, and Code Interpreter remain $0.0895/vCPU-hour + $0.00945/GB-hour), with idle CPU scaling to zero and dynamic memory reclamation. Short-term memory uses consumption-based pricing: $1.00/GB ingested (12 KB min, 64 KB max per event), $0.20/GB retrieved, $0.10/GB-month stored. Long-term memory: $0.75/1,000 records-month built-in ($0.25 self-managed), $0.50/1,000 retrievals. Gateway: $0.005/1,000 tool invocations. Identity: included via AgentCore Runtime or Gateway ($0.010/1,000 standalone token/API-key requests). Policy: $0.000025/authorization plus $0.13/1,000 input tokens for natural language Cedar authoring. Bedrock model inference and CloudWatch billed separately.
+*As of December 2026, confirmed against the AWS pricing page.* Runtime V2 microVMs use consumption-based billing: $0.1276/vCPU-hour + $0.0169/GB-hour (Arm; v1 Runtime, Browser, and Code Interpreter remain $0.0895/vCPU-hour + $0.00945/GB-hour), with idle CPU scaling to zero and dynamic memory reclamation. Short-term memory bills $1.00/GB ingested (12 KB min, 64 KB max per event), $0.20/GB retrieved, and $0.10/GB-month stored; long-term memory bills $0.75/1,000 records-month built-in ($0.25 self-managed) and $0.50/1,000 retrievals.
+
+Gateway bills $0.005/1,000 tool invocations, Identity is included via AgentCore Runtime or Gateway ($0.010/1,000 standalone token/API-key requests), and Policy bills $0.000025/authorization plus $0.13/1,000 input tokens for natural language Cedar authoring. Bedrock model inference and CloudWatch are billed separately.
 
 ## Pitfalls
 
@@ -59,9 +61,7 @@ Bedrock.
 3. Full value assumes you are already on AWS (IAM, CloudWatch, Cognito).
 4. Default active concurrent session quotas are 5,000 in US East (N. Virginia) and US West (Oregon) and 2,500 in other supported regions; higher concurrency requires a quota request.
 
----
 
-Building only on AWS? Install the **[`build-on-aws`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-aws)**
-agent skill, which constrains an agent to AWS primitives and names what you must bring yourself.
-Want to mix AWS with best-of-breed pieces? See the [per-primitive comparison](/compare/) and the
-[back-office workflow stack](/use-cases/back-office-workflow/), where AWS is the single-provider pick.
+Building on AWS? Install the [`build-on-aws`](/skills/) skill to scope an agent to AWS primitives and surface gaps.
+Combining AWS with other providers? See the [per-primitive comparison](/compare/) and the
+[back-office workflow architecture](/use-cases/back-office-workflow/), where AWS appears as a single-vendor example.

@@ -1,21 +1,38 @@
 ---
-title: Sources
-description: How claims in this directory are sourced and verified.
+title: Sources and methodology
+description: How capability, pricing, and market claims in AI Stacks are verified and kept neutral.
 ---
 
-All capability and pricing claims in this directory are anchored to each provider's own
-documentation (primary sources), supplemented by named analyst firms, developer surveys, and
-independent benchmarks (third-party sources). Sources were checked **as of December 2026** (see each
-provider page's `lastVerified` date); figures flagged "hedged" or "unconfirmed" on a provider page
-could not be verified from a primary source at that time.
+AI Stacks is a factual reference directory, not a rating or ranking service. Every provider entry
+records what services exist, their maturity state (`ga`, `partial`, `preview`, or `none`), public
+pricing as of the verification date, and documented limitations. Providers are listed alphabetically
+in comparison tables and skills.
 
-Each provider page carries a **Last verified** date and a canonical `pricingUrl` in its frontmatter.
-Pages past the 90-day staleness threshold render a "may be out of date" banner. See the
-[changelog](/changelog/) for what has changed and when.
+## Primary provider sources
 
-:::note[Full source list]
-The complete per-provider source list (primary provider docs plus market/analyst sources) is
-migrated from the seed report in a follow-up. For now, every page links its primary docs inline and
-exposes its `pricingUrl`. The machine-readable [`llms-full.txt`](/llms-full.txt) carries the full
-content for agents.
-:::
+All capability and pricing claims are checked against each provider's own documentation and pricing
+pages. Sources were verified **as of December 2026** (see each provider page's `lastVerified` date);
+figures marked "hedged" or "unconfirmed" on a provider page could not be confirmed from a primary
+source at that time.
+
+Every provider page displays its **Last verified** date at the top of the page (and in its raw
+`.md` mirror). Whenever a provider publishes a public pricing page, that `pricingUrl` is linked
+directly next to the verification date. Two entries omit `pricingUrl` by design: **Model Context
+Protocol (MCP)** is a free open specification, and **Workato** is quote-based with no public pricing
+page.
+
+Pages past the 90-day staleness threshold automatically render a staleness warning. See the
+[changelog](/changelog/) for dated updates.
+
+## Market and analyst sources
+
+Market context cited on the home page comes from published Gartner press releases:
+
+- [Gartner Forecasts Worldwide AI Spending to Grow 47% in 2026 (May 19, 2026)](https://www.gartner.com/en/newsroom/press-releases/2026-05-19-gartner-forecasts-worldwide-ai-spending-to-grow-47-percent-in-2026): projects `$206.5 billion` in AI agent software spending in 2026.
+- [Gartner Predicts Over 40% of Agentic AI Projects Will Be Canceled by End of 2027 (June 25, 2025)](https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027): cites escalating costs, unclear business value, and inadequate risk controls.
+
+## Machine-readable access
+
+Agents can read the complete directory via [`/llms.txt`](/llms.txt), [`/llms-full.txt`](/llms-full.txt),
+[`/sitemap.md`](/sitemap.md), or by appending `.md` to any docs route (such as
+[`/platforms/aws.md`](/platforms/aws.md)).

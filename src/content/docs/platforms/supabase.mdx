@@ -7,18 +7,18 @@ lastVerified: 2026-12-11
 pricingUrl: https://supabase.com/pricing
 skill: build-on-supabase
 primitives:
-  model: 1
-  runtime: 0
-  tools: 2
-  durable: 3
-  sandbox: 0
-  memory: 3
-  rag: 3
-  identity: 3
-  observability: 2
-  guardrails: 0
-  deploy: 3
-  triggers: 3
+  model: preview
+  runtime: none
+  tools: partial
+  durable: ga
+  sandbox: none
+  memory: ga
+  rag: ga
+  identity: ga
+  observability: partial
+  guardrails: none
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. DB compute doesn't auto-scale on Pro/Team. Spikes need manual resizing.
 4. Vault decrypted-view grants plaintext to anyone with the SQL privilege. RLS/role hygiene is essential.
 
----
 
-Building only on Supabase? Install the **[`build-on-supabase`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-supabase)**
-agent skill, which constrains an agent to Supabase primitives and names what you must bring yourself.
-Want to mix Supabase with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Supabase? Install the [`build-on-supabase`](/skills/) skill to scope an agent to Supabase primitives and surface gaps.
+Combining Supabase with other providers? See the [per-primitive comparison](/compare/).

@@ -3,10 +3,11 @@
 > **Status: invite-only alpha.** The repository is private and the site is password-gated while we
 > refine it. Public launch is a later, separate step.
 
-An open-source, **agent-readable** directory of the primitives, platforms, and canonical building
-blocks for production AI agents. It scores 15 end-to-end platforms and 16 canonical primitive
-providers against a fixed **12-primitive taxonomy**, then ships the recommendations as both rendered
-docs and installable, constrained **agent skills**.
+An open-source, **agent-readable** directory mapping the primitives, platforms, and specialist
+building blocks for production AI agents. It documents 15 end-to-end platforms and 16 specialist
+primitive providers against a fixed **12-primitive taxonomy** using factual availability and
+maturity states (no numeric ratings or leaderboards), then ships the directory as both rendered
+docs and installable, scoped **agent skills**.
 
 Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.build), with
 [Pagefind](https://pagefind.app) search, [`llms.txt`](https://llmstxt.org) generation, per-page
@@ -20,13 +21,13 @@ The site is *about* building for agents, so it is built to be read *by* agents:
   `/platforms/aws.md`), so an agent can fetch the exact source of one page without scraping HTML.
 - **Site-wide `llms.txt`.** `/llms.txt`, `/llms-full.txt`, and `/llms-small.txt` are generated at
   build time from the same content.
-- **Installable skills.** The recommendations ship as `SKILL.md` files under `plugin/skills/`, generated
-  from the same page frontmatter that drives the comparison tables, so they can never contradict
+- **Installable skills.** The directory ships as `SKILL.md` files under `plugin/skills/`, generated
+  from the same page frontmatter that drives the capability matrix, so skills stay aligned with
   the docs.
 
 ## Install the skills
 
-The skills install into your coding agents via the [`aistacks`](./cli) CLI:
+Requires **Node.js 22+**. The skills install into your coding agents via the [`aistacks`](./cli) CLI:
 
 ```sh
 npx aistacks install      # pick which skills + which agents, then install
@@ -40,9 +41,10 @@ removals only touch AI Stacks skills. See [`cli/README.md`](./cli/README.md) for
 
 ## Compose your stack
 
-A guided composer turns the directory into an editable stack definition. After installing, ask your
-agent to **"compose my agent stack"** (or run `/define-agent-stack`): it walks the 12 primitives,
-recommends a provider for each (you confirm or override), and writes an owned block to your project's
+A guided composer turns the directory into an editable stack definition. After installing
+`define-agent-stack`, invoke `/define-agent-stack` (Claude Code) or ask your agent to **"compose
+my agent stack"** (any supported agent): it walks the 12 primitives, shows directory options and
+trade-offs neutrally so you choose or skip each slot, and writes an owned block to your project's
 `AGENTS.md`: a decision record, a build spec, and config every coding agent already reads. It's
 editable and re-runnable (the YAML header is the source of truth), and the rest of your `AGENTS.md`
 is never touched. Under the hood it uses `aistacks stack apply` / `aistacks stack show`; see
@@ -50,19 +52,19 @@ is never touched. Under the hood it uses `aistacks stack apply` / `aistacks stac
 
 ## Single source of truth
 
-Each provider page carries frontmatter with a 0–3 score per primitive. That frontmatter drives
-**everything** else:
+Each provider page carries frontmatter with a factual maturity state (`ga`, `partial`, `preview`, or
+`none`) per primitive. That frontmatter drives **everything** else:
 
-```
+```text
 src/content/docs/**/*.mdx (frontmatter)
         │
-        ├─► CoverageMap / SelfSufficiencyMatrix components (rendered tables)
+        ├─► CoverageMap component (alphabetical capability matrix)
         ├─► llms.txt / llms-full.txt (starlight-llms-txt)
         ├─► per-page .md equivalents (src/pages/[...slug].md.ts)
         └─► plugin/skills/ (scripts/generate-skills.ts → committed SKILL.md files)
 ```
 
-Change a score on one page and the matrices, the machine-readable copies, and (after
+Change a maturity state on one page and the matrix, the machine-readable copies, and (after
 `npm run generate:skills`) the skills all update from that one edit.
 
 ## Commands
@@ -82,22 +84,29 @@ Change a score on one page and the matrices, the machine-readable copies, and (a
 
 ## Project structure
 
-```
+```text
 src/
+  pages/
+    index.astro                Custom landing page
+    [...slug].md.ts            Per-page raw-Markdown equivalents
+    sitemap.md.ts              Markdown sitemap
   content/docs/
-    index.mdx                  Overview + executive summary
+    about.mdx                  About, methodology, and open-core licensing
     primitives.mdx             The 12-primitive taxonomy
+    skills.mdx                 Skills installer and stack composer guide
     platforms/*.mdx            15 end-to-end platform pages
-    primitive-providers/*.mdx  16 canonical primitive-provider pages
-    compare.mdx                Coverage map + self-sufficiency matrix + per-primitive picks
-    use-cases/*.mdx            6 use-case stacks
-    sources.mdx, changelog.mdx
-  components/                  CoverageMap, SelfSufficiencyMatrix, LastVerified
-  lib/                         scoring.ts (pure taxonomy helpers), skills.ts (pure skill builders)
-  pages/[...slug].md.ts        Per-page raw-Markdown equivalents
+    primitive-providers/*.mdx  16 specialist primitive-provider pages
+    compare.mdx                Alphabetical capability matrix + per-primitive breakdown
+    use-cases.mdx, use-cases/  Overview + 6 illustrative use-case architectures
+    glossary.mdx, sources.mdx, changelog.mdx
+  components/                  CoverageMap, LastVerified, Analytics, Head, landing/*
+  lib/                         taxonomy.ts (pure taxonomy helpers), skills.ts (pure skill builders)
+cli/                           The `aistacks` CLI package (skill installer + `stack apply/show`)
+commands/                      Bundled slash commands (`define-agent-stack.md`)
+static-skills/                 Hand-authored skills copied into `plugin/skills/` on generation
 scripts/generate-skills.ts     Skills generator (IO)
 data/use-cases.json            Use-case archetype data
-plugin/skills/                 Generated, committed SKILL.md files (3 families)
+plugin/skills/                 Generated + authored SKILL.md files (3 families)
 templates/provider.mdx         Provider page template (see CONTRIBUTING.md)
 ```
 

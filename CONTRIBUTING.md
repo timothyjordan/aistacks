@@ -13,44 +13,46 @@ not here. See [CLAUDE.md](./CLAUDE.md) for the public/private boundary.
 
 Adding a provider is a repeatable, gated flow, not a rewrite.
 
-1. **Decide platform vs. primitive vs. reject.** Run the candidate through the same fit gate used
-   for every entry: is it a credible end-to-end **platform**, a canonical single-**primitive**
-   provider, or not commensurate with peers? Record the verdict in the PR description. (Workato is
-   the worked example of a primitive admission; Kaggle, of a documented rejection.)
-2. **Research it from primary sources.** Capture the offering-per-primitive, pricing, and maturity
-   from the provider's own docs. Flag anything you could not confirm from a primary source.
+1. **Decide platform vs. primitive vs. reject.** Run the candidate through the fit gate: is it a
+   multi-primitive **platform**, a focused **primitive** provider, or outside the scope of agent
+   infrastructure? Record the verdict in the PR description. (Workato is the worked example of a
+   primitive admission; Kaggle, of a documented rejection.)
+2. **Research it from primary sources.** Capture the offering per primitive, pricing, and maturity
+   from the provider's own docs. Flag anything you could not confirm from a primary source. Keep
+   prose neutral and factual (no numeric grades, leaderboard claims, or promotional superlatives).
 3. **Create the page from the template.** Copy [`templates/provider.mdx`](./templates/provider.mdx)
    to `src/content/docs/platforms/<slug>.mdx` or `src/content/docs/primitive-providers/<slug>.mdx`
-   and fill in the frontmatter, especially the `primitives` scores (0–3) and `lastVerified`. The
-   coverage map and matrix pick it up automatically.
+   and fill in the frontmatter, especially the `primitives` maturity map (`ga`, `partial`, `preview`,
+   or `none`), `lastVerified`, and `pricingUrl` (when public). The capability matrix picks it up
+   automatically in alphabetical order.
 4. **Regenerate skills and verify.** Run `npm run generate:skills`, then `npm run build` and
    `npm run check`. The build must pass; `git diff` on `plugin/skills/` should reflect only your change.
 5. **Open a PR** with the [data-change template](./.github/PULL_REQUEST_TEMPLATE/data-change.md)
    (add `?template=data-change.md` to the compare URL). Include the fit-gate verdict and a
-   primary-source citation, with a quoted line, for every score. No source, no merge.
+   primary-source citation, with a quoted line, for every capability or pricing claim. No source, no merge.
 
-## Scoring heuristic
+## Maturity states
 
-Score each primitive against this scale (used everywhere):
+Record each primitive using one of four factual availability states (used everywhere):
 
-| Score | Meaning |
+| State | Meaning |
 | :---: | :------ |
-| 0 | Not offered (bring your own) |
-| 1 | Preview / partner / beta |
-| 2 | GA but partial or adjacent |
-| 3 | Strong first-party, GA |
+| `none` | Not offered (bring your own) |
+| `preview` | Preview, beta, or partner offering |
+| `partial` | GA via general, partial, or adjacent services |
+| `ga` | First-party GA product |
 
 For a **primitive provider**, set only the primitive(s) it actually addresses and omit the rest
-(they default to 0). For a **platform**, set all 12.
+(they default to `none`). For a **platform**, set all 12.
 
 ## Keep it fresh
 
 Prices and maturity in this space change monthly. If you touch a provider page, update its
-`lastVerified` date. Pages past 90 days render a "may be out of date" banner. Record notable changes
-(new providers, score changes, preview to GA transitions, renames) in
+`lastVerified` date. Pages past 90 days render a staleness warning. Record notable changes
+(new providers, maturity updates, preview-to-GA transitions, renames) in
 [`src/content/docs/changelog.mdx`](./src/content/docs/changelog.mdx).
 
-**Every data change is a PR with citations.** New entries, score changes, price updates, maturity
+**Every data change is a PR with citations.** New entries, capability updates, price updates, maturity
 transitions, and renames use the
 [data-change PR template](./.github/PULL_REQUEST_TEMPLATE/data-change.md), which requires a
 primary-source citation (a quoted line from the provider's own docs) and an updated `lastVerified`
@@ -69,9 +71,9 @@ npm run check          # astro check (types)
 npm test               # vitest
 ```
 
-## Editing the comparison logic or skills
+## Editing the taxonomy logic or skills
 
-- The pure taxonomy logic is in [`src/lib/scoring.ts`](./src/lib/scoring.ts); the pure skill-content
+- The pure taxonomy logic is in [`src/lib/taxonomy.ts`](./src/lib/taxonomy.ts); the pure skill-content
   builders are in [`src/lib/skills.ts`](./src/lib/skills.ts). Both are unit-tested under `tests/`.
 - If you change either, update or add tests and run `npm test` before committing.
 - Never hand-edit files under `plugin/skills/`. They are generated. Edit the page frontmatter (or

@@ -7,13 +7,13 @@ position: A Paris-based provider of open-weight and commercial models via La Pla
 lastVerified: 2026-12-11
 pricingUrl: https://mistral.ai/pricing
 primitives:
-  model: 3
-  runtime: 2
-  tools: 2
-  durable: 1
-  rag: 2
-  observability: 1
-  guardrails: 1
+  model: ga
+  runtime: partial
+  tools: partial
+  durable: preview
+  rag: partial
+  observability: preview
+  guardrails: preview
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -52,6 +52,5 @@ surcharges.
 - Managed Agents (durable execution and sandboxes) are public preview, and the Observability suite
   (Campaigns, LLM Judges, Datasets) remains in beta (`mistral.beta.observability`).
 
----
 
 Compare Mistral with the other model providers in the [per-primitive comparison](/compare/).

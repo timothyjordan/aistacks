@@ -9,7 +9,7 @@ description: "Use when the user is building a customer-support or grounded RAG c
 
 ## Recommended stack
 
-- **Single-provider:** Google Cloud (Vertex AI Search + Gemini Flash + Agent Engine + Model Armor) or Azure (Foundry + AI Search + Content Safety), turnkey RAG, guardrails, and tracing in one bill.
+- **Single-provider:** Google Cloud (Vertex AI Search + Gemini Flash + Gemini Enterprise Agent Platform / Agent Runtime + Model Armor) or Azure (Foundry + AI Search + Content Safety), turnkey RAG, guardrails, and tracing in one bill.
 - **Best-of-breed:** Cohere Embed/Rerank + Pinecone for retrieval, Anthropic/OpenAI for generation, LlamaIndex for ingestion, Langfuse for eval, Cloudflare/Vercel for hosting, Llama Guard for moderation.
 
 ## Why

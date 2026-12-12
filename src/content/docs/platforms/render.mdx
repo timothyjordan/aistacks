@@ -2,16 +2,16 @@
 title: "Render: PaaS"
 description: "A general-purpose Platform-as-a-Service to run agents: web services, workers, cron jobs, managed Postgres/Key Value, and the durable Render Workflows engine."
 providerType: platform
-position: A general-purpose PaaS to run agents, not an AI-native platform; no LLM inference, RAG, sandboxing, or guardrails, but solid deploy/scale/networking plus durable Render Workflows and cron/webhook triggers.
-lastVerified: 2026-06-17
+position: A general-purpose PaaS to run agents, not an AI-native platform; no LLM inference, RAG, or guardrails, but solid deploy, scaling, and networking plus GA durable Render Workflows, public-beta Render Sandboxes, and cron/webhook triggers.
+lastVerified: 2026-12-11
 pricingUrl: https://render.com/pricing
 skill: build-on-render
 primitives:
   model: 0
-  runtime: 1
+  runtime: 2
   tools: 0
-  durable: 2
-  sandbox: 0
+  durable: 3
+  sandbox: 1
   memory: 2
   rag: 0
   identity: 1
@@ -25,33 +25,33 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A general-purpose Platform-as-a-Service (web services, workers, cron jobs, managed Postgres/Key Value), an infrastructure layer to *run* agents, not an AI-native platform. **No LLM inference, RAG, sandboxing, or guardrails.** Its agent story centers on **Render Workflows** (public beta, April 2026), a durable task-orchestration engine pitched for agent logic, plus solid deploy/scale/networking and cron/webhook triggers.
+**Position:** A general-purpose Platform-as-a-Service (web services, workers, cron jobs, managed Postgres/Key Value), an infrastructure layer to *run* agents, not an AI-native platform. **No LLM inference, RAG, or guardrails.** Its agent story centers on **Render Workflows** (GA, December 2026), a durable task and Flow orchestration engine with Flex active-use billing, plus **Render Sandboxes** (public beta, November 2026) for untrusted code execution, solid deploy/scale/networking, and cron/webhook triggers.
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
 | Model / LLM access | **None**: run your own model server or call an external provider | none |
-| Runtime & orchestration | **Render Workflows**: durable orchestration where you define TS/Python tasks that chain/fan-out; pitched for agents but the loop/planning is your code | preview |
-| Tools & integrations | **None**: any tool integration is app code; outbound HTTP supported; no MCP | none |
-| Durable execution | **Render Workflows**: durable tasks that survive restarts, auto-retries, per-task isolated instances (≤24h/run); background workers; cron jobs | preview |
-| Secure compute / sandbox | **None**: services run in container-isolated instances but there's no ephemeral untrusted-code sandbox API | none |
+| Runtime & orchestration | **Render Workflows** (GA): durable orchestration where you define TS/Python tasks and Flows that chain or fan out; pitched for agents, though the loop and planning remain your code | GA |
+| Tools & integrations | **None**: any tool integration is app code; outbound HTTP supported; no hosted agent tool catalog (official MCP server manages Render infra) | none |
+| Durable execution | **Render Workflows** (GA): Flows replay saved step results on failure, `ctx.sleep` pauses up to 30 days without compute billing, auto-retries, isolated task instances; plus background workers and cron jobs | GA |
+| Secure compute / sandbox | **Render Sandboxes** (public beta): isolated, ephemeral microVM environments for untrusted or agent-generated code via CLI or Python/TS SDKs, with shared filesystems, credential brokering, public URLs, and custom Docker base images | preview |
 | State & memory | Render Postgres + Render Key Value (Redis-compatible) for thread state/queues. No agent-memory abstraction or managed vector store (pgvector is self-managed) | GA |
 | Knowledge / RAG | **None**: build it (pgvector on Render Postgres + external embeddings) | none |
 | Identity, auth & secrets | Env vars, secret files (≤1 MB), Environment Groups. No agent identity; no external secret-manager integration | GA |
 | Observability & eval | Dashboard logs/metrics + Metrics/Log Streams to OTel backends (New Relic, Honeycomb, Grafana). Infra-level only | GA |
 | Guardrails & safety | **None** (HIPAA-enabled workspaces exist for compliance, but no model-I/O guardrails) | none |
 | Deployment & scaling | Git-driven deploys of web/private services, workers, static sites, Docker; autoscaling (Pro+, ≤100 instances); private networking; free instances spin down after 15 min idle | GA |
-| Triggers & scheduling | **Cron Jobs** (5-field UTC), Deploy Hooks, Workspace Webhooks, Key-Value job queues drained by workers. (Workflows itself lacks native scheduling during beta: use a cron job) | GA |
+| Triggers & scheduling | **Cron Jobs** (5-field UTC), Deploy Hooks, Workspace Webhooks, Key-Value job queues drained by workers. (Workflows itself still lacks native scheduling: trigger via a Cron Job) | GA |
 
 ## Cost
 
-*As of June 2026, confirmed; new workspace plans effective April 23 2026.* Hobby $0 (free instances spin down after 15 min idle), Pro $25/mo (required for autoscaling, removes per-seat fees), Scale $499/mo. Services from Starter $7 / Standard $25. Postgres free 30 days then ~$6/mo; Key Value free 25 MB then ~$10/mo; disks $0.25/GB-mo. Workflows billed per-second compute + concurrency, queuing/retries free.
+*As of December 2026, confirmed.* Hobby $0 (free instances spin down after 15 min idle), Pro $25/mo (required for autoscaling, unlimited seats), Scale $499/mo. Services from Starter $7 / Standard $25. Postgres free 30 days then ~$6/mo; Key Value free 25 MB then ~$10/mo; disks $0.25/GB-mo. Workflows default Flex plan bills active usage at $0.20/active CPU-hr and $0.05/active GB-hr (plus $0.25/GB temporary state retention); fixed plans run $0.40/hr (2c-4g) to $2.50/hr (8c-32g).
 
 ## Pitfalls
 
-1. No first-party LLM, RAG, sandbox, guardrails, or agent-memory/vector: bring external APIs and build memory/retrieval yourself.
-2. Workflows is public beta: TS/Python only, no native scheduling, no PHI in HIPAA workspaces.
+1. No first-party LLM, RAG, guardrails, or agent-memory/vector: bring external APIs and build memory and retrieval yourself.
+2. Render Workflows (TS/Python only) still lacks native scheduling (trigger via Cron Jobs) and cannot run PHI in HIPAA-enabled workspaces. Render Sandboxes is still public beta.
 3. Free instances cold-start; free Postgres expires after 30 days.
 4. Autoscaling and metrics/log streaming both require Pro+; autoscaling is incompatible with attached disks.
 5. PaaS, not a serverless-functions platform: no per-request billing or sub-second function cold starts.

@@ -4,7 +4,7 @@ description: An AI-native cloud offering serverless and dedicated inference for 
 providerType: primitive
 owns: Model / LLM access (open-model inference at scale)
 position: An AI-native cloud providing serverless and dedicated inference for 200+ open-weight models behind one OpenAI-compatible API, plus fine-tuning (LoRA/full/DPO/RL) and reserved GPU endpoints.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://www.together.ai/pricing
 primitives:
   model: 3
@@ -29,10 +29,11 @@ vector store). Dedicated endpoints scale 2/4/8 GPUs on H100/H200/B200.
 
 ## Cost
 
-*As of June 2026.* Pay-per-token (e.g. DeepSeek V4 Pro $1.74/$3.48; GPT-OSS 20B $0.05/$0.20);
+*As of December 2026.* Pay-per-token (e.g. DeepSeek V4 Pro $1.74/$3.48; GPT-OSS 20B $0.05/$0.20;
+automatic prompt caching discounts on select serverless chat models; Batch API up to 50% off);
 embeddings ~$0.02/1M; Llama Guard 4 $0.20/1M; fine-tuning SFT $0.48–$2.90/1M (specialized up to
-$100/1M); dedicated 1×H100 $6.49/hr; Code Sandbox $0.0446/vCPU-hr; Code Interpreter $0.03/60-min
-session. New users get $25 credit (no monthly minimum).
+$100/1M); dedicated 1×H100 **$5.49/hr** (on-demand H100 GPU clusters from $3.99/hr); Code Sandbox
+$0.0446/vCPU-hr; Code Interpreter $0.03/60-min session.
 
 ## Pitfalls
 
@@ -40,7 +41,8 @@ session. New users get $25 credit (no monthly minimum).
 - Dedicated endpoints bill per minute even when idle until stopped.
 - Some models can be fine-tuned but not deployed as dedicated endpoints (check `list_hardware`
   first).
-- Flat per-token pricing with no cached-input discount.
+- Serverless prompt caching is limited to select chat models and is best-effort/short-lived on
+  shared infrastructure (dedicated endpoints enable isolated prompt caching by default).
 - No first-party vector store or long-term memory.
 
 ---

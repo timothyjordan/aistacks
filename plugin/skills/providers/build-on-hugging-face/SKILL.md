@@ -7,7 +7,7 @@ description: "Use when the team is committed to Hugging Face and wants to build 
 
 An end-to-end ML platform around the Hub with serverless Inference Providers, dedicated Endpoints, Spaces, and the open-source smolagents runtime; durable execution, identity, memory/RAG, and guardrails are left to you.
 
-Use this skill when you are locked to Hugging Face for an AI agent and want to assemble the whole stack from Hugging Face primitives. Self-sufficiency: **21/36** across the 12-primitive taxonomy.
+Use this skill when you are locked to Hugging Face for an AI agent and want to assemble the whole stack from Hugging Face primitives. Self-sufficiency: **23/36** across the 12-primitive taxonomy.
 
 ## Strong first-party: build on these
 
@@ -23,12 +23,12 @@ Use this skill when you are locked to Hugging Face for an AI agent and want to a
 - **Knowledge / RAG**: preview/partner
 - **Identity, auth & secrets**: GA but partial/adjacent
 - **Observability, eval & tracing**: GA but partial/adjacent
+- **Triggers, events & scheduling**: GA but partial/adjacent
 
 ## Gaps: you must bring these yourself
 
 - **Long-running / durable execution**: not offered
 - **Guardrails & safety**: not offered
-- **Triggers, events & scheduling**: not offered
 
 ## Rules
 

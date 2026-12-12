@@ -1,10 +1,10 @@
 ---
 title: Composio
-description: A managed tool/integration layer, 1,000+ toolkits (20,000+ tools) with the OAuth/API-key/token-refresh lifecycle handled per end user, delivered to agents via native SDKs or MCP.
+description: A managed tool/integration layer with 2,000+ app toolkits and end-user OAuth/API-key/token-refresh lifecycle handling, delivered to agents via native SDKs or MCP.
 providerType: primitive
 owns: Tools & integrations (authenticated connectors)
-position: A managed tool/integration layer, 1,000+ toolkits (20,000+ tools) with the OAuth/API-key/token-refresh lifecycle handled per end user, delivered to agents via provider-native SDKs or MCP.
-lastVerified: 2026-06-17
+position: A managed tool/integration layer with 2,000+ app toolkits and end-user OAuth/API-key/token-refresh lifecycle handling, delivered to agents via provider-native SDKs or MCP.
+lastVerified: 2026-12-11
 pricingUrl: https://composio.dev/pricing
 primitives:
   tools: 3
@@ -18,28 +18,36 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** Tools &amp; integrations (authenticated connectors) (primitive #3).
 
-A **managed tool/integration layer**: 1,000+ toolkits (20,000+ tools) with the
-OAuth/API-key/token-refresh lifecycle handled per end user, delivered to agents via provider-native
-SDKs (OpenAI/Anthropic/LangChain/CrewAI) or **MCP**. Adds managed auth, event triggers/webhooks,
-tool search, context management, and a sandboxed workbench.
+A **managed tool/integration layer**: 2,000+ app toolkits with the OAuth/API-key/token-refresh
+lifecycle handled per end user, delivered to agents via provider-native SDKs
+(OpenAI/Anthropic/LangChain/CrewAI) or **MCP**. Adds managed auth, event triggers/webhooks, **Tool
+Router** (GA) for dynamic tool discovery and routing, **Instant Tools** (agent access to paid tools
+via Composio-managed provider accounts without per-user credentials), context management, and a
+sandboxed workbench.
 
 ## Where it plugs in
 
-The integration + auth layer beneath any agent framework; generate an MCP URL bound to selected
-toolkits, or call `session.tools()` in a native SDK. **Rube** is a hosted MCP server connecting chat
-tools to 500+ apps from one URL.
+The integration + auth layer beneath any agent framework; connect via the managed MCP Gateway or
+Tool Router sessions (`session.tools()`) in a native SDK. **Rube** is a hosted MCP server connecting
+chat tools (Claude, Cursor, VS Code, ChatGPT) to 2,000+ apps from one endpoint.
 
 ## Cost
 
-*As of June 2026, confirmed.* Metered per tool call. "Totally Free" $0 (20K calls/mo); "Ridiculously
-Cheap" $29/mo (200K calls, $0.299/1k overage); "Serious Business" $229/mo (2M calls, $0.249/1k);
-Enterprise custom.
+*As of December 2026, confirmed.* Metered per tool call (meta tools such as tool search are free).
+**Hobby** $0/mo (hard-capped at 100K tool calls/mo including up to 20K on Composio-managed apps,
+50K trigger events/mo, up to 3 team members; pauses at limit); **Pro** $29/mo (100K tool calls/mo
+plus $29 monthly non-rolling usage credit, unlimited team members; overages $0.0003/call for own
+apps/API keys/MCP servers, $0.0005 to $0.01/call for Composio-managed apps past 20K); **Enterprise**
+custom (SSO, SCIM, customer-managed keys). Instant Tools bill against prepaid credits at provider
+rates.
 
 ## Pitfalls
 
 - Per-tool-call billing: high-frequency loops run up overage.
 - Triggers are webhook-only (need a public, signature-verifying endpoint), no built-in cron.
-- MCP servers only resolve accounts under their bound auth config.
+- MCP servers only resolve accounts under their bound auth config, and the legacy `mcp.composio.dev`
+  endpoint has been decommissioned in favor of managed MCP server configurations and Tool Router
+  sessions.
 - **MCP API-key enforcement is on by default for new orgs since March 2026** (can break older
   unauthenticated setups).
 - An integration/auth layer, not a runtime or model provider.

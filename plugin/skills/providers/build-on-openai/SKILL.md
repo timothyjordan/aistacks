@@ -7,7 +7,7 @@ description: "Use when the team is committed to OpenAI and wants to build an AI 
 
 A model-lab-turned-agent-platform built on the Responses API, Conversations API, and Agents SDK: strong on inference, the loop, and hosted tools, but not a hosting platform.
 
-Use this skill when you are locked to OpenAI for an AI agent and want to assemble the whole stack from OpenAI primitives. Self-sufficiency: **25/36** across the 12-primitive taxonomy.
+Use this skill when you are locked to OpenAI for an AI agent and want to assemble the whole stack from OpenAI primitives. Self-sufficiency: **24/36** across the 12-primitive taxonomy.
 
 ## Strong first-party: build on these
 
@@ -16,13 +16,13 @@ Use this skill when you are locked to OpenAI for an AI agent and want to assembl
 - **Tools & integrations**: strong first-party (GA)
 - **Secure compute & sandboxing**: strong first-party (GA)
 - **Knowledge / RAG**: strong first-party (GA)
-- **Observability, eval & tracing**: strong first-party (GA)
 - **Guardrails & safety**: strong first-party (GA)
 
 ## Partial / preview: use with care
 
 - **Long-running / durable execution**: GA but partial/adjacent
 - **State & memory**: GA but partial/adjacent
+- **Observability, eval & tracing**: GA but partial/adjacent
 
 ## Gaps: you must bring these yourself
 

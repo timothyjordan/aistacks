@@ -67,6 +67,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E tests
         run: npm run test:e2e
+      - name: E2E tests (with GA4 enabled)
+        env:
+          PUBLIC_GA_ID: G-TEST1234
+        run: npx playwright test e2e/analytics.spec.ts
 
   a14y:
     name: Agent-readability (a14y)
@@ -112,8 +116,9 @@ jobs:
         env:
           PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
         run: |
-          grep -q "googletagmanager.com/gtag/js?id=${PUBLIC_GA_ID}" dist/index.html
-          grep -q "googletagmanager.com/gtag/js?id=${PUBLIC_GA_ID}" dist/primitives/index.html
+          GA_ID=$(printf '%s' "$PUBLIC_GA_ID" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')
+          grep -q "googletagmanager.com/gtag/js?id=${GA_ID}" dist/index.html
+          grep -q "googletagmanager.com/gtag/js?id=${GA_ID}" dist/primitives/index.html
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

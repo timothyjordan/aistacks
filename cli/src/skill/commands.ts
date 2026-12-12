@@ -46,16 +46,25 @@ export function withMarker(content: string): string {
 
 /** Load the bundled slash commands from a commands root (*.md files). */
 export function loadCommands(fs: SkillFs, root: string): BundledCommand[] {
-  return fs
-    .listDir(root)
-    .filter((n) => n.endsWith('.md') && isSafeSkillName(n.replace(/\.md$/, '')) && isPathInside(join(root, n), root))
-    .sort()
-    .map((n) => {
-      const raw = fs.readText(join(root, n)) ?? '';
-      // Normalize away any marker so re-bundling stays stable.
-      const content = raw.replace(new RegExp(`\\n?${COMMAND_MARKER}\\n?`, 'g'), '\n').replace(/\n+$/, '\n');
-      return { name: n.replace(/\.md$/, ''), content };
-    });
+  const out: BundledCommand[] = [];
+  for (const n of fs.listDir(root).sort()) {
+    if (!n.endsWith('.md')) continue;
+    const name = n.replace(/\.md$/, '');
+    if (!isSafeSkillName(name)) continue;
+    const fullPath = join(root, n);
+    if (!isPathInside(fullPath, root)) continue;
+    const kind = fs.lstatKind(fullPath);
+    if (kind !== 'file' && kind !== 'symlink') continue;
+    const raw = fs.readText(fullPath);
+    if (raw === null) {
+      if (kind === 'symlink') continue;
+      throw new Error(`Unable to read bundled command "${name}" at "${fullPath}"`);
+    }
+    // Normalize away any marker so re-bundling stays stable.
+    const content = raw.replace(new RegExp(`\\n?${COMMAND_MARKER}\\n?`, 'g'), '\n').replace(/\n+$/, '\n');
+    out.push({ name, content });
+  }
+  return out;
 }
 
 export interface CommandPlanInput {

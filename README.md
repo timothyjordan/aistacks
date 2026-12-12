@@ -117,6 +117,12 @@ Google Analytics 4 is wired with the standard async Google tag (`gtag.js`) via
 `.env.example` to `.env` and set `PUBLIC_GA_ID` (for example, `G-...`) to activate it. With no ID,
 nothing loads, which is the local default.
 
+## Maintenance
+
+AI Stacks is an **alpha** project maintained on a best-effort basis. Issues and pull requests are
+reviewed intermittently. Data changes require primary-source citations and DCO sign-off
+(`git commit -s`); see [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a PR.
+
 ## License
 
 - **Code** (`src/`, `scripts/`, config): [Apache-2.0](./LICENSE).
@@ -125,6 +131,6 @@ nothing loads, which is the local default.
 
 The data and content are copyleft (share-alike): reuse freely with attribution, but a public
 product built on the dataset must share its derivative database under the same terms. See
-[`LICENSE-content`](./LICENSE-content) for details, attribution, and the commercial-use path.
+[`LICENSE-content`](./LICENSE-content) for details and attribution.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) to propose a provider or fix the data.

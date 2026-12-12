@@ -1,9 +1,10 @@
 # Cloudflare Workers config for AI Stacks.
 # The site is a static Astro build (dist/) served as Workers Static Assets. A
 # Worker entrypoint (worker/index.js) runs first on every request
-# (run_worker_first) to enforce the invite-only alpha gate. Deploy with
-# `npm run deploy` (wrangler deploy); preview locally with `npm run worker:dev`
-# (after `npm run build`).
+# (run_worker_first) to redirect www.* to the apex host and content-negotiate
+# Accept: text/markdown requests to per-page .md mirrors with canonical Link
+# headers. Deploy with `npm run deploy` (wrangler deploy); preview locally with
+# `npm run worker:dev` (after `npm run build`).
 name = "aistacks"
 main = "worker/index.js"
 compatibility_date = "2026-07-01"
@@ -12,7 +13,3 @@ compatibility_date = "2026-07-01"
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = true
-
-# ALPHA_PASSWORD is NOT set here. Set it as an encrypted variable/secret on the
-# Worker (production) to enable the gate; leave it unset for the no-op path, or
-# put it in an uncommitted .dev.vars for `npm run worker:dev`.

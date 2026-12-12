@@ -17,7 +17,7 @@ import { LinkCard } from '@astrojs/starlight/components';
 ```mermaid
 flowchart LR
     T["Trigger: PR / issue / chat"] --> A["Loop: Claude Agent SDK / LangGraph"]
-    A --> M["Model: Claude Opus / GPT-5.5"]
+    A --> M["Model: Claude Opus / GPT-6"]
     A --> S["Sandbox: E2B / Modal (persist via Fly Sprites)"]
     A --> TL["Tools: MCP (GitHub, filesystem)"]
     A -.-> D["Durable: Temporal"]

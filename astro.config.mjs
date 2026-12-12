@@ -3,32 +3,6 @@ import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import mermaid from 'astro-mermaid';
-import partytown from '@astrojs/partytown';
-
-/**
- * GA4 is wired but inert until a measurement ID is provided. Set PUBLIC_GA_ID in
- * the environment (e.g. .env) to activate analytics; with no ID the head stays
- * empty and nothing loads locally. gtag is loaded through Partytown so it runs in
- * a web worker and never blocks the main thread (keeps the pages agent-legible).
- */
-const GA_ID = process.env.PUBLIC_GA_ID;
-const analyticsHead = GA_ID
-  ? [
-      {
-        tag: /** @type {const} */ ('script'),
-        attrs: {
-          type: 'text/partytown',
-          async: true,
-          src: `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`,
-        },
-      },
-      {
-        tag: /** @type {const} */ ('script'),
-        attrs: { type: 'text/partytown' },
-        content: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`,
-      },
-    ]
-  : [];
 
 // https://astro.build/config
 export default defineConfig({
@@ -85,7 +59,6 @@ export default defineConfig({
       editLink: {
         baseUrl: 'https://github.com/timothyjordan/aistacks/edit/main/',
       },
-      head: analyticsHead,
       customCss: ['./src/styles/theme.css'],
       components: {
         // Override Head to emit <Font preload> links for the brand faces.
@@ -136,6 +109,5 @@ export default defineConfig({
         },
       ],
     }),
-    partytown({ config: { forward: ['dataLayer.push'] } }),
   ],
 });

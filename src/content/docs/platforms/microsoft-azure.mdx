@@ -3,8 +3,8 @@ title: "Microsoft Azure: Foundry Agent Service"
 description: A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
 providerType: platform
 position: A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
-lastVerified: 2026-06-17
-pricingUrl: https://azure.microsoft.com/en-us/pricing/details/ai-foundry/
+lastVerified: 2026-12-11
+pricingUrl: https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/
 skill: build-on-microsoft-azure
 primitives:
   model: 3
@@ -25,34 +25,34 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties. Microsoft was named a Leader and positioned furthest for *Completeness of Vision* in Gartner's inaugural (Nov 2025) Magic Quadrant for AI Application Development Platforms. Agents come as fully-managed **Prompt agents** (GA) or code-first **Hosted agents** (preview).
+**Position:** A deeply Azure-integrated, enterprise-grade agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties. Microsoft was named a Leader and positioned furthest for *Completeness of Vision* in Gartner's inaugural (Nov 2025) Magic Quadrant for AI Application Development Platforms. Agents come as fully-managed **Prompt agents** (GA) or code-first **Hosted agents** (GA; BYO AKS preview).
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
 | Model / LLM access | Foundry catalog + Azure OpenAI: GPT-5 family, o-series, Llama, DeepSeek, multimodal (incl. Sora video), fine-tuning; swap models via Responses API | GA |
-| Runtime & orchestration | Agent Runtime hosts Prompt agents (GA) and Hosted agents (preview); multi-agent Workflows (visual/YAML, Sequential/HITL/Group chat); Microsoft Agent Framework (Semantic Kernel + AutoGen) | GA / preview |
-| Tools & integrations | Tool catalog (Code Interpreter, File Search, Functions, AI Search) + remote/local **MCP** first-class; OpenAPI tools; Logic Apps connectors as MCP | GA |
-| Durable execution | Multi-agent Workflows checkpoint each step (pause for approval, resume after crash); Durable Functions/Logic Apps back long-running orchestration | preview |
-| Secure compute / sandbox | Code Interpreter sandbox (Python, ~1h sessions); Hosted agents run each session VM-isolated in your VNet | GA |
-| State & memory | Runtime-managed threads; **Memory** (preview) with user-profile/chat-summary/procedural types; File Search vector store; BYO Cosmos DB | GA / preview |
+| Runtime & orchestration | Agent Runtime hosts Prompt agents (GA) and Hosted agents (GA; BYO AKS preview); multi-agent orchestration via Microsoft Agent Framework (UI-based Foundry Workflows retired Dec 1, 2026) | GA |
+| Tools & integrations | Tool catalog (Code Interpreter, File Search, Browser Automation GA, Computer Use GA, Functions, AI Search) + remote/local **MCP** first-class; OpenAPI tools; Logic Apps connectors as MCP | GA |
+| Durable execution | Microsoft Agent Framework and AgentServer SDK support stateful execution; Durable Functions and Logic Apps back long-running orchestration (UI-based Foundry Workflows retired Dec 1, 2026) | GA (adjacent) |
+| Secure compute / sandbox | Code Interpreter sandbox (Python, ~1h sessions); Browser Automation (GA) and Computer Use (GA); Hosted agents run each session VM-isolated in your VNet | GA |
+| State & memory | Runtime-managed threads; **Memory** (preview) with user-profile, chat-summary, procedural memory, item-level CRUD, and TTL controls; File Search vector store; BYO Cosmos DB | GA / preview |
 | Knowledge / RAG | File Search (GA), Azure AI Search tool (GA), Foundry IQ knowledge, Grounding with Bing; built-in RAG evaluators | GA |
 | Identity, auth & secrets | Per-agent **Microsoft Entra identity**; key / managed-identity / OAuth On-Behalf-Of; Azure RBAC; credentials in project connections | GA |
 | Observability & eval | OpenTelemetry distributed tracing into App Insights; built-in evaluators (quality, RAG, safety, tool-call accuracy); continuous eval | GA |
 | Guardrails & safety | Azure AI Content Safety: content filters, prompt-injection/jailbreak (incl. cross-prompt XPIA) on inputs/outputs and memory writes | GA |
 | Deployment & scaling | Managed endpoints, Foundry autoscale; VNet isolation (Prompt) / BYO VNet (Hosted); distribute via M365 Copilot, Teams, Entra Agent Registry | GA |
-| Triggers & scheduling | No agent-native cron; delegate to Azure Functions (timers/queues) and Logic Apps (schedules/webhooks) surfaced as MCP | GA |
+| Triggers & scheduling | **Foundry Routines** provide project-native single-trigger schedules and event triggers; delegate complex orchestration and queues to Azure Functions and Logic Apps surfaced as MCP | GA / preview |
 
 ## Cost
 
-*As of June 2026,* the orchestration layer is free: you pay for model tokens, tools, and (for Hosted agents) container compute. GPT-4o ~$2.50/$10 per 1M in/out (Azure OpenAI rates). Hosted-agent compute and Memory pricing render dynamically on Microsoft's pages and could only be corroborated via third parties. Treat exact figures as hedged. *Correction worth noting: GPT-4o fine-tuning training is ~$0.025 per 1K tokens (~$25/1M), not the ~$0.008 some secondary sources cite.*
+*As of December 2026,* the orchestration layer is free: you pay for model tokens, tools, and (for Hosted agents) container compute. GPT-4o ~$2.50/$10 per 1M in/out (Azure OpenAI rates). Hosted-agent compute and Memory pricing render dynamically on Microsoft's pages and could only be corroborated via third parties. Treat exact figures as hedged. *Correction worth noting: GPT-4o fine-tuning training is ~$0.025 per 1K tokens (~$25/1M), not the ~$0.008 some secondary sources cite.*
 
 ## Pitfalls
 
-1. Many headline pieces (Hosted agents, Memory, Web search, Browser Automation, Computer Use, A2A) are still preview.
+1. Several pieces (Memory, Web search, A2A, BYO AKS for Hosted agents, and VNet/proxy for Browser Automation) remain in preview.
 2. Connecting non-Microsoft MCP servers sends prompt data to third parties Microsoft does not vet. You own the risk.
-3. No first-party agent cron; scheduling goes through Functions/Logic Apps.
+3. Foundry Routines cover single-trigger schedules and events, while complex multi-step scheduling still relies on Azure Functions or Logic Apps.
 4. Official pricing pages load figures via JavaScript, so quotes from blogs may be stale. Confirm in the portal.
 
 ---

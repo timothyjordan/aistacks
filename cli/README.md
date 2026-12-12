@@ -80,4 +80,4 @@ without clobbering anything outside the block.
 
 ## License
 
-MIT
+Apache-2.0. See [LICENSE](./LICENSE).

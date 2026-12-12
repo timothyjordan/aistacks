@@ -5,19 +5,20 @@ description: "Use when the team is committed to Render and wants to build an AI 
 
 # Build on Render: PaaS
 
-A general-purpose PaaS to run agents, not an AI-native platform; no LLM inference, RAG, sandboxing, or guardrails, but solid deploy/scale/networking plus durable Render Workflows and cron/webhook triggers.
+A general-purpose PaaS to run agents, not an AI-native platform; no LLM inference, RAG, or guardrails, but solid deploy, scaling, and networking plus GA durable Render Workflows, public-beta Render Sandboxes, and cron/webhook triggers.
 
-Use this skill when you are locked to Render for an AI agent and want to assemble the whole stack from Render primitives. Self-sufficiency: **14/36** across the 12-primitive taxonomy.
+Use this skill when you are locked to Render for an AI agent and want to assemble the whole stack from Render primitives. Self-sufficiency: **17/36** across the 12-primitive taxonomy.
 
 ## Strong first-party: build on these
 
+- **Long-running / durable execution**: strong first-party (GA)
 - **Deployment, scaling & networking**: strong first-party (GA)
 - **Triggers, events & scheduling**: strong first-party (GA)
 
 ## Partial / preview: use with care
 
-- **Agent runtime & orchestration**: preview/partner
-- **Long-running / durable execution**: GA but partial/adjacent
+- **Agent runtime & orchestration**: GA but partial/adjacent
+- **Secure compute & sandboxing**: preview/partner
 - **State & memory**: GA but partial/adjacent
 - **Identity, auth & secrets**: preview/partner
 - **Observability, eval & tracing**: GA but partial/adjacent
@@ -26,7 +27,6 @@ Use this skill when you are locked to Render for an AI agent and want to assembl
 
 - **Model / LLM access**: not offered
 - **Tools & integrations**: not offered
-- **Secure compute & sandboxing**: not offered
 - **Knowledge / RAG**: not offered
 - **Guardrails & safety**: not offered
 

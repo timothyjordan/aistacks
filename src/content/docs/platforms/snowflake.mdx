@@ -3,7 +3,7 @@ title: "Snowflake: Cortex Agents"
 description: A fully-managed agentic platform that runs agents inside Snowflake's governed data perimeter, tightly coupled to enterprise data via Cortex Analyst and Cortex Search under existing RBAC.
 providerType: platform
 position: "A fully-managed agentic platform that runs agents inside Snowflake's governed data perimeter: tightly coupled to enterprise data via Cortex Analyst and Cortex Search under existing RBAC."
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://www.snowflake.com/en/pricing/
 skill: build-on-snowflake
 primitives:
@@ -32,9 +32,9 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Primitive | Offering | Maturity |
 |---|---|:--:|
 | Model / LLM access | Cortex AI Functions (`AI_COMPLETE`, `AI_EMBED`): Claude 4.x, GPT-5.x, Llama 3.x/4, Mistral, Gemini, Arctic; multimodal on select models; Cortex Fine-tuning on Snowflake-resident data | GA |
-| Runtime & orchestration | **Cortex Agents**: managed Plan → Use tools → Reflect loop; multi-agent via Snowflake Intelligence / CoWork | GA |
-| Tools & integrations | Built-in tools (Cortex Analyst, Cortex Search, Code Execution, Data-to-Chart, Web Search); custom tools as stored procs/UDFs; **MCP** connectors (Jira, Salesforce) | GA |
-| Durable execution | Threads persist context server-side, but the loop runs in a single synchronous request. **No durable workflow engine or built-in HITL pause**; durability via Snowflake Tasks outside the agent | preview |
+| Runtime & orchestration | **Cortex Agents**: managed Plan → Use tools → Reflect loop; **Cortex Agent SDK** (Python/TS, v1.0.0 GA Nov 2026); multi-agent via Snowflake Intelligence / CoWork | GA |
+| Tools & integrations | Built-in tools (Cortex Analyst, Cortex Search, Code Execution, Data-to-Chart, Web Search); custom tools as stored procs/UDFs; **Snowflake-managed MCP servers** (GA Aug 2026, RBAC-governed) and MCP connectors (Jira, Salesforce) | GA |
+| Durable execution | Threads persist context server-side, and `background: true` enables async agent runs up to **6 hours** even if the client disconnects (with MCP status/cancel/result tools). Still no full checkpointed workflow replay engine or standalone API HITL pause; scheduled durability uses Snowflake Tasks | preview |
 | Secure compute / sandbox | **Code Execution** tool runs agent Python in a secure sandbox; Snowpark Container Services for isolated custom tool/service hosting | GA |
 | State & memory | Agent Threads (session/conversation state); VECTOR type + `AI_EMBED` + Cortex Search indexes. No dedicated cross-session long-term memory beyond threads/your tables | GA |
 | Knowledge / RAG | **Cortex Search** (managed hybrid vector+keyword retrieval, auto-embed/index) and **Cortex Analyst** (structured retrieval via semantic models) | GA |
@@ -46,11 +46,11 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 ## Cost
 
-*As of June 2026, confirmed:* consumption in **AI Credits** (a separate currency since April 1 2026) at **$2.00/credit (global)** or $2.20 (regional), per million tokens for AI Functions/Agents; Cortex Search bills serving compute per GB/month indexed + per-token embedding; platform compute ~$3.00/credit (Enterprise). *Nuance: capacity discounts do not apply to AI Credits, but ACV-based contract discounts do: "no contract discounts" is imprecise.*
+*As of December 2026, confirmed:* consumption in **AI Credits** (a separate currency since April 1 2026) at **$2.00/credit (global)** or $2.20 (regional), per million tokens for AI Functions/Agents; Cortex Search bills serving compute per GB/month indexed + per-token embedding; platform compute ~$3.00/credit (Enterprise). *Nuance: capacity discounts do not apply to AI Credits, but ACV-based contract discounts do: "no contract discounts" is imprecise.*
 
 ## Pitfalls
 
-1. The loop runs in a single synchronous request: no durable engine or built-in HITL; durability is bolted on via Tasks.
+1. Async background runs extend execution up to 6 hours, but there is still no full durable workflow replay engine or standalone API HITL pause; scheduled durability relies on Snowflake Tasks.
 2. Heavily coupled to Snowflake data/compute; best for analytics/RAG, not general external automation.
 3. AI Credits are hard to discount (capacity discounts don't apply) and Cortex Search serving bills continuously while the index is resumed.
 4. No native inbound webhook for agents.

@@ -7,7 +7,7 @@ The code in this repository is licensed under Apache-2.0 (see `LICENSE`). The **
   pricing signals, capability facts, and the taxonomy that arranges them): **Open Database License
   v1.0 (ODbL-1.0)**. Full text: `LICENSES/ODbL-1.0.txt`.
 - **Written content**: the Markdown/MDX prose under `src/content/` and the generated agent skills
-  under `skills/`: **Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0)**. Full
+  under `plugin/skills/`: **Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0)**. Full
   text: `LICENSES/CC-BY-SA-4.0.txt`.
 
 ## What you can do

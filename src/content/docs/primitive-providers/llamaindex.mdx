@@ -4,7 +4,7 @@ description: The canonical document-agent framework, strongest at RAG via LlamaP
 providerType: primitive
 owns: Knowledge / RAG
 position: An open-source data framework plus LlamaCloud for document-centric agents, strongest at RAG and repositioned from "RAG framework" to "document agent" platform.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://www.llamaindex.ai/pricing
 primitives:
   rag: 3
@@ -18,23 +18,27 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** Knowledge / RAG (primitive #7).
 
-An open-source data framework plus **LlamaCloud** for document-centric agents. Strongest at RAG:
-**LlamaParse** (agentic OCR over 130+ formats), Extract, and a managed Index, combined with
-code-first orchestration via **Workflows 1.0 / AgentWorkflow**. Repositioned from "RAG framework" to
-"document agent" platform.
+An open-source data framework plus a managed document platform (historically **LlamaCloud**,
+increasingly branded around **LlamaParse** and **LlamaAgents**) for document-centric agents.
+Strongest at RAG: **LlamaParse** (v2 agentic parsing over 130+ formats), Extract, and a managed
+Index, combined with code-first orchestration via **Workflows 1.0 / AgentWorkflow**.
 
 ## Where it plugs in
 
 Model-agnostic; pluggable embeddings (OpenAI/Cohere/Bedrock) and vector backends (Pinecone, Qdrant,
-Mongo, Astra); MCP consumer; deploy as a Workflows server over HTTP. Durable pause/resume via
-`Context.to_dict()`/`from_dict()` then `run(ctx=...)` (note: there is **no `run_from` method** despite
-some docs phrasing).
+Mongo, Astra); MCP consumer; deploy as a Workflows server over HTTP. Workflows are ephemeral by
+default: durable pause/resume works via manual `Context.to_dict()`/`from_dict()` checkpointing
+(there is **no `run_from` method** despite some docs phrasing) or via the partner-backed
+`llama-agents-dbos` runtime (`DBOSRuntime` on SQLite or Postgres) for automatic step persistence and
+crash recovery.
 
 ## Cost
 
-*As of June 2026.* OSS free (MIT). LlamaCloud credit-based, 1,000 credits = $1.25: Free $0 (10K
-credits); Starter $50/mo (40K credits, PAYG up to ~$500/mo); Pro $500/mo (400K credits, PAYG up to
-~$5,000/mo). Basic parse 1 credit/page; Agentic tiers higher.
+*As of December 2026, confirmed.* OSS free (MIT). Managed LlamaParse platform is credit-based:
+**Pay-as-you-go** $0/mo (10K free credits/mo, additional credits $1.50 per 1,000); **Pro** $500/mo
+(400K credits/mo, additional credits $1.25 per 1,000); **Enterprise** custom (single-tenant/on-prem,
+HIPAA). LlamaParse v2 parsing tiers: Fast 1 credit/page, Cost-effective 3 credits/page, Agentic 10
+credits/page, Agentic Plus 25 credits/page.
 
 ## Pitfalls
 

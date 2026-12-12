@@ -4,7 +4,7 @@ description: The open, vendor-neutral protocol that standardizes how AI apps con
 providerType: primitive
 owns: Tools & integrations (the protocol)
 position: Not a product but the open, vendor-neutral protocol (originated by Anthropic, now under open governance) that standardizes how AI apps connect to tools, data, and prompts.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 primitives:
   tools: 3
 ---
@@ -24,12 +24,14 @@ Cursor, and nearly every platform in this report) can use it.
 ## Where it plugs in
 
 *Everywhere*: it is the connective tissue between the platforms and the primitive providers.
-Adjacent coverage: a **Tasks** extension (durable execution wrappers), transport-layer OAuth 2.1/OIDC
-auth, an official **Registry** (preview), and an **MCP Apps** extension (sandboxed HTML UIs).
+Adjacent coverage: a formal **Extensions Framework** including **Tasks** (`io.modelcontextprotocol/tasks`,
+asynchronous long-running execution) and **MCP Apps** (`io.modelcontextprotocol/ui`, sandboxed HTML
+UIs), transport-layer OAuth 2.1/OIDC auth (with Client ID Metadata Documents replacing Dynamic
+Client Registration), and an official **Registry** (preview).
 
 ## Cost
 
-*As of June 2026.* **Free and open source.** SDKs/spec/registry are permissively licensed:
+*As of December 2026.* **Free and open source.** SDKs/spec/registry are permissively licensed:
 **Apache-2.0 for new code/spec, with some MIT components such as the Python SDK** (not uniformly MIT).
 Cost is only your own server hosting + underlying model/compute.
 
@@ -37,9 +39,11 @@ Cost is only your own server hosting + underlying model/compute.
 
 - A protocol/spec + SDKs only, no runtime, model, hosting, memory, or guardrails.
 - The Registry is preview (breaking changes, indexes only public servers).
-- The spec evolves fast (the 2026-07-28 RC makes the HTTP core stateless and deprecates
-  Roots/Sampling/Logging on a 12-month window).
-- Tasks and MCP Apps are preview extensions with uneven host support.
+- The spec evolves fast (the finalized `2026-07-28` release made the HTTP core stateless, removed
+  protocol sessions and the initialization handshake in favor of `server/discover`, and deprecated
+  Roots, Sampling, Logging, and Dynamic Client Registration on a 12-month window).
+- Tasks and MCP Apps are opt-in extensions in the formal extensions framework, but host support
+  remains uneven.
 - Security is the implementer's job (tool poisoning, prompt injection via tool descriptions,
   over-broad OAuth scopes).
 - Many hosts implement only `tools`, so `resources`/`prompts` have uneven support.

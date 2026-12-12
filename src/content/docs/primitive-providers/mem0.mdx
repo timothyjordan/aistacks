@@ -4,7 +4,7 @@ description: A focused memory layer that extracts, stores, and retrieves long-te
 providerType: primitive
 owns: State & memory (long-term agent memory)
 position: A focused memory layer that extracts, stores, and retrieves long-term facts from conversations so agents have continuity across sessions without prompt bloat.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://mem0.ai/pricing
 primitives:
   memory: 3
@@ -23,22 +23,29 @@ store and rerankers for you).
 ## Where it plugs in
 
 Drop between your app and the LLM: `add()` to capture, `search()` to retrieve, scoped per
-user/session/agent. MCP server (`mem0-mcp`) + integrations with LangChain, CrewAI, AutoGen, Vercel AI
-SDK. Built-in entity-linking graph memory (external graph DBs like Neo4j were removed from the OSS SDK
-in favor of this native approach).
+user/session/agent. Hosted MCP server (`https://mcp.mem0.ai/mcp`), **OpenMemory** MCP for coding
+agents (Cursor, VS Code, Claude Code), and integrations with LangChain, CrewAI, AutoGen, and Vercel
+AI SDK. Built-in entity-linking graph memory runs natively on the managed platform (external graph
+DBs like Neo4j were replaced by this native approach).
 
 ## Cost
 
-*As of June 2026.* OSS self-hosted free. Platform Free/Hobby $0 (10K adds, 1K retrievals); Starter
-$19/mo (50K/5K); Growth $79/mo (200K/20K); Pro $249/mo (500K/50K); Enterprise usage-based.
+*As of December 2026.* OSS self-hosted free. Platform **Free** ($0): first 30 days covered by Mem0
+up to 10K adds and 1K retrievals/mo; after 30 days, connect your own LLM API key (BYOK) for 50K
+adds and 10K retrievals/mo at no platform charge, with usage-based overage behind a user-set monthly
+cap. **Custom** (quote-based): production scale plus Graph Memory, User Profiles, Dream memory
+consolidation, SSO, audit logs, SLAs, and on-prem. Legacy Starter ($19), Growth ($79), and Pro
+($249) tiers are no longer sold to new accounts.
 
 ## Pitfalls
 
 - Metered separately on **both** add-requests and retrieval-requests (high-traffic search exhausts
   retrieval quota independently).
-- Large jumps between tiers.
-- Graph relations are applied only via retrieval ranking, not queryable as an explicit graph.
-- SSO/audit/on-prem are Enterprise-only.
+- Free tier requires connecting your own LLM API key (BYOK) after 30 days to continue adding
+  memories (otherwise new adds error out while retrievals stay capped at 1K/mo).
+- Graph relations are applied via retrieval ranking, not queryable as an explicit graph.
+- Graph Memory, User Profiles, Dream consolidation, SSO, audit logs, and on-prem are gated to the
+  Custom plan (no self-serve mid-tier plans for new accounts).
 - A memory primitive only (bring your own LLM/runtime).
 
 ---

@@ -4,7 +4,7 @@ description: The canonical durable execution platform, write workflow code as if
 providerType: primitive
 owns: Long-running / durable execution
 position: The canonical durable execution platform (OSS + managed Cloud) where you write workflow code as if failures don't exist and Temporal persists and deterministically replays an event history after crashes.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://temporal.io/pricing
 primitives:
   durable: 3
@@ -24,16 +24,16 @@ multi-step agent loops. Used by OpenAI, Replit, Cursor, Lovable.
 
 ## Where it plugs in
 
-Model/vector/service-agnostic; SDKs in Python, Go, TS, Java, .NET, Ruby, PHP. **OpenAI Agents SDK
-integration** (public preview, Python) wraps an agent loop in a `@workflow.defn` and turns Temporal
-Activities into agent tools via `activity_as_tool`. Schedules (cron) + Signals/Queries/Updates for
-HITL.
+Model/vector/service-agnostic; SDKs in Python, Go, TS, Java, .NET, Ruby, PHP. Generally available
+(GA) integrations with **OpenAI Agents SDK** (Python and TypeScript), **LangGraph**, **Google ADK**,
+and **Vercel AI SDK** wrap agent loops in durable Workflows and execute model calls, MCP tools, and
+sandboxes as Temporal Activities. Schedules (cron) + Signals/Queries/Updates for HITL.
 
 ## Cost
 
-*As of June 2026.* OSS self-hosted free. Temporal Cloud bills **Actions**: $50/M (first 5M) down to
-$25/M (100–200M); storage Active $0.042/GBh, Retained $0.00105/GBh; plans Essentials (≥$100/mo) and
-Business (≥$500/mo).
+*As of December 2026, confirmed.* OSS self-hosted free. Temporal Cloud bills **Actions**: $50/M
+(first 5M) down to $25/M (100–200M); storage Active $0.042/GBh, Retained $0.00105/GBh; plans
+Essentials (≥$100/mo) and Business (≥$500/mo).
 
 ## Pitfalls
 
@@ -42,7 +42,8 @@ Business (≥$500/mo).
 - No LLM/vector/RAG/guardrails of its own.
 - Chatty agents (frequent signals/heartbeats/polls) drive Action counts and cost.
 - You still operate Workers yourself even on Cloud.
-- Serverless Workers and some SDK features are preview.
+- Serverless Workers (AWS Lambda, AWS Bedrock AgentCore Runtime, and Google Cloud Run) and some SDK
+  features remain in preview/pre-release.
 
 ---
 

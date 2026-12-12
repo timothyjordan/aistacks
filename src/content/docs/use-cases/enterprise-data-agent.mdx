@@ -19,7 +19,7 @@ flowchart LR
     U["Business user"] --> A["Cortex Agents / Mosaic AI (in-perimeter)"]
     A --> RBAC["Identity: Snowflake RBAC / Unity Catalog OBO"]
     A --> SQL["Structured: Cortex Analyst / Genie (text-to-SQL)"]
-    A --> RAG["Unstructured: Cortex Search / Vector Search"]
+    A --> RAG["Unstructured: Cortex Search / Databricks AI Search"]
     A --> M["Model: Claude / GPT in-platform"]
     A --> AUD["Audit: MLflow / native tracing"]
 ```

@@ -64,8 +64,8 @@ When the user's choices are settled, build a stack definition and apply it deter
    archetype: coding-agent
    strategy: multi-vendor
    primitives:
-     model:   { provider: anthropic, choice: "Claude Opus 4.x", maturity: GA, source: "https://aistacks.dev/platforms/anthropic/", why: "Chosen for coding workload." }
-     sandbox: { provider: e2b, choice: "E2B", maturity: GA, source: "https://aistacks.dev/primitive-providers/e2b/", why: "Isolated Firecracker microVMs for model-written code." }
+     model:   { provider: anthropic, choice: "Claude Opus 5.5", maturity: ga, source: "https://aistacks.dev/platforms/anthropic/", why: "Chosen for coding workload." }
+     sandbox: { provider: e2b, choice: "E2B", maturity: ga, source: "https://aistacks.dev/primitive-providers/e2b/", why: "Isolated Firecracker microVMs for model-written code." }
      triggers: { provider: none, why: "Invoked from the IDE." }
    build:
      - "Route model calls through the selected provider and run the loop in the chosen runtime."

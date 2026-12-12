@@ -535,47 +535,91 @@ describe('AUD-014: detectAgents, promptsPicker, nodeFs, parseFrontmatter, and CL
   });
 
   it('subprocess CLI (bin/aistacks.mjs) prints --version and rejects invalid/conflicting flags with exit 1', () => {
-    const ver = spawnSync(process.execPath, [binPath, '--version'], { encoding: 'utf8' });
-    expect(ver.status).toBe(0);
-    expect(ver.stdout.trim()).toBe(VERSION);
+    const tmpRoot = mkdtempSync(join(tmpdir(), 'aistacks-cli-subproc-'));
+    try {
+      const tmpHome = join(tmpRoot, 'home');
+      const tmpProj = join(tmpRoot, 'proj');
+      const tmpPkg = join(tmpRoot, 'pkg');
+      mkdirSync(tmpHome, { recursive: true });
+      mkdirSync(tmpProj, { recursive: true });
+      mkdirSync(join(tmpPkg, 'bin'), { recursive: true });
 
-    const conflictScope = spawnSync(process.execPath, [binPath, 'install', '--global', '--local'], {
-      encoding: 'utf8',
-    });
-    expect(conflictScope.status).toBe(1);
-    expect(conflictScope.stderr).toContain('--global');
+      // Stage a dist-less copy of the launcher pointing at current src/ so a stale
+      // cli/dist/cli.js can never mask source changes, and isolate HOME/cwd/env.
+      copyFileSync(binPath, join(tmpPkg, 'bin', 'aistacks.mjs'));
+      symlinkSync(join(cliRoot, 'src'), join(tmpPkg, 'src'), 'dir');
+      symlinkSync(join(cliRoot, 'node_modules'), join(tmpPkg, 'node_modules'), 'dir');
+      symlinkSync(join(cliRoot, 'package.json'), join(tmpPkg, 'package.json'), 'file');
 
-    const conflictMode = spawnSync(process.execPath, [binPath, 'install', '--copy', '--link'], {
-      encoding: 'utf8',
-    });
-    expect(conflictMode.status).toBe(1);
-    expect(conflictMode.stderr).toContain('--copy');
+      const isolatedBin = join(tmpPkg, 'bin', 'aistacks.mjs');
+      const runCli = (args: string[]) =>
+        spawnSync(process.execPath, [isolatedBin, ...args], {
+          encoding: 'utf8',
+          cwd: tmpProj,
+          env: {
+            ...process.env,
+            HOME: tmpHome,
+            USERPROFILE: tmpHome,
+            CLAUDE_CONFIG_DIR: join(tmpHome, '.claude'),
+            CODEX_HOME: join(tmpHome, '.codex'),
+            XDG_CONFIG_HOME: join(tmpHome, '.config'),
+          },
+        });
 
-    const badOutput = spawnSync(process.execPath, [binPath, 'install', '-o', 'yaml'], {
-      encoding: 'utf8',
-    });
-    expect(badOutput.status).toBe(1);
-    expect(badOutput.stderr).toContain('Invalid --output format');
+      const ver = runCli(['--version']);
+      expect(ver.status).toBe(0);
+      expect(ver.stdout.trim()).toBe(VERSION);
 
-    const badStackOutput = spawnSync(process.execPath, [binPath, 'stack', 'show', '-o', 'yaml'], {
-      encoding: 'utf8',
-    });
-    expect(badStackOutput.status).toBe(1);
-    expect(badStackOutput.stderr).toContain('Invalid --output format');
+      const conflictScope = runCli(['install', '--global', '--local']);
+      expect(conflictScope.status).toBe(1);
+      expect(conflictScope.stderr).toContain('--global');
+
+      const conflictMode = runCli(['install', '--copy', '--link']);
+      expect(conflictMode.status).toBe(1);
+      expect(conflictMode.stderr).toContain('--copy');
+
+      const badOutput = runCli(['install', '-o', 'yaml']);
+      expect(badOutput.status).toBe(1);
+      expect(badOutput.stderr).toContain('Invalid --output format');
+
+      const badStackOutput = runCli(['stack', 'show', '-o', 'yaml']);
+      expect(badStackOutput.status).toBe(1);
+      expect(badStackOutput.stderr).toContain('Invalid --output format');
+    } finally {
+      rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 
   it('subprocess CLI dev launcher (bin/aistacks.mjs) exits 128 + signal when child is killed by SIGTERM', () => {
     if (process.platform === 'win32') return;
-    const tmpPkg = join(root, 'pkg');
-    mkdirSync(join(tmpPkg, 'bin'), { recursive: true });
-    mkdirSync(join(tmpPkg, 'src'), { recursive: true });
-    copyFileSync(binPath, join(tmpPkg, 'bin', 'aistacks.mjs'));
-    symlinkSync(join(cliRoot, 'node_modules'), join(tmpPkg, 'node_modules'), 'dir');
-    writeFileSync(join(tmpPkg, 'src', 'cli.ts'), "process.kill(process.pid, 'SIGTERM');\n");
+    const tmpRoot = mkdtempSync(join(tmpdir(), 'aistacks-cli-sigterm-'));
+    try {
+      const tmpHome = join(tmpRoot, 'home');
+      const tmpProj = join(tmpRoot, 'proj');
+      const tmpPkg = join(tmpRoot, 'pkg');
+      mkdirSync(tmpHome, { recursive: true });
+      mkdirSync(tmpProj, { recursive: true });
+      mkdirSync(join(tmpPkg, 'bin'), { recursive: true });
+      mkdirSync(join(tmpPkg, 'src'), { recursive: true });
+      copyFileSync(binPath, join(tmpPkg, 'bin', 'aistacks.mjs'));
+      symlinkSync(join(cliRoot, 'node_modules'), join(tmpPkg, 'node_modules'), 'dir');
+      writeFileSync(join(tmpPkg, 'src', 'cli.ts'), "process.kill(process.pid, 'SIGTERM');\n");
 
-    const res = spawnSync(process.execPath, [join(tmpPkg, 'bin', 'aistacks.mjs')], {
-      encoding: 'utf8',
-    });
-    expect(res.status).toBe(128 + osConstants.signals.SIGTERM);
+      const res = spawnSync(process.execPath, [join(tmpPkg, 'bin', 'aistacks.mjs')], {
+        encoding: 'utf8',
+        cwd: tmpProj,
+        env: {
+          ...process.env,
+          HOME: tmpHome,
+          USERPROFILE: tmpHome,
+          CLAUDE_CONFIG_DIR: join(tmpHome, '.claude'),
+          CODEX_HOME: join(tmpHome, '.codex'),
+          XDG_CONFIG_HOME: join(tmpHome, '.config'),
+        },
+      });
+      expect(res.status).toBe(128 + osConstants.signals.SIGTERM);
+    } finally {
+      rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

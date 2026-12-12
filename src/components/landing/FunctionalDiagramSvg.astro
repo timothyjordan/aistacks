@@ -7,10 +7,10 @@
  */
 interface Props {
   markerId: string;
-  decorative?: boolean;
+  ariaLabel: string;
 }
 
-const { markerId, decorative = false } = Astro.props;
+const { markerId, ariaLabel } = Astro.props;
 
 interface Node {
   id: string;
@@ -76,8 +76,8 @@ const foundationBoxes = [
 <svg
   class="fd-svg"
   viewBox="0 0 1000 648"
-  role={decorative ? undefined : 'img'}
-  aria-hidden={decorative ? 'true' : undefined}
+  role="img"
+  aria-label={ariaLabel}
   preserveAspectRatio="xMidYMid meet"
 >
   <defs>

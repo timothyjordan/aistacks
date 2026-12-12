@@ -21,7 +21,7 @@ const ariaLabel =
 
 <div class="fd-wrap not-content" data-fd-root>
   <figure class="fd" aria-label={ariaLabel} data-fd-figure>
-    <FunctionalDiagramSvg markerId={inlineMarkerId} />
+    <FunctionalDiagramSvg markerId={inlineMarkerId} ariaLabel={ariaLabel} />
   </figure>
 
   <button
@@ -75,7 +75,7 @@ const ariaLabel =
         </button>
       </div>
       <div class="fd-dialog-body">
-        <FunctionalDiagramSvg markerId={modalMarkerId} />
+        <FunctionalDiagramSvg markerId={modalMarkerId} ariaLabel={ariaLabel} />
       </div>
     </div>
   </dialog>

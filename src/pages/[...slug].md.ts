@@ -16,19 +16,48 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 /**
+ * Canonical text/Mermaid architecture representation emitted in `.md` mirrors
+ * when a docs page embeds `<FunctionalDiagram />`. Keeps every primitive and
+ * edge legible to agents reading `/primitives.md` without scraping SVG.
+ */
+const FUNCTIONAL_DIAGRAM_MARKDOWN = `\`\`\`mermaid
+flowchart LR
+    T["12 · Trigger"] -->|request| RT["2 · Runtime loop (plan -> call tool -> observe)"]
+    RT <--> M["1 · Model · LLM"]
+    RT --> TOOLS["3 · Tools · MCP"]
+    TOOLS -->|runs untrusted code| SBX["5 · Sandbox"]
+    RT <--> MEM["6 · Memory"]
+    RT <--> RAG["7 · Knowledge · RAG"]
+    RT -.->|pause · resume| DUR["4 · Durable execution"]
+    RT -->|where it runs| DEP["11 · Deploy"]
+    subgraph FOUND["Cross-cutting foundation (applies to every step above)"]
+        ID["8 · Identity (auth, permissions, secrets)"]
+        OBS["9 · Observability (traces, evals, cost)"]
+        GR["10 · Guardrails (policy, PII, safety)"]
+    end
+    DEP -.-> FOUND
+    DUR -.-> FOUND
+    RAG -.-> FOUND
+\`\`\``;
+
+/**
  * Strip MDX-only syntax so the output is clean Markdown an agent can read:
  * `import ... from ...` lines and standalone JSX component tags (e.g.
- * `<LastVerified ... />`). Inline Markdown and prose are preserved.
+ * `<LastVerified ... />`). `<FunctionalDiagram />` is expanded to its canonical
+ * Mermaid representation so agents keep the architecture relationships.
  */
 function toCleanMarkdown(body: string): string {
   return body
     .split('\n')
-    .filter((line) => {
+    .flatMap((line) => {
       const trimmed = line.trim();
-      if (/^import\s.+\sfrom\s.+;?$/.test(trimmed)) return false;
+      if (/^import\s.+\sfrom\s.+;?$/.test(trimmed)) return [];
+      if (/^<FunctionalDiagram(?:\s[^>]*)?\/>$/.test(trimmed)) {
+        return [FUNCTIONAL_DIAGRAM_MARKDOWN];
+      }
       // Standalone component tags: <Comp/>, <Comp ...>, </Comp> (capitalized).
-      if (/^<\/?[A-Z][A-Za-z0-9]*(\s[^>]*)?\/?>$/.test(trimmed)) return false;
-      return true;
+      if (/^<\/?[A-Z][A-Za-z0-9]*(\s[^>]*)?\/?>$/.test(trimmed)) return [];
+      return [line];
     })
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')

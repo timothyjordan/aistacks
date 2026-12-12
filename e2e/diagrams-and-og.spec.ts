@@ -12,6 +12,8 @@ for (const route of ['/', '/primitives/']) {
 
     const svg = page.locator('.fd svg');
     await expect(svg).toBeVisible();
+    await expect(svg).toHaveAttribute('role', 'img');
+    await expect(svg).toHaveAttribute('aria-label', /production AI agent/i);
 
     const foundationBoxes = svg.locator('.fd-foundation-box');
     await expect(foundationBoxes).toHaveCount(3);
@@ -42,6 +44,8 @@ test('primitives page includes the whole-agent sandbox note and opens/closes the
   // Open via zoom button and close via Escape.
   await openButton.click();
   await expect(dialog).toBeVisible();
+  const modalSvg = dialog.getByRole('img', { name: /production AI agent/i });
+  await expect(modalSvg).toBeVisible();
   await expect(dialog.locator('.fd-foundation-box')).toHaveCount(3);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -77,4 +81,19 @@ test('landing and primitives pages expose og:image and twitter:image tags backed
   const res = await page.request.get('/og-image.png');
   expect(res.status()).toBe(200);
   expect(res.headers()['content-type']).toContain('image/png');
+});
+
+test('primitives Markdown mirror includes the canonical architecture diagram without raw JSX', async ({
+  page,
+}) => {
+  const res = await page.request.get('/primitives.md');
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  expect(body).not.toContain('import FunctionalDiagram');
+  expect(body).not.toContain('<FunctionalDiagram');
+  expect(body).toContain('```mermaid');
+  expect(body).toContain('runs untrusted code');
+  expect(body).toContain('8 · Identity');
+  expect(body).toContain('9 · Observability');
+  expect(body).toContain('10 · Guardrails');
 });

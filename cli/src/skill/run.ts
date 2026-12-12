@@ -86,6 +86,9 @@ export interface SkillRunResult {
   exitCode: number;
 }
 
+const INTERACTIVE_JSON_CONFIRM_ERROR =
+  'Confirmation required in interactive JSON mode; pass --yes to apply or --check to inspect the plan.';
+
 /** Build real deps for the CLI; tests inject their own. */
 export function defaultDeps(opts: SkillRunOptions): SkillRunDeps {
   const fs = nodeFs();
@@ -96,7 +99,7 @@ export function defaultDeps(opts: SkillRunOptions): SkillRunDeps {
     picker: promptsPicker(),
     catalog,
     log: (m) => console.log(m),
-    interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) && !opts.yes && opts.output !== 'json',
+    interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) && !opts.yes,
     commandsRoot: resolveCommandsRoot(process.env),
   };
 }
@@ -651,8 +654,29 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
         return base(action, scope, 'copy', plan, [], true, false, 1);
       }
       const total = plan.length + cmdRemovals.length;
-      if (deps.interactive && !opts.yes && opts.output !== 'json' && !(await picker.confirm(`Remove ${total} install(s)?`))) {
-        return base(action, scope, 'copy', plan, [], true, true, 0);
+      if (deps.interactive && !opts.yes) {
+        if (opts.output === 'json') {
+          log(
+            JSON.stringify(
+              {
+                action,
+                scope,
+                plan,
+                commands: cmdRemovals,
+                drift: true,
+                applied: false,
+                cancelled: false,
+                error: INTERACTIVE_JSON_CONFIRM_ERROR,
+              },
+              null,
+              2,
+            ),
+          );
+          return base(action, scope, 'copy', plan, [], true, false, 1);
+        }
+        if (!(await picker.confirm(`Remove ${total} install(s)?`))) {
+          return base(action, scope, 'copy', plan, [], true, true, 0);
+        }
       }
       const sharedDir = sharedSkillsDir(ctx, scope);
       const targetedSharedDir = Boolean(agents?.some((a) => skillsDirFor(a, scope, ctx) === sharedDir));
@@ -914,7 +938,27 @@ async function finishInstall(
     return base(action, scope, mode, plan, [], hasDrift, false, hasDrift ? 1 : 0);
   }
 
-  if (deps.interactive && !opts.yes && opts.output !== 'json') {
+  if (deps.interactive && !opts.yes) {
+    if (opts.output === 'json') {
+      log(
+        JSON.stringify(
+          {
+            action,
+            scope,
+            mode,
+            plan,
+            commands: commandPlan,
+            drift: drift || anyBlocked > 0,
+            applied: false,
+            cancelled: false,
+            error: INTERACTIVE_JSON_CONFIRM_ERROR,
+          },
+          null,
+          2,
+        ),
+      );
+      return base(action, scope, mode, plan, [], drift || anyBlocked > 0, false, 1);
+    }
     const ok = await picker.confirm(`Apply ${actionable.length + cmdActionable.length} change(s)?`);
     if (!ok) return base(action, scope, mode, plan, [], drift, true, 0);
   }

@@ -111,15 +111,32 @@ describe('AUD-011: CLI I/O, flags, JSON output, deduplication, and interactive p
     expect(cmdDrift.drift).toBe(true);
   });
 
-  it('defaultDeps disables interactive mode when output is json', () => {
-    const d = defaultDeps({ output: 'json' });
-    expect(d.interactive).toBe(false);
+  it('defaultDeps preserves TTY interactive state and respects --yes', () => {
+    const expectedTty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+    expect(defaultDeps({ output: 'json' }).interactive).toBe(expectedTty);
+    expect(defaultDeps({ output: 'json', yes: true }).interactive).toBe(false);
   });
 
-  it('-o json disables prompting even if interactive is true and emits a single valid JSON object', async () => {
+  it('-o json requires --yes (or --check) before mutating in interactive mode, and applies cleanly with --yes or non-TTY', async () => {
+    const skillFile = join(home, '.claude', 'skills', 'build-on-aws', 'SKILL.md');
+
+    // Interactive install -o json without --yes or --check must refuse to mutate and emit valid JSON.
+    const installRefusedLogs: string[] = [];
+    const rRefused = await runSkill(
+      { action: 'install', global: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
+      makeDeps({ interactive: true, log: (m) => installRefusedLogs.push(m) }),
+    );
+    expect(rRefused.exitCode).toBe(1);
+    expect(installRefusedLogs).toHaveLength(1);
+    const parsedInstallRefused = JSON.parse(installRefusedLogs[0]!);
+    expect(parsedInstallRefused.applied).toBe(false);
+    expect(parsedInstallRefused.error).toContain('--yes');
+    expect(existsSync(skillFile)).toBe(false);
+
+    // Interactive install -o json --yes applies cleanly without prompting.
     const installLogs: string[] = [];
     const r1 = await runSkill(
-      { action: 'install', global: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
+      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
       makeDeps({ interactive: true, log: (m) => installLogs.push(m) }),
     );
     expect(r1.exitCode).toBe(0);
@@ -128,8 +145,9 @@ describe('AUD-011: CLI I/O, flags, JSON output, deduplication, and interactive p
     expect(parsedInstall.action).toBe('install');
     expect(parsedInstall.applied).toBe(true);
     expect(parsedInstall.cancelled).toBe(false);
+    expect(existsSync(skillFile)).toBe(true);
 
-    // Already up to date emits single valid JSON, no plain text.
+    // Already up to date emits single valid JSON, no plain text, exitCode 0 even without --yes.
     const upToDateLogs: string[] = [];
     const r2 = await runSkill(
       { action: 'install', global: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
@@ -139,7 +157,7 @@ describe('AUD-011: CLI I/O, flags, JSON output, deduplication, and interactive p
     expect(upToDateLogs).toHaveLength(1);
     expect(JSON.parse(upToDateLogs[0]!).applied).toBe(false);
 
-    // Uninstall --check emits single valid JSON and exitCode 1.
+    // Uninstall --check emits single valid JSON and exitCode 1 without deleting.
     const checkLogs: string[] = [];
     const r3 = await runSkill(
       { action: 'uninstall', global: true, check: true, agent: ['claude'], output: 'json' },
@@ -150,16 +168,46 @@ describe('AUD-011: CLI I/O, flags, JSON output, deduplication, and interactive p
     const parsedCheck = JSON.parse(checkLogs[0]!);
     expect(parsedCheck.drift).toBe(true);
     expect(parsedCheck.applied).toBe(false);
+    expect(existsSync(skillFile)).toBe(true);
 
-    // Uninstall apply emits single valid JSON without prompting.
-    const uninstallLogs: string[] = [];
-    const r4 = await runSkill(
+    // Interactive uninstall -o json without --yes or --check must NOT delete files!
+    const uninstallRefusedLogs: string[] = [];
+    const rUninstallRefused = await runSkill(
       { action: 'uninstall', global: true, agent: ['claude'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => uninstallLogs.push(m) }),
+      makeDeps({ interactive: true, log: (m) => uninstallRefusedLogs.push(m) }),
+    );
+    expect(rUninstallRefused.exitCode).toBe(1);
+    expect(uninstallRefusedLogs).toHaveLength(1);
+    const parsedUninstallRefused = JSON.parse(uninstallRefusedLogs[0]!);
+    expect(parsedUninstallRefused.applied).toBe(false);
+    expect(parsedUninstallRefused.error).toContain('--yes');
+    expect(existsSync(skillFile)).toBe(true);
+
+    // Interactive uninstall -o json --yes removes cleanly and emits valid JSON with applied: true.
+    const uninstallYesLogs: string[] = [];
+    const r4 = await runSkill(
+      { action: 'uninstall', global: true, yes: true, agent: ['claude'], output: 'json' },
+      makeDeps({ interactive: true, log: (m) => uninstallYesLogs.push(m) }),
     );
     expect(r4.exitCode).toBe(0);
-    expect(uninstallLogs).toHaveLength(1);
-    expect(JSON.parse(uninstallLogs[0]!).applied).toBe(true);
+    expect(uninstallYesLogs).toHaveLength(1);
+    expect(JSON.parse(uninstallYesLogs[0]!).applied).toBe(true);
+    expect(existsSync(skillFile)).toBe(false);
+
+    // Non-TTY (interactive: false) uninstall -o json without --yes still applies cleanly for scripts.
+    await runSkill(
+      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['build-on-aws'] },
+      makeDeps({ interactive: false }),
+    );
+    const nonTtyLogs: string[] = [];
+    const r5 = await runSkill(
+      { action: 'uninstall', global: true, agent: ['claude'], output: 'json' },
+      makeDeps({ interactive: false, log: (m) => nonTtyLogs.push(m) }),
+    );
+    expect(r5.exitCode).toBe(0);
+    expect(nonTtyLogs).toHaveLength(1);
+    expect(JSON.parse(nonTtyLogs[0]!).applied).toBe(true);
+    expect(existsSync(skillFile)).toBe(false);
   });
 
   it('--agent claude in an interactive TTY still prompts for skills and mode (and skips agent prompt)', async () => {

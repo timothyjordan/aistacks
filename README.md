@@ -1,8 +1,5 @@
 # AI Stacks
 
-> **Status: invite-only alpha.** The repository is private and the site is password-gated while we
-> refine it. Public launch is a later, separate step.
-
 An open-source, **agent-readable** directory of the primitives, platforms, and canonical building
 blocks for production AI agents. It scores 15 end-to-end platforms and 16 canonical primitive
 providers against a fixed **12-primitive taxonomy**, then ships the recommendations as both rendered

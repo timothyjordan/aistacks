@@ -11,12 +11,11 @@ This is the **public open-core** repository for AI Stacks: the Astro/Starlight d
 - `src/` and `data/`: Astro/Starlight site, provider and primitive MDX pages, and dataset.
 - `cli/` and `commands/`: `aistacks` CLI (has its own `npm test` in `cli/`) and agent-stack composer.
 - `plugin/`, `static-skills/`, `templates/`, `scripts/generate-skills.ts`: skills marketplace; run `npm run generate:skills` after frontmatter or dataset edits instead of hand-editing generated outputs.
-- `worker/` and `wrangler.toml`: Cloudflare Workers deployment and alpha password gate.
+- `worker/` and `wrangler.toml`: Cloudflare Workers deployment, canonical host redirect (`www.` to apex), and Markdown content negotiation.
 
 ## Repo boundaries
 
 - **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. A spec or plan may live in `docs/superpowers/specs/` or `docs/superpowers/plans/` only if its content can be published as-is in an open-source repo; anything containing internal strategy, raw benchmark telemetry, freshness automation internals, secrets, or unreleased private plans belongs in `aistacks-internal`. Freshness automation contributes here only via reviewed PRs, never direct pushes.
-- **Invite-only alpha:** This repo and site are in private, invite-only alpha. Do not make the repository public or remove the site's password gate without an explicit, separate decision.
 
 <!-- reporig:start -->
 <!-- Managed by /reporig (.agents/reporig.json). Edit outside this fence or run /reporig to reconfigure. -->

@@ -17,6 +17,7 @@ if (existsSync(distEntry)) {
 } else {
   const { spawn } = await import('node:child_process');
   const { createRequire } = await import('node:module');
+  const { constants: osConstants } = await import('node:os');
   const require = createRequire(import.meta.url);
   const srcEntry = resolve(here, '../src/cli.ts');
   let tsxImport = 'tsx';
@@ -34,6 +35,7 @@ if (existsSync(distEntry)) {
   });
   child.on('exit', (code, signal) => {
     if (code !== null) process.exit(code);
-    process.exit(signal ? 1 : 1);
+    const sigNum = signal ? osConstants.signals[signal] : undefined;
+    process.exit(sigNum ? 128 + sigNum : 1);
   });
 }

@@ -1,14 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants as osConstants, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultDeps, runSkill, type SkillRunDeps, type SkillRunOptions } from '../src/skill/run.ts';
@@ -510,5 +512,20 @@ describe('AUD-014: detectAgents, promptsPicker, nodeFs, parseFrontmatter, and CL
     });
     expect(badStackOutput.status).toBe(1);
     expect(badStackOutput.stderr).toContain('Invalid --output format');
+  });
+
+  it('subprocess CLI dev launcher (bin/aistacks.mjs) exits 128 + signal when child is killed by SIGTERM', () => {
+    if (process.platform === 'win32') return;
+    const tmpPkg = join(root, 'pkg');
+    mkdirSync(join(tmpPkg, 'bin'), { recursive: true });
+    mkdirSync(join(tmpPkg, 'src'), { recursive: true });
+    copyFileSync(binPath, join(tmpPkg, 'bin', 'aistacks.mjs'));
+    symlinkSync(join(cliRoot, 'node_modules'), join(tmpPkg, 'node_modules'), 'dir');
+    writeFileSync(join(tmpPkg, 'src', 'cli.ts'), "process.kill(process.pid, 'SIGTERM');\n");
+
+    const res = spawnSync(process.execPath, [join(tmpPkg, 'bin', 'aistacks.mjs')], {
+      encoding: 'utf8',
+    });
+    expect(res.status).toBe(128 + osConstants.signals.SIGTERM);
   });
 });

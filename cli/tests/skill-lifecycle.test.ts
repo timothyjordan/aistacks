@@ -445,6 +445,72 @@ describe('AUD-003: CLI skill lifecycle, manifest-driven update, link-mode/scoped
       expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('copy');
     });
 
+    it('preserves sharedSkillsDir copy-mode manifest across subsequent --link install and --agent uninstall (global cline & local codex)', async () => {
+      // Global: cline (copy) -> claude (--link) -> uninstall --agent claude
+      const g1 = await run({
+        action: 'install',
+        global: true,
+        copy: true,
+        yes: true,
+        agent: ['cline'],
+        skills: ['build-on-aws'],
+      });
+      expect(g1.exitCode).toBe(0);
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('copy');
+
+      const g2 = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(g2.exitCode).toBe(0);
+      expect(lstatSync(join(home, '.claude', 'skills', 'build-on-aws')).isSymbolicLink()).toBe(true);
+      expect(readManifest(fs, join(home, '.claude', 'skills'))?.mode).toBe('link');
+      // sharedDir manifest must NOT be downgraded from 'copy' to 'link'.
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('copy');
+
+      const g3 = await run({ action: 'uninstall', global: true, yes: true, agent: ['claude'] });
+      expect(g3.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(existsSync(join(home, '.agents', 'skills', 'build-on-aws', 'SKILL.md'))).toBe(true);
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('copy');
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.skills.map((s) => s.name)).toEqual([
+        'build-on-aws',
+      ]);
+
+      // Local: codex (copy) -> claude (--link) -> uninstall --local --agent claude
+      const l1 = await run({
+        action: 'install',
+        local: true,
+        copy: true,
+        yes: true,
+        agent: ['codex'],
+        skills: ['build-on-aws'],
+      });
+      expect(l1.exitCode).toBe(0);
+      expect(readManifest(fs, join(proj, '.agents', 'skills'))?.mode).toBe('copy');
+
+      const l2 = await run({
+        action: 'install',
+        local: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(l2.exitCode).toBe(0);
+      expect(readManifest(fs, join(proj, '.agents', 'skills'))?.mode).toBe('copy');
+
+      const l3 = await run({ action: 'uninstall', local: true, yes: true, agent: ['claude'] });
+      expect(l3.exitCode).toBe(0);
+      expect(fs.lstatKind(join(proj, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(existsSync(join(proj, '.agents', 'skills', 'build-on-aws', 'SKILL.md'))).toBe(true);
+      expect(readManifest(fs, join(proj, '.agents', 'skills'))?.mode).toBe('copy');
+    });
+
     it('local scope copy install for claude + codex -> uninstall --local --agent claude leaves .agents/skills untouched', async () => {
       await run({
         action: 'install',
@@ -645,6 +711,29 @@ describe('AUD-003: CLI skill lifecycle, manifest-driven update, link-mode/scoped
       expect(readManifest(fs, join(home, '.agents', 'skills'))?.skills.map((s) => s.name)).toEqual([
         'build-on-aws',
       ]);
+    });
+
+    it('in link mode, when shared target is blocked by a foreign file, does not symlink agent or record it in manifests', async () => {
+      const foreignShared = join(home, '.agents', 'skills', 'build-on-aws');
+      mkdirSync(foreignShared, { recursive: true });
+      writeFileSync(join(foreignShared, 'SKILL.md'), '---\nname: foreign-shared\n---\nforeign\n');
+
+      const res = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(res.exitCode).toBe(1);
+      // Foreign shared file untouched.
+      expect(readFileSync(join(foreignShared, 'SKILL.md'), 'utf8')).toContain('foreign');
+      // Claude must NOT be symlinked to the foreign shared directory.
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      // Neither claude nor sharedDir manifest records the blocked skill.
+      expect(readManifest(fs, join(home, '.claude', 'skills'))).toBeNull();
+      expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
     });
   });
 });

@@ -231,6 +231,10 @@ function collectSucceededByDir(unitPlans: UnitPlan[]): Map<string, DirManifestTa
   };
 
   for (const { mode, entries } of unitPlans) {
+    const blockedSharedSkills =
+      mode === 'link'
+        ? new Set(entries.filter((e) => e.agent === '(shared)' && e.status === 'blocked').map((e) => e.skill))
+        : null;
     for (const e of entries) {
       if (e.status === 'blocked') continue;
       if (mode === 'copy') {
@@ -240,6 +244,7 @@ function collectSucceededByDir(unitPlans: UnitPlan[]): Map<string, DirManifestTa
         const dir = dirname(dirname(e.path));
         record(dir, 'link', { name: e.skill, family: e.family });
       } else if (e.linkTarget) {
+        if (blockedSharedSkills?.has(e.skill)) continue;
         const dir = dirname(e.path);
         record(dir, 'link', { name: e.skill, family: e.family });
       }
@@ -258,6 +263,7 @@ function collectSucceededByDir(unitPlans: UnitPlan[]): Map<string, DirManifestTa
 function syncManifests(
   fs: SkillFs,
   succeededByDir: Map<string, DirManifestTarget>,
+  sharedDir: string,
   localCwd: string | undefined,
   onlyIfMissingOrIncomplete: boolean,
 ): void {
@@ -268,12 +274,18 @@ function syncManifests(
       assertLocalContainment(fs, localCwd, manifestPath(dir));
     }
     const existing = readManifest(fs, dir);
+    // Preserve an existing copy-mode manifest on sharedSkillsDir (e.g. cline/zed
+    // globally or codex/antigravity locally) so a subsequent --link install for
+    // another agent never downgrades it to 'link'.
+    const effectiveMode: SkillMode =
+      dir === sharedDir && existing?.mode === 'copy' && mode === 'link' ? 'copy' : mode;
     if (onlyIfMissingOrIncomplete && existing) {
       const existingNames = new Set(existing.skills.map((s) => s.name));
-      const complete = existing.mode === mode && skills.every((s) => existingNames.has(s.name));
+      const complete =
+        existing.mode === effectiveMode && skills.every((s) => existingNames.has(s.name));
       if (complete) continue;
     }
-    const next = addSkills(existing, VERSION, mode, skills);
+    const next = addSkills(existing, VERSION, effectiveMode, skills);
     writeManifest(fs, dir, next);
   }
 }
@@ -636,12 +648,18 @@ async function finishInstall(
   const updated = plan.filter((e) => e.status === 'update').length;
   const upToDate = plan.filter((e) => e.status === 'up-to-date').length;
   const localCwd = scope === 'local' ? deps.ctx.cwd : undefined;
+  const sharedDir = sharedSkillsDir(deps.ctx, scope);
   const succeededByDir = collectSucceededByDir(unitPlans);
+  const blockedSharedSkills = new Set(
+    plan.filter((e) => e.agent === '(shared)' && e.status === 'blocked').map((e) => e.skill),
+  );
 
-  const actionable = plan.filter((e) => e.op === 'write' || e.op === 'symlink');
+  const actionable = plan.filter(
+    (e) => (e.op === 'write' || e.op === 'symlink') && !(e.op === 'symlink' && blockedSharedSkills.has(e.skill)),
+  );
   if (actionable.length === 0 && cmdActionable.length === 0) {
     // Ensure manifests exist/are complete for non-blocked up-to-date skills.
-    syncManifests(fs, succeededByDir, localCwd, true);
+    syncManifests(fs, succeededByDir, sharedDir, localCwd, true);
     if (anyBlocked > 0) {
       if (opts.output !== 'json') {
         log(`${created} installed, ${updated} updated, ${upToDate} up to date, ${anyBlocked} blocked.`);
@@ -661,7 +679,7 @@ async function finishInstall(
   for (const c of cmdActionable) applyCommand(c, fs, localCwd);
   // Record ONLY non-blocked succeeded skills per directory so uninstall finds
   // every installed skill and blocked foreign targets never pollute manifests.
-  syncManifests(fs, succeededByDir, localCwd, false);
+  syncManifests(fs, succeededByDir, sharedDir, localCwd, false);
 
   if (opts.output !== 'json') {
     const blockedNote = anyBlocked > 0 ? `, ${anyBlocked} blocked` : '';

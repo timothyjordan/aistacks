@@ -15,7 +15,7 @@ This is the **public open-source** repository for AI Stacks: the Astro/Starlight
 
 ## Repo boundaries
 
-- **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. A spec or plan may live in `docs/superpowers/specs/` or `docs/superpowers/plans/` only if its content can be published as-is in an open-source repo; anything containing internal strategy, raw benchmark telemetry, freshness automation internals, secrets, or unreleased private plans belongs in `aistacks-internal`. Freshness automation contributes here only via reviewed PRs, never direct pushes.
+- **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. Design docs, feature specs, implementation plans, internal strategy, raw benchmark telemetry, freshness automation internals, secrets, and unreleased private plans belong in `aistacks-internal`, not in this public repository. Freshness automation contributes here only via reviewed PRs, never direct pushes.
 - **Invite-only alpha:** This repo and site are in private, invite-only alpha. Do not make the repository public or remove the site's password gate without an explicit, separate decision.
 
 <!-- reporig:start -->
@@ -27,7 +27,7 @@ This is the **public open-source** repository for AI Stacks: the Astro/Starlight
 
 2. **Branching:** Create a focused feature branch from the default branch before editing code; never commit directly to `main`.
 
-3. **Intent and planning:** Write and get user approval on a spec and implementation plan in `docs/superpowers/specs/` and `docs/superpowers/plans/` before non-trivial code changes.
+3. **Intent and planning:** Write and get user approval on a spec and implementation plan in the private `aistacks-internal` sibling repo (matching `CONTRIBUTING.md`) before non-trivial code changes; do not commit specs or plans into this public repository.
 
 4. **Verification oracle:** Verify against written specs as a black-box oracle rather than mirroring implementation details. Cover user-facing UI flows with Playwright E2E tests (see `.agents/references/playwright-e2e.md`).
 

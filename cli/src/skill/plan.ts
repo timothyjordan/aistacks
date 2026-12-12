@@ -153,7 +153,6 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
         const skillDir = join(g.dir, skill.name);
         const skillFile = join(skillDir, SKILL_FILENAME);
         if (!isPathInside(skillDir, g.dir) || !isPathInside(skillFile, skillDir)) continue;
-        if (scope === 'local') assertLocalContainment(fs, ctx.cwd, skillFile);
         const { status, reason } = classifyWrite(fs, skillDir, skillFile, skill.name, isOurs, sourceText, force);
         entries.push({
           skill: skill.name,
@@ -175,7 +174,6 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
     const sharedSkillDir = join(sharedDir, skill.name);
     const sharedSkillFile = join(sharedSkillDir, SKILL_FILENAME);
     if (!isPathInside(sharedSkillDir, sharedDir) || !isPathInside(sharedSkillFile, sharedSkillDir)) continue;
-    if (scope === 'local') assertLocalContainment(fs, ctx.cwd, sharedSkillFile);
     const shared = classifyWrite(fs, sharedSkillDir, sharedSkillFile, skill.name, isOurs, sourceText, force);
     entries.push({
       skill: skill.name,
@@ -205,7 +203,6 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
       }
       const skillDir = join(g.dir, skill.name);
       if (!isPathInside(skillDir, g.dir)) continue;
-      if (scope === 'local') assertLocalContainment(fs, ctx.cwd, skillDir);
       const { status, reason } = classifyLink(fs, skillDir, sharedSkillDir, skill.name, isOurs, force);
       entries.push({
         skill: skill.name,
@@ -265,11 +262,6 @@ export function computeUninstallPlan(input: UninstallPlanInput): PlanEntry[] {
       if (!isPathInside(skillFile, skillDir)) continue;
       if (seen.has(skillDir)) continue;
       seen.add(skillDir);
-
-      if (scope === 'local') {
-        assertLocalContainment(fs, ctx.cwd, skillDir);
-        assertLocalContainment(fs, ctx.cwd, skillFile);
-      }
 
       const kind = fs.lstatKind(skillDir);
       if (kind === 'none') continue;

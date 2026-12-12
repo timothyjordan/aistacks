@@ -118,9 +118,15 @@ function resolveSkillsFromNames(names: string[], catalog: CatalogSkill[]): Catal
 
 function applyEntry(entry: PlanEntry, fs: SkillFs, localCwd?: string): void {
   if (localCwd) {
-    assertLocalContainment(fs, localCwd, entry.path);
-    if (entry.op === 'symlink' && entry.linkTarget) {
-      assertLocalContainment(fs, localCwd, entry.linkTarget);
+    if (entry.op === 'write') {
+      // entry.path is <skillsDir>/<skill>/SKILL.md; assert on <skillsDir> so a leaf
+      // per-skill symlink can be safely unlinked (not followed) when replacing with a copy.
+      assertLocalContainment(fs, localCwd, dirname(dirname(entry.path)));
+    } else if (entry.op === 'symlink') {
+      assertLocalContainment(fs, localCwd, dirname(entry.path));
+      if (entry.linkTarget) assertLocalContainment(fs, localCwd, dirname(entry.linkTarget));
+    } else if (entry.op === 'remove') {
+      assertLocalContainment(fs, localCwd, dirname(entry.path));
     }
   }
   if (entry.op === 'write') {
@@ -269,7 +275,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
       }
       for (const e of plan) applyEntry(e, fs, localCwd);
       for (const c of cmdRemovals) {
-        if (localCwd) assertLocalContainment(fs, localCwd, c.path);
+        if (localCwd) assertLocalContainment(fs, localCwd, dirname(c.path));
         fs.rm(c.path);
       }
       pruneManifests(fs, scope, ctx, agents, plan);

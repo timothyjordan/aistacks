@@ -569,6 +569,89 @@ describe('AUD-001 & AUD-002: real-filesystem integration tests', () => {
     expect(existsSync(join(proj, 'SKILL.md'))).toBe(true);
   });
 
+  it('refuses --local install when proj/.claude/skills symlinks outside proj, leaving outside untouched', async () => {
+    mkdirSync(join(proj, '.claude'), { recursive: true });
+    symlinkSync(outside, join(proj, '.claude', 'skills'));
+    const logs: string[] = [];
+
+    const res = await runSkill(
+      { action: 'install', local: true, yes: true, agent: ['claude'], skills: ['build-on-aws'] },
+      makeDeps(proj, logs),
+    );
+    expect(res.exitCode).toBe(1);
+    expect(res.applied).toEqual([]);
+    expect(logs.join('\n')).toMatch(/Refusing to traverse symlink/);
+    expect(existsSync(join(outside, 'build-on-aws'))).toBe(false);
+    expect(existsSync(join(outside, '.aistacks'))).toBe(false);
+  });
+
+  it('reports a foreign per-skill symlink as blocked without aborting other skills, and --force replaces only the symlink', async () => {
+    const outsideSkill = join(outside, 'my-custom-aws');
+    mkdirSync(outsideSkill, { recursive: true });
+    writeFileSync(join(outsideSkill, 'SKILL.md'), '---\nname: my-custom-aws\n---\nkeep outside\n');
+
+    const localSkills = join(proj, '.claude', 'skills');
+    mkdirSync(localSkills, { recursive: true });
+    symlinkSync(outsideSkill, join(localSkills, 'build-on-aws'));
+
+    // Without --force: build-on-aws is blocked, build-on-vercel still installs cleanly, outside untouched.
+    const r1 = await runSkill(
+      { action: 'install', local: true, yes: true, agent: ['claude'], skills: ['build-on-aws', 'build-on-vercel'] },
+      makeDeps(proj),
+    );
+    expect(r1.exitCode).toBe(0);
+    const awsEntry = r1.plan.find((e) => e.skill === 'build-on-aws');
+    const vercelEntry = r1.plan.find((e) => e.skill === 'build-on-vercel');
+    expect(awsEntry?.status).toBe('blocked');
+    expect(vercelEntry?.status).toBe('create');
+    expect(existsSync(join(localSkills, 'build-on-vercel', 'SKILL.md'))).toBe(true);
+    expect(lstatSync(join(localSkills, 'build-on-aws')).isSymbolicLink()).toBe(true);
+    expect(readFileSync(join(outsideSkill, 'SKILL.md'), 'utf8')).toContain('keep outside');
+
+    // With --force: unlinks only the symlink and writes a real copy inside proj, leaving outsideSkill intact.
+    const r2 = await runSkill(
+      {
+        action: 'install',
+        local: true,
+        yes: true,
+        force: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      },
+      makeDeps(proj),
+    );
+    expect(r2.exitCode).toBe(0);
+    expect(lstatSync(join(localSkills, 'build-on-aws')).isSymbolicLink()).toBe(false);
+    expect(readFileSync(join(localSkills, 'build-on-aws', 'SKILL.md'), 'utf8')).toContain('name: build-on-aws');
+    expect(readFileSync(join(outsideSkill, 'SKILL.md'), 'utf8')).toContain('keep outside');
+  });
+
+  it('uninstall --local safely unlinks an owned per-skill symlink without following it or modifying the target', async () => {
+    const outsideSkill = join(outside, 'shared-aws');
+    mkdirSync(outsideSkill, { recursive: true });
+    writeFileSync(join(outsideSkill, 'SKILL.md'), skillMd('build-on-aws'));
+    writeFileSync(join(outsideSkill, 'sentinel.txt'), 'do not delete');
+
+    const localSkills = join(proj, '.claude', 'skills');
+    mkdirSync(join(localSkills, '.aistacks'), { recursive: true });
+    symlinkSync(outsideSkill, join(localSkills, 'build-on-aws'));
+    writeFileSync(
+      join(localSkills, '.aistacks', 'installed.json'),
+      JSON.stringify({ version: '0.1.0', mode: 'link', skills: [{ name: 'build-on-aws', family: 'providers' }] }),
+    );
+
+    const res = await runSkill(
+      { action: 'uninstall', local: true, yes: true, agent: ['claude'], skills: ['build-on-aws'] },
+      makeDeps(proj),
+    );
+    expect(res.exitCode).toBe(0);
+    expect(res.applied).toHaveLength(1);
+    expect(existsSync(join(localSkills, 'build-on-aws'))).toBe(false);
+    // Target directory and files outside proj must remain completely intact.
+    expect(existsSync(join(outsideSkill, 'SKILL.md'))).toBe(true);
+    expect(readFileSync(join(outsideSkill, 'sentinel.txt'), 'utf8')).toBe('do not delete');
+  });
+
   it('allows legitimate --local copy and link installs + uninstall, even when cwd itself is behind a symlink', async () => {
     const cwdLink = join(tmpRoot, 'proj-alias');
     symlinkSync(proj, cwdLink);

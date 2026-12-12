@@ -40,7 +40,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Knowledge / RAG | Web search/fetch with citations; Files API for document reuse. **No Anthropic embeddings, vector DB, or managed RAG**: third-party | partner |
 | Identity, auth & secrets | API keys + OAuth/Workload Identity Federation; Managed Agents **Vaults** (beta) store MCP OAuth tokens/secrets, substituted at egress so the sandbox never sees real values; per-tool permission policies | preview |
 | Observability & eval | Per-request token/cache usage + request_id; Managed Agents SSE event stream + webhooks (trace-like); Console live sessions. No managed eval/dataset product | preview |
-| Guardrails & safety | Model-level: `refusal` stop_reason with categories; Fable 5 incoming-request safety classifiers; tool-execution guardrails via permission policies. No standalone moderation/PII API | GA |
+| Guardrails & safety | Model-level: `refusal` stop_reason with `stop_details.category`; real-time safety classifiers on frontier models (Fable 5.2, Opus 5.5); tool-execution guardrails via permission policies. No standalone moderation/PII API | GA |
 | Deployment & scaling | Fully managed inference (tier-based rate limits); Managed Agents (beta) hosts the runtime + per-session containers w/ configurable egress (also in public preview on Amazon Bedrock, Dec 2026); self-hosted sandboxes in your VPC. Not a general FaaS | GA / preview |
 | Triggers & scheduling | Managed Agents **Scheduled Deployments** (beta): recurring cron, each firing a session; webhooks for state changes; Batch API for bulk. No general event bus | preview |
 
@@ -53,7 +53,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 1. The whole hosted runtime (Managed Agents, durable sessions, memory stores, vaults, scheduling) is still **beta** (with Amazon Bedrock public preview added Dec 2026, not yet GA on Vertex or Foundry), and hosted Managed Agents sessions remain ineligible for ZDR/HIPAA out of the box.
 2. The Messages API is stateless. Durability requires Managed Agents.
 3. No managed embeddings/vector/RAG.
-4. Opus 4.7+ use a new tokenizer that can consume ~35% more tokens for the same text: re-baseline cost with the Token Counting API.
+4. Current models (Fable 5.2, Opus 5.5, and other Opus 4.7+ generations) use an updated tokenizer that produces ~30% more tokens for the same text than legacy 4.6-and-earlier models: re-baseline cost with the Token Counting API.
 5. Stream `max_tokens` above ~16K to avoid SDK timeouts.
 
 ---

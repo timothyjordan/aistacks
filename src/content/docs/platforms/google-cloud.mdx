@@ -42,11 +42,11 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Observability & eval | Cloud Trace/Logging/Monitoring tracing; Agent Evaluation service + Example Store | GA |
 | Guardrails & safety | Gemini configurable content filters + **Model Armor** (prompt-injection, jailbreak, DLP/PII) as a separate service | GA |
 | Deployment & scaling | Agent Runtime fully managed autoscale, **idle agents not billed**; Cloud Run as container alternative | GA |
-| Triggers & scheduling | **Deferred Tier** throughput-optimized async scheduler (targets 95% completion within 24h at discounted inference rates); for general cron/event triggers, wire up Cloud Scheduler, Pub/Sub, Eventarc, or Cloud Tasks | GA |
+| Triggers & scheduling | Not native to Agent Runtime: wire up Cloud Scheduler, Pub/Sub, Eventarc, or Cloud Tasks | GA |
 
 ## Cost
 
-*As of December 2026, confirmed.* Google consolidated Agent Runtime, Code Execution, Computer Use, Sessions, and Memory Bank into three unified SKUs: **Agent Compute** $0.085/vCPU-hour, **Agent Memory (RAM)** $0.009/GiB-hour, and **Agent Storage** (Memory Bank and session state) $0.30/GiB-month (replacing the older $0.25 per 1,000 events/memories meter). Foundation models billed separately via Model Garden: Gemini 4 Hydrogen $1.50/$7.50 per 1M in/out; Gemini 4 Neon $3.00/$15.00 (Global) or $3.30/$16.50 (Non-global); Gemini 3.8 Flash $0.75/$3.75 introductory through Dec 31, 2026 ($1.50/$7.50 standard from Jan 1, 2027).
+*As of December 2026, confirmed.* Google consolidated Agent Runtime, Code Execution, Computer Use, Sessions, and Memory Bank into three unified SKUs: **Agent Compute** $0.085/vCPU-hour, **Agent Memory (RAM)** $0.009/GiB-hour, and **Agent Storage** (Memory Bank and session state) $0.30/GiB-month (replacing the older $0.25 per 1,000 events/memories meter). Foundation models billed separately via Model Garden: Gemini 4 Hydrogen $1.50/$7.50 per 1M in/out; Gemini 4 Neon $3.00/$15.00 (Global) or $3.30/$16.50 (Non-global); Gemini 3.8 Flash $0.75/$3.75 introductory through Dec 31, 2026 ($1.50/$7.50 standard from Jan 1, 2027). A **Deferred Tier** option queues latency-tolerant inference jobs to off-peak capacity (targeting 95% completion within 24h) at discounted model inference rates.
 
 ## Pitfalls
 

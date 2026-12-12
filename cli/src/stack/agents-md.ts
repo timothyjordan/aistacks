@@ -192,7 +192,7 @@ function isBeginMarkerLine(line: string): boolean {
 type BlockScanResult =
   | { kind: 'found'; start: number; end: number }
   | { kind: 'unclosed'; start: number }
-  | { kind: 'unbalanced-fence'; start: number }
+  | { kind: 'unbalanced-fence'; start: number; hasBegin: boolean }
   | { kind: 'none' };
 
 /**
@@ -206,6 +206,7 @@ function scanBlock(content: string): BlockScanResult {
   let outerFenceStart = -1;
   let innerFence: FenceState = null;
   let blockStart = -1;
+  let fenceAnyBegin = false;
   let fenceOpenBegin = -1;
   let unmatchedFencedBegin = -1;
 
@@ -225,8 +226,10 @@ function scanBlock(content: string): BlockScanResult {
           }
           outerFence = null;
           outerFenceStart = -1;
+          fenceAnyBegin = false;
           fenceOpenBegin = -1;
         } else if (isBeginMarkerLine(line)) {
+          fenceAnyBegin = true;
           if (fenceOpenBegin === -1) fenceOpenBegin = pos;
         } else if (line === END_MARKER) {
           fenceOpenBegin = -1;
@@ -236,12 +239,13 @@ function scanBlock(content: string): BlockScanResult {
         if (opened) {
           outerFence = opened;
           outerFenceStart = pos;
+          fenceAnyBegin = false;
           fenceOpenBegin = -1;
         } else if (isBeginMarkerLine(line)) {
           blockStart = pos;
           innerFence = null;
         } else if (line === END_MARKER && unmatchedFencedBegin !== -1) {
-          return { kind: 'unbalanced-fence', start: unmatchedFencedBegin };
+          return { kind: 'unbalanced-fence', start: unmatchedFencedBegin, hasBegin: true };
         }
       }
     } else if (innerFence) {
@@ -264,7 +268,7 @@ function scanBlock(content: string): BlockScanResult {
 
   if (blockStart !== -1) return { kind: 'unclosed', start: blockStart };
   if (outerFence !== null) {
-    return { kind: 'unbalanced-fence', start: outerFenceStart };
+    return { kind: 'unbalanced-fence', start: outerFenceStart, hasBegin: fenceAnyBegin };
   }
   return { kind: 'none' };
 }
@@ -297,6 +301,7 @@ export function inspectStackBlock(content: string): StackBlockInspection {
     return { kind: 'invalid', reason: 'framing', error: UNCLOSED_BLOCK_ERROR };
   }
   if (scan.kind === 'unbalanced-fence') {
+    if (!scan.hasBegin) return { kind: 'none' };
     return { kind: 'invalid', reason: 'framing', error: UNBALANCED_FENCE_ERROR };
   }
   const block = content.slice(scan.start, scan.end);

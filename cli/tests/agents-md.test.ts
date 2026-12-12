@@ -4,6 +4,7 @@ import {
   findBlock,
   renderBlock,
   parseStack,
+  inspectStackBlock,
   upsertBlock,
   isUpToDate,
   normalizeStackObject,
@@ -362,11 +363,16 @@ describe('hardening: marker framing & injection defense', () => {
   it('throws in upsertBlock when the document ends inside an unclosed code fence', () => {
     const unclosedBacktick = '# A\n\n```\ncode\n';
     expect(findBlock(unclosedBacktick)).toBeNull();
+    expect(inspectStackBlock(unclosedBacktick)).toEqual({ kind: 'none' });
     expect(() => upsertBlock(unclosedBacktick, stack)).toThrow(/unbalanced code fence/i);
 
     const unclosedTilde = '# A\n\n~~~\ncode\n';
     expect(findBlock(unclosedTilde)).toBeNull();
+    expect(inspectStackBlock(unclosedTilde)).toEqual({ kind: 'none' });
     expect(() => upsertBlock(unclosedTilde, stack)).toThrow(/unbalanced code fence/i);
+
+    // When an unbalanced fence actually swallows a begin marker, inspectStackBlock reports invalid framing.
+    expect(inspectStackBlock(`# A\n\n\`\`\`\nstray\n${renderBlock(stack)}\n`).kind).toBe('invalid');
 
     // A properly closed fence appends cleanly and converges.
     const closedFence = '# A\n\n```\ncode\n```\n';

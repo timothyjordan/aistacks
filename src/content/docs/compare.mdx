@@ -40,20 +40,20 @@ residency, or pricing constraints.
 
 ## Providers by primitive
 
-For each primitive, providers below are listed alphabetically within **Specialists** and
-**Platforms**, noting what each offers and where its architecture focuses.
+For each primitive, providers below are listed **Specialists** first, then **Platforms**, sorted
+alphabetically within each group, noting what each offers and where its architecture focuses.
 
 ### 1 · Model / LLM access
 
 | Provider | Offering and distinguishing traits |
 | :--- | :--- |
-| **Anthropic** *(platform)* | Claude models via Messages API (up to 1M context), prompt caching, structured outputs; no customer fine-tuning |
-| **Cohere** *(specialist)* | Command generative family, Embed v4, and Rerank v4 tuned for enterprise RAG and tool use; North for in-VPC deployment |
+| **Cohere** *(specialist)* | Command A generative family, Embed 5, and Rerank 5 tuned for enterprise RAG and tool use; North for in-VPC deployment |
 | **Groq** *(specialist)* | Low-latency open-weight inference (300 to 1,000+ tok/s) on LPU hardware; OpenAI-compatible API plus Groq Compound tool loop |
-| **Hugging Face** *(platform)* | Inference Providers router across 200+ models and ~20 partner clouds; dedicated Endpoints and fine-tuning |
-| **Mistral** *(specialist)* | Open-weight and commercial models, first-party fine-tuning, OCR, and EU data residency |
-| **OpenAI** *(platform)* | GPT-5.x, o-series, multimodal, and Realtime audio via Responses API |
+| **Mistral** *(specialist)* | Mistral Large 4 (1M context), Small 4, OCR 4, first-party fine-tuning, and EU data residency |
 | **Together AI** *(specialist)* | Serverless and dedicated inference for 200+ open-weight models plus LoRA, full, DPO, and RL fine-tuning |
+| **Anthropic** *(platform)* | Claude 5.x (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; up to 1M context), prompt caching, structured outputs; no customer fine-tuning |
+| **Hugging Face** *(platform)* | Inference Providers router across 200+ models and ~20 partner clouds; dedicated Endpoints and fine-tuning |
+| **OpenAI** *(platform)* | GPT-6 family (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`), multimodal, and Realtime audio via Responses API |
 | **Vercel AI Gateway** *(platform)* | Single OpenAI/Anthropic-compatible key routing across hundreds of models with failover and zero token markup |
 
 ### 2 · Agent runtime & orchestration
@@ -63,9 +63,9 @@ For each primitive, providers below are listed alphabetically within **Specialis
 | **CrewAI** *(specialist)* | Opinionated Python framework for role-based multi-agent Crews and event-driven Flows, plus hosted CrewAI AMP |
 | **LangChain / LangGraph** *(specialist)* | Open-source graph runtime with checkpointers and HITL interrupts, plus managed LangSmith Deployment |
 | **LlamaIndex** *(specialist)* | Document-centric Workflows 1.0 / AgentWorkflow with context serialization |
+| **Cloudflare Agents SDK / Vercel AI SDK** *(platforms)* | Durable-Object-backed agent runtimes (Cloudflare) and TypeScript/JS `ToolLoopAgent` (Vercel) |
 | **Hyperscaler runtimes** *(platforms)* | AWS AgentCore Runtime/Harness, Google Cloud Gemini Enterprise Agent Platform (ADK + Agent Runtime), and Azure Foundry Agent Service combine hosting and loop execution |
 | **Model lab SDKs** *(platforms)* | OpenAI Agents SDK (Python/TS loop and handoffs) and Claude Agent SDK / Managed Agents (beta) |
-| **Vercel AI SDK / Cloudflare Agents SDK** *(platforms)* | TypeScript/JS `ToolLoopAgent` (Vercel) and Durable-Object-backed agent runtimes (Cloudflare) |
 
 ### 3 · Tools & integrations
 
@@ -80,11 +80,11 @@ For each primitive, providers below are listed alphabetically within **Specialis
 
 | Provider | Offering and distinguishing traits |
 | :--- | :--- |
+| **LangGraph checkpointers** *(specialist)* | Graph-level state persistence and resume-after-failure tied to LangGraph nodes |
 | **Temporal** *(specialist)* | Open-source (MIT) and managed Cloud workflow engine with deterministic event-history replay and multi-language SDKs |
 | **AWS Step Functions / AgentCore Runtime** *(platform)* | Up to 8-hour serverless microVM sessions (14-day EC2-backed instances) plus Step Functions wait-for-callback HITL |
 | **Cloudflare Workflows** *(platform)* | Edge-native durable execution with persisted step state, retries, and `waitForEvent` pauses |
 | **Fly.io Sprites.dev** *(platform)* | VM-level copy-on-write checkpoints (~300 ms) and idle hibernation |
-| **LangGraph checkpointers** *(specialist)* | Graph-level state persistence and resume-after-failure tied to LangGraph nodes |
 | **Render Workflows** *(platform)* | Durable TS/Python tasks and Flows on a PaaS |
 | **Supabase Queues (`pgmq`)** *(platform)* | Postgres-native durable queues with visibility-timeout redelivery |
 | **Vercel Workflows** *(platform)* | Resumable JS/TS/Python workflows (`use workflow`/`use step`) that pause across minutes to months |
@@ -94,6 +94,7 @@ For each primitive, providers below are listed alphabetically within **Specialis
 | Provider | Offering and distinguishing traits |
 | :--- | :--- |
 | **E2B** *(specialist)* | Open-source Firecracker microVMs (isolated kernel per sandbox), Python/JS SDKs, templates, and pause/resume |
+| **LangSmith Sandboxes** *(specialist)* | Isolated microVM code execution (GA across Cloud, BYOC, and self-hosted) paired with LangChain/LangGraph |
 | **Cloudflare Sandboxes** *(platform)* | Isolated per-agent containers with terminal, filesystem, snapshots, and Dynamic Workers V8 isolates |
 | **Fly.io Machines & Sprites.dev** *(platform)* | Hardware-isolated Firecracker micro-VMs and persistent stateful Linux sandboxes with L3/DNS egress rules |
 | **Modal Sandboxes** *(platform)* | Isolated Linux containers via Python SDK with optional GPU attachment, snapshots, and tunnels |
@@ -113,7 +114,7 @@ For each primitive, providers below are listed alphabetically within **Specialis
 
 | Provider | Offering and distinguishing traits |
 | :--- | :--- |
-| **Cohere Embed & Rerank** *(specialist)* | Multimodal embeddings (Embed v4) and reranking (Rerank v4) designed to pair with any vector database |
+| **Cohere Embed 5 & Rerank 5** *(specialist)* | Multimodal embeddings (Embed 5) and reranking (Rerank 5, 32k context) designed to pair with any vector database |
 | **LlamaIndex (+ LlamaParse)** *(specialist)* | Document ingestion/OCR across 130+ formats, structured extraction, and managed LlamaCloud indexes |
 | **Pinecone Assistant / Weaviate generative** *(specialists)* | Managed RAG endpoints with citations layered over each vendor's vector store |
 | **Cloud managed RAG** *(platforms)* | AWS Bedrock Knowledge Bases, Azure AI Search / File Search, Cloudflare AI Search, DigitalOcean Knowledge Bases, and Google Vertex AI Search |
@@ -124,6 +125,7 @@ For each primitive, providers below are listed alphabetically within **Specialis
 | Provider | Offering and distinguishing traits |
 | :--- | :--- |
 | **Composio** *(specialist)* | Per-end-user OAuth and token-refresh lifecycle for third-party SaaS tool calls |
+| **E2B Workload Identity & Secrets** *(specialist)* | Short-lived JWT-SVID workload identity and egress-proxy secret injection keeping credentials out of sandbox filesystems |
 | **AWS AgentCore Identity** *(platform)* | Dedicated agent/workload identity integrating with Cognito, Okta, Entra, and Auth0 plus Secrets Manager |
 | **Azure Entra per-agent identity** *(platform)* | Per-agent Microsoft Entra identities, managed identities, Azure RBAC, and On-Behalf-Of flows |
 | **Databricks / Snowflake On-Behalf-Of** *(platforms)* | Tools execute inside the warehouse perimeter using the requesting user's exact RBAC and row/column policies |
@@ -136,7 +138,7 @@ For each primitive, providers below are listed alphabetically within **Specialis
 | :--- | :--- |
 | **Langfuse** *(specialist)* | Open-source (MIT) and Cloud tracing, cost/latency analytics, prompt management, datasets, and online/offline evals |
 | **LangSmith** *(specialist)* | Tracing, datasets, and evaluations tightly integrated with LangChain and LangGraph |
-| **Platform tracing & evals** *(platforms)* | AWS AgentCore Observability + Evaluations, Azure App Insights + evaluators, Databricks MLflow 3, Google Cloud Trace + Agent Evaluation, OpenAI Traces + Evals, and Snowflake Cortex Agent evaluations |
+| **Platform tracing & evals** *(platforms)* | AWS AgentCore Observability + Evaluations, Azure App Insights + evaluators, Databricks MLflow 3, Google Cloud Trace + Agent Evaluation, OpenAI Traces (hosted Evals retired in favor of Promptfoo), and Snowflake Cortex Agent evaluations |
 
 ### 10 · Guardrails & safety
 
@@ -155,10 +157,10 @@ For each primitive, providers below are listed alphabetically within **Specialis
 | :--- | :--- |
 | **Cloudflare Workers** *(platform)* | Global edge V8 isolates, near-zero cold starts, and idle-free Durable Object hibernation |
 | **Fly.io Machines** *(platform)* | Global anycast Firecracker VMs with autostop/autostart scale-to-zero and per-second billing |
+| **Managed agent runtimes** *(platforms)* | AWS AgentCore Runtime, Azure Foundry endpoints, Databricks Apps, Google Agent Runtime, and Snowflake Snowpark Container Services |
 | **Modal** *(platform)* | Serverless Python functions and GPU autoscaling (scale-to-zero, per-second billing) |
 | **Render** *(platform)* | Git-driven PaaS web services, background workers, private networking, and managed Postgres |
 | **Vercel Fluid compute** *(platform)* | Serverless functions with instance reuse and Active-CPU billing (CPU pauses during I/O waits) |
-| **Managed agent runtimes** *(platforms)* | AWS AgentCore Runtime, Azure Foundry endpoints, Databricks Apps, Google Agent Runtime, and Snowflake Snowpark Container Services |
 
 ### 12 · Triggers, events & scheduling
 
@@ -167,6 +169,6 @@ For each primitive, providers below are listed alphabetically within **Specialis
 | **Composio Triggers** *(specialist)* | Webhook triggers fired by external SaaS events |
 | **Temporal Schedules** *(specialist)* | Cron and interval schedules tied directly to durable Temporal workflows |
 | **Workato** *(specialist)* | Polling, real-time webhook, scheduled, and change-data-capture triggers across enterprise systems |
-| **Cloud event buses & schedulers** *(platforms)* | AWS EventBridge/SQS, Azure Functions/Logic Apps, Cloudflare Cron/Queues/per-agent scheduling, Databricks Lakeflow Jobs, Google Cloud Scheduler/Eventarc, Modal Cron/Period, Render Cron/Webhooks, Snowflake Tasks, Supabase `pg_cron`/Queues/Realtime, and Vercel Cron/Queues |
+| **Cloud event buses & schedulers** *(platforms)* | AWS EventBridge/SQS, Azure Functions/Logic Apps, Cloudflare Cron/Queues/per-agent scheduling, Databricks Lakeflow Jobs, Google Cloud Scheduler/Eventarc, Hugging Face Jobs, Modal Cron/Period, Render Cron/Webhooks, Snowflake Tasks, Supabase `pg_cron`/Queues/Realtime, and Vercel Cron/Queues |
 
 Explore how these pieces fit common workloads in [Use-case architectures](/use-cases/), or document your own stack choices in `AGENTS.md` with the [Install the skills](/skills/) guide.

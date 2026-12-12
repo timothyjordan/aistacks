@@ -81,9 +81,9 @@ function renderCapabilityMatrixMarkdown(
   ].join('\n');
 }
 
-/** Convert multi-line or single-line <LinkCard ... /> blocks to plain Markdown links. */
+/** Convert standalone multi-line or single-line <LinkCard ... /> blocks to plain Markdown links. */
 function replaceLinkCards(body: string): string {
-  return body.replace(/<LinkCard\b([\s\S]*?)\/>/g, (_match, attrs: string) => {
+  return body.replace(/^<LinkCard\s([^>]*?)\/>/gm, (_match, attrs: string) => {
     const title = /title="([^"]*)"/.exec(attrs)?.[1] ?? 'Link';
     const href = /href="([^"]*)"/.exec(attrs)?.[1] ?? '';
     const desc = /description="([^"]*)"/.exec(attrs)?.[1] ?? '';
@@ -96,12 +96,12 @@ function replaceLinkCards(body: string): string {
  * Strip MDX-only syntax and replace dynamic components with clean Markdown:
  * - expands `<FunctionalDiagram />` into its canonical Mermaid diagram;
  * - expands `<CoverageMap />` into the alphabetical Markdown capability matrix;
- * - converts `<LinkCard ... />` blocks into Markdown links;
+ * - converts standalone `<LinkCard ... />` blocks into Markdown links;
  * - strips `import ... from ...` lines and remaining standalone JSX tags.
  */
 function toCleanMarkdown(body: string, docs: DocsEntry[], base: string): string {
   let out = replaceLinkCards(body);
-  out = out.replace(/<CoverageMap(?:\s+type="(platform|primitive)")?\s*\/>/g, (_m, type) =>
+  out = out.replace(/^<CoverageMap(?:\s+type="(platform|primitive)")?\s*\/>$/gm, (_m, type) =>
     renderCapabilityMatrixMarkdown(docs, type === 'primitive' ? 'primitive' : 'platform', base),
   );
 

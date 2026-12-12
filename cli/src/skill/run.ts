@@ -9,7 +9,14 @@ import {
   type PathCtx,
 } from './registry.js';
 import { detectAgents, defaultAgents } from './detect.js';
-import { assertLocalContainment, LocalContainmentError, nodeFs, type SkillFs } from './fsFacade.js';
+import {
+  assertLocalContainment,
+  isPathInside,
+  isSafeSkillName,
+  LocalContainmentError,
+  nodeFs,
+  type SkillFs,
+} from './fsFacade.js';
 import {
   computeInstallPlan,
   computeUninstallPlan,
@@ -30,6 +37,7 @@ import {
   removeManifest,
   removeSkills,
   writeManifest,
+  type Manifest,
   type ManifestSkill,
 } from './manifest.js';
 import { VERSION } from '../version.js';
@@ -193,38 +201,259 @@ function renderPlan(plan: PlanEntry[], log: (m: string) => void): void {
   }
 }
 
-/**
- * The set of skills-directories an install touches, with the manifest records to
- * write into each. In copy mode that is each agent's dir; in link mode the
- * shared dir holds the real copies (so the manifest lives there).
- */
-function manifestTargets(
-  agents: AgentEntry[],
-  mode: SkillMode,
-  scope: SkillScope,
-  ctx: PathCtx,
-): string[] {
-  if (mode === 'link') return [sharedSkillsDir(ctx, scope)];
-  const dirs = new Set<string>();
-  for (const a of agents) dirs.add(skillsDirFor(a, scope, ctx));
-  return [...dirs];
+interface UnitPlan {
+  mode: SkillMode;
+  entries: PlanEntry[];
 }
 
-function updateManifests(
+interface DirManifestTarget {
+  mode: SkillMode;
+  skills: ManifestSkill[];
+}
+
+/**
+ * Derive per-directory succeeded skills (status 'create' | 'update' | 'up-to-date',
+ * NEVER 'blocked') from the planned entries. In link mode, records both the shared
+ * directory and every touched agent directory so uninstall can clean symlinks and
+ * scope `--agent` accurately.
+ */
+function collectSucceededByDir(unitPlans: UnitPlan[]): Map<string, DirManifestTarget> {
+  const byDir = new Map<string, { mode: SkillMode; skills: Map<string, ManifestSkill> }>();
+  const record = (dir: string, mode: SkillMode, skill: ManifestSkill) => {
+    let bucket = byDir.get(dir);
+    if (!bucket) {
+      bucket = { mode, skills: new Map() };
+      byDir.set(dir, bucket);
+    } else {
+      bucket.mode = mode;
+    }
+    bucket.skills.set(skill.name, skill);
+  };
+
+  for (const { mode, entries } of unitPlans) {
+    for (const e of entries) {
+      if (e.status === 'blocked') continue;
+      if (mode === 'copy') {
+        const dir = dirname(dirname(e.path));
+        record(dir, 'copy', { name: e.skill, family: e.family });
+      } else if (e.agent === '(shared)') {
+        const dir = dirname(dirname(e.path));
+        record(dir, 'link', { name: e.skill, family: e.family });
+      } else if (e.linkTarget) {
+        const dir = dirname(e.path);
+        record(dir, 'link', { name: e.skill, family: e.family });
+      }
+      // Shared-dir agents in link mode emit a noop entry without linkTarget
+      // ("reads the shared skill directly"); sharedDir is tracked via '(shared)'.
+    }
+  }
+
+  const out = new Map<string, DirManifestTarget>();
+  for (const [dir, { mode, skills }] of byDir) {
+    out.set(dir, { mode, skills: [...skills.values()] });
+  }
+  return out;
+}
+
+function syncManifests(
   fs: SkillFs,
-  dirs: string[],
-  mode: SkillMode,
-  skills: CatalogSkill[],
-  localCwd?: string,
+  succeededByDir: Map<string, DirManifestTarget>,
+  localCwd: string | undefined,
+  onlyIfMissingOrIncomplete: boolean,
 ): void {
-  const records: ManifestSkill[] = skills.map((s) => ({ name: s.name, family: s.family }));
-  for (const dir of dirs) {
+  for (const [dir, { mode, skills }] of succeededByDir) {
+    if (skills.length === 0) continue;
     if (localCwd) {
       assertLocalContainment(fs, localCwd, join(dir, MANIFEST_DIR));
       assertLocalContainment(fs, localCwd, manifestPath(dir));
     }
-    const next = addSkills(readManifest(fs, dir), VERSION, mode, records);
+    const existing = readManifest(fs, dir);
+    if (onlyIfMissingOrIncomplete && existing) {
+      const existingNames = new Set(existing.skills.map((s) => s.name));
+      const complete = existing.mode === mode && skills.every((s) => existingNames.has(s.name));
+      if (complete) continue;
+    }
+    const next = addSkills(existing, VERSION, mode, skills);
     writeManifest(fs, dir, next);
+  }
+}
+
+interface UpdateUnit {
+  dir: string;
+  agents: AgentEntry[];
+  mode: SkillMode;
+  skills: CatalogSkill[];
+}
+
+function groupAgentsByDir(
+  agents: AgentEntry[],
+  scope: SkillScope,
+  ctx: PathCtx,
+): Array<{ dir: string; agents: AgentEntry[] }> {
+  const groups = new Map<string, AgentEntry[]>();
+  for (const a of agents) {
+    const dir = skillsDirFor(a, scope, ctx);
+    const list = groups.get(dir);
+    if (list) list.push(a);
+    else groups.set(dir, [a]);
+  }
+  return [...groups.entries()].map(([dir, list]) => ({ dir, agents: list }));
+}
+
+async function runUpdate(
+  opts: SkillRunOptions,
+  deps: SkillRunDeps,
+  scope: SkillScope,
+): Promise<SkillRunResult> {
+  const action: SkillAction = 'update';
+  const { ctx, fs, catalog, log } = deps;
+  const requestedAgents = opts.agent?.length ? resolveAgentsFromNames(opts.agent) : AGENT_REGISTRY;
+  const requestedSkillFilter = opts.skills?.length
+    ? new Set(resolveSkillsFromNames(opts.skills, catalog).map((s) => s.name))
+    : null;
+  const explicitMode: SkillMode | undefined = opts.link ? 'link' : opts.copy ? 'copy' : undefined;
+  const sharedDir = sharedSkillsDir(ctx, scope);
+  const catalogByName = new Map(catalog.map((s) => [s.name, s]));
+
+  const resolveFromManifest = (manifest: Manifest): CatalogSkill[] => {
+    const resolved: CatalogSkill[] = [];
+    for (const ms of manifest.skills) {
+      if (requestedSkillFilter && !requestedSkillFilter.has(ms.name)) continue;
+      const skill = catalogByName.get(ms.name);
+      if (skill) resolved.push(skill);
+    }
+    return resolved;
+  };
+
+  try {
+    const groups = groupAgentsByDir(requestedAgents, scope, ctx);
+    const nonSharedGroups = groups.filter((g) => g.dir !== sharedDir);
+    const sharedDirGroup = groups.find((g) => g.dir === sharedDir);
+    const scanSharedDir = !opts.agent?.length || Boolean(sharedDirGroup);
+
+    if (scope === 'local') {
+      const scanDirs = new Set<string>(nonSharedGroups.map((g) => g.dir));
+      if (scanSharedDir || explicitMode === 'link') scanDirs.add(sharedDir);
+      assertLocalDirsSafe(fs, ctx, scanDirs);
+    }
+
+    const units: UpdateUnit[] = [];
+    const alreadyUpdatedInShared = new Set<string>();
+
+    for (const g of nonSharedGroups) {
+      const manifest = readManifest(fs, g.dir);
+      if (!manifest || manifest.skills.length === 0) continue;
+      const skills = resolveFromManifest(manifest);
+      if (skills.length === 0) continue;
+      const unitMode: SkillMode = explicitMode ?? manifest.mode;
+      if (unitMode === 'link') {
+        for (const s of skills) alreadyUpdatedInShared.add(s.name);
+      }
+      units.push({ dir: g.dir, agents: g.agents, mode: unitMode, skills });
+    }
+
+    if (scanSharedDir) {
+      const sharedManifest = readManifest(fs, sharedDir);
+      if (sharedManifest && sharedManifest.skills.length > 0) {
+        const unitMode: SkillMode = explicitMode ?? sharedManifest.mode;
+        let sharedSkills = resolveFromManifest(sharedManifest);
+        if (!opts.agent?.length && unitMode === 'link') {
+          sharedSkills = sharedSkills.filter((s) => !alreadyUpdatedInShared.has(s.name));
+        }
+        if (sharedSkills.length > 0) {
+          const sharedAgents =
+            sharedDirGroup?.agents ?? AGENT_REGISTRY.filter((a) => skillsDirFor(a, scope, ctx) === sharedDir);
+          units.push({ dir: sharedDir, agents: sharedAgents, mode: unitMode, skills: sharedSkills });
+        }
+      }
+    }
+
+    if (units.length === 0) {
+      const reportMode: SkillMode = explicitMode ?? 'copy';
+      if (opts.output === 'json') {
+        log(
+          JSON.stringify(
+            { action, scope, mode: reportMode, plan: [], commands: [], drift: false, applied: false },
+            null,
+            2,
+          ),
+        );
+      } else {
+        log('Nothing installed to update.');
+      }
+      return base(action, scope, reportMode, [], [], false, false, 0);
+    }
+
+    const touchedAgents: AgentEntry[] = [];
+    const seenAgentNames = new Set<string>();
+    for (const u of units) {
+      for (const a of u.agents) {
+        if (seenAgentNames.has(a.name)) continue;
+        seenAgentNames.add(a.name);
+        touchedAgents.push(a);
+      }
+    }
+
+    if (scope === 'local') {
+      const extraSkillDirs = new Set<string>();
+      if (units.some((u) => u.mode === 'link')) extraSkillDirs.add(sharedDir);
+      const cmdDirs = touchedAgents
+        .map((a) => commandsDirFor(a, scope, ctx))
+        .filter((d): d is string => Boolean(d));
+      assertLocalDirsSafe(fs, ctx, extraSkillDirs, cmdDirs);
+    }
+
+    const unitPlans: UnitPlan[] = [];
+    const combinedPlan: PlanEntry[] = [];
+    const seenFilePaths = new Set<string>();
+
+    for (const u of units) {
+      const entries = computeInstallPlan({
+        agents: u.agents,
+        mode: u.mode,
+        scope,
+        ctx,
+        fs,
+        skills: u.skills,
+        force: opts.force ?? false,
+      });
+      unitPlans.push({ mode: u.mode, entries });
+      for (const e of entries) {
+        // Deduplicate shared target writes across multiple link-mode agents (or
+        // mixed link + shared-dir copy updates targeting the same shared file).
+        if (e.agent === '(shared)' || dirname(dirname(e.path)) === sharedDir) {
+          if (seenFilePaths.has(e.path)) continue;
+          seenFilePaths.add(e.path);
+        }
+        combinedPlan.push(e);
+      }
+    }
+
+    const modes = new Set(units.map((u) => u.mode));
+    const reportMode: SkillMode = explicitMode ?? (modes.size === 1 ? [...modes][0]! : units[0]!.mode);
+    const modeLabel = modes.size > 1 ? 'mixed' : reportMode;
+    const uniqueSkills = new Map<string, CatalogSkill>();
+    for (const u of units) {
+      for (const s of u.skills) uniqueSkills.set(s.name, s);
+    }
+
+    return await finishInstall(
+      combinedPlan,
+      unitPlans,
+      action,
+      scope,
+      reportMode,
+      modeLabel,
+      touchedAgents,
+      [...uniqueSkills.values()],
+      opts,
+      deps,
+    );
+  } catch (err) {
+    if (err instanceof LocalContainmentError) {
+      return handleContainmentError(err, action, scope, explicitMode ?? 'copy', opts, log);
+    }
+    throw err;
   }
 }
 
@@ -241,7 +470,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
       if (scope === 'local') {
         const targetAgents = agents ?? AGENT_REGISTRY;
         const skillDirs = new Set<string>(targetAgents.map((a) => skillsDirFor(a, scope, ctx)));
-        skillDirs.add(sharedSkillsDir(ctx, scope));
+        if (!agents) skillDirs.add(sharedSkillsDir(ctx, scope));
         const cmdDirs = targetAgents
           .map((a) => commandsDirFor(a, scope, ctx))
           .filter((d): d is string => Boolean(d));
@@ -260,6 +489,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
           );
       if (opts.output === 'json') log(JSON.stringify({ action, scope, plan, commands: cmdRemovals }, null, 2));
       if (plan.length === 0 && cmdRemovals.length === 0) {
+        if (!opts.check) pruneManifests(fs, scope, ctx, agents, []);
         if (opts.output !== 'json') log('Nothing to uninstall.');
         return base(action, scope, 'copy', plan, [], false, false, 0);
       }
@@ -289,7 +519,11 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
     }
   }
 
-  // install / update
+  if (action === 'update') {
+    return await runUpdate(opts, deps, scope);
+  }
+
+  // install
   let mode: SkillMode = opts.link ? 'link' : 'copy';
 
   // Choose skills.
@@ -338,7 +572,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
       assertLocalDirsSafe(fs, ctx, skillDirs, cmdDirs);
     }
     const plan = computeInstallPlan({ agents, mode, scope, ctx, fs, skills, force: opts.force ?? false });
-    return await finishInstall(plan, action, scope, mode, agents, skills, opts, deps);
+    return await finishInstall(plan, [{ mode, entries: plan }], action, scope, mode, mode, agents, skills, opts, deps);
   } catch (err) {
     if (err instanceof LocalContainmentError) {
       return handleContainmentError(err, action, scope, mode, opts, log);
@@ -349,9 +583,11 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
 
 async function finishInstall(
   plan: PlanEntry[],
+  unitPlans: UnitPlan[],
   action: SkillAction,
   scope: SkillScope,
   mode: SkillMode,
+  modeLabel: string,
   agents: AgentEntry[],
   skills: CatalogSkill[],
   opts: SkillRunOptions,
@@ -380,7 +616,7 @@ async function finishInstall(
   if (opts.output === 'json') {
     log(JSON.stringify({ action, scope, mode, plan, commands: commandPlan }, null, 2));
   } else {
-    log(`AI Stacks skills (${skills.length} skill(s), ${mode}, ${scope})`);
+    log(`AI Stacks skills (${skills.length} skill(s), ${modeLabel}, ${scope})`);
     renderPlan(plan, log);
     for (const b of blocked) log(`  blocked: ${b.path} ${b.reason ?? ''}`.trimEnd());
     for (const c of commandPlan) {
@@ -399,9 +635,19 @@ async function finishInstall(
   const created = plan.filter((e) => e.status === 'create').length;
   const updated = plan.filter((e) => e.status === 'update').length;
   const upToDate = plan.filter((e) => e.status === 'up-to-date').length;
+  const localCwd = scope === 'local' ? deps.ctx.cwd : undefined;
+  const succeededByDir = collectSucceededByDir(unitPlans);
 
   const actionable = plan.filter((e) => e.op === 'write' || e.op === 'symlink');
   if (actionable.length === 0 && cmdActionable.length === 0) {
+    // Ensure manifests exist/are complete for non-blocked up-to-date skills.
+    syncManifests(fs, succeededByDir, localCwd, true);
+    if (anyBlocked > 0) {
+      if (opts.output !== 'json') {
+        log(`${created} installed, ${updated} updated, ${upToDate} up to date, ${anyBlocked} blocked.`);
+      }
+      return base(action, scope, mode, plan, [], true, false, 1);
+    }
     if (opts.output !== 'json') log('Already up to date.');
     return base(action, scope, mode, plan, [], false, false, 0);
   }
@@ -411,21 +657,25 @@ async function finishInstall(
     if (!ok) return base(action, scope, mode, plan, [], drift, true, 0);
   }
 
-  const localCwd = scope === 'local' ? deps.ctx.cwd : undefined;
   for (const e of actionable) applyEntry(e, fs, localCwd);
   for (const c of cmdActionable) applyCommand(c, fs, localCwd);
-  // Record every requested skill (whether created or already up to date) in the
-  // manifest so uninstall finds them all.
-  updateManifests(fs, manifestTargets(agents, mode, scope, deps.ctx), mode, skills, localCwd);
+  // Record ONLY non-blocked succeeded skills per directory so uninstall finds
+  // every installed skill and blocked foreign targets never pollute manifests.
+  syncManifests(fs, succeededByDir, localCwd, false);
 
   if (opts.output !== 'json') {
+    const blockedNote = anyBlocked > 0 ? `, ${anyBlocked} blocked` : '';
     const cmdNote = cmdActionable.length ? `, ${cmdActionable.length} command(s)` : '';
-    log(`${created} installed, ${updated} updated, ${upToDate} up to date${cmdNote}.`);
+    log(`${created} installed, ${updated} updated, ${upToDate} up to date${blockedNote}${cmdNote}.`);
   }
-  return base(action, scope, mode, plan, actionable, drift, false, 0);
+  return base(action, scope, mode, plan, actionable, drift || anyBlocked > 0, false, anyBlocked > 0 ? 1 : 0);
 }
 
-/** After an uninstall, drop removed skills from each touched manifest (or delete it when empty). */
+/**
+ * After an uninstall, prune ONLY the skills removed from each specific directory,
+ * plus any orphaned manifest entries whose skill dir is already missing ('none')
+ * on disk. Deletes the manifest when empty.
+ */
 function pruneManifests(
   fs: SkillFs,
   scope: SkillScope,
@@ -433,10 +683,22 @@ function pruneManifests(
   agents: AgentEntry[] | undefined,
   removed: PlanEntry[],
 ): void {
+  const removedByDir = new Map<string, Set<string>>();
+  for (const e of removed) {
+    const dir = dirname(e.path);
+    let set = removedByDir.get(dir);
+    if (!set) {
+      set = new Set<string>();
+      removedByDir.set(dir, set);
+    }
+    set.add(e.skill);
+  }
+
   const dirs = new Set<string>();
   for (const a of agents ?? AGENT_REGISTRY) dirs.add(skillsDirFor(a, scope, ctx));
-  dirs.add(sharedSkillsDir(ctx, scope));
-  const removedNames = removed.map((e) => e.skill);
+  if (!agents) dirs.add(sharedSkillsDir(ctx, scope));
+  for (const dir of removedByDir.keys()) dirs.add(dir);
+
   for (const dir of dirs) {
     if (scope === 'local') {
       assertLocalContainment(fs, ctx.cwd, dir);
@@ -445,7 +707,15 @@ function pruneManifests(
     }
     const manifest = readManifest(fs, dir);
     if (!manifest) continue;
-    const next = removeSkills(manifest, removedNames);
+    const drop = new Set<string>(removedByDir.get(dir) ?? []);
+    for (const ms of manifest.skills) {
+      if (!isSafeSkillName(ms.name)) continue;
+      const skillDir = join(dir, ms.name);
+      if (!isPathInside(skillDir, dir)) continue;
+      if (fs.lstatKind(skillDir) === 'none') drop.add(ms.name);
+    }
+    if (drop.size === 0) continue;
+    const next = removeSkills(manifest, [...drop]);
     if (next) writeManifest(fs, dir, next);
     else removeManifest(fs, dir);
   }

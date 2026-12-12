@@ -594,12 +594,12 @@ describe('AUD-001 & AUD-002: real-filesystem integration tests', () => {
     mkdirSync(localSkills, { recursive: true });
     symlinkSync(outsideSkill, join(localSkills, 'build-on-aws'));
 
-    // Without --force: build-on-aws is blocked, build-on-vercel still installs cleanly, outside untouched.
+    // Without --force: build-on-aws is blocked (exits 1), build-on-vercel still installs cleanly, outside untouched.
     const r1 = await runSkill(
       { action: 'install', local: true, yes: true, agent: ['claude'], skills: ['build-on-aws', 'build-on-vercel'] },
       makeDeps(proj),
     );
-    expect(r1.exitCode).toBe(0);
+    expect(r1.exitCode).toBe(1);
     const awsEntry = r1.plan.find((e) => e.skill === 'build-on-aws');
     const vercelEntry = r1.plan.find((e) => e.skill === 'build-on-vercel');
     expect(awsEntry?.status).toBe('blocked');

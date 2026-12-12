@@ -12,7 +12,7 @@ Candidates for the **Long-running / durable execution** primitive (#4), stronges
 - **Cloudflare**: strong first-party / best-of-breed
 - **Fly.io**: strong first-party / best-of-breed
 - **Google Cloud**: strong first-party / best-of-breed
-- **Supabase**: strong first-party / best-of-breed
+- **Render**: strong first-party / best-of-breed
 
 ## Rules
 

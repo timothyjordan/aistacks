@@ -25,7 +25,7 @@ Strongest picks: Temporal (strong), AWS (strong), Cloudflare (strong), Fly.io (s
 
 ### 5 · Secure compute & sandboxing
 
-Strongest picks: E2B (strong), AWS (strong), Cloudflare (strong), Fly.io (strong), Google Cloud (strong).
+Strongest picks: E2B (strong), LangChain / LangGraph (strong), AWS (strong), Cloudflare (strong), Fly.io (strong).
 
 ### 6 · State & memory
 

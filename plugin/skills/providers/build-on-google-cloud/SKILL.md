@@ -3,9 +3,9 @@ name: build-on-google-cloud
 description: "Use when the team is committed to Google Cloud and wants to build an AI agent using only Google Cloud's primitives. Names Google Cloud's strengths and gaps and stays in its lane. It will not recommend other vendors. Defer to https://aistacks.dev/platforms/google-cloud/ for current pricing and maturity."
 ---
 
-# Build on Google Cloud: Vertex AI Agent Engine
+# Build on Google Cloud: Gemini Enterprise Agent Platform (Vertex AI Agent Engine)
 
-The most vertically-integrated first-party agent platform: code-first with ADK or low-code Agent Studio, on the managed Agent Engine runtime, all governed by Cloud IAM.
+The most vertically-integrated first-party agent platform: code-first with ADK or low-code Agent Studio, on the managed Gemini Enterprise Agent Platform (Agent Runtime, formerly Vertex AI Agent Engine), all governed by Cloud IAM.
 
 Use this skill when you are locked to Google Cloud for an AI agent and want to assemble the whole stack from Google Cloud primitives. Self-sufficiency: **35/36** across the 12-primitive taxonomy.
 

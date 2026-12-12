@@ -7,6 +7,64 @@ This directory treats **freshness as a first-class workflow**. Prices and featur
 space change monthly, and products rename constantly (LangGraph Platform → LangSmith Deployment,
 DigitalOcean GenAI → Gradient, Azure AI Foundry → Foundry). This page records what moved.
 
+## 2026-12-11
+
+- **Full 31-provider pre-launch freshness sweep.** Re-verified all 15 platforms and 16 canonical
+  primitive providers against primary documentation and pricing pages (`lastVerified: 2026-12-11`),
+  regenerated agent skills, and recorded score, maturity, pricing, and product updates:
+  - **Render:** Render Workflows reached GA (Flows replay, `ctx.sleep` up to 30 days, Flex active
+    billing), moving `runtime` 1→2 and `durable` 2→3; Render Sandboxes launched in public beta,
+    moving `sandbox` 0→1.
+  - **LangChain / LangGraph:** LangSmith Sandboxes reached GA across Cloud, BYOC, and self-hosted,
+    moving `sandbox` 1→3; infrastructure billing moved to LangChain Standard Units (LSUs).
+  - **Hugging Face:** Hugging Face Jobs added first-party scheduled cron execution on CPU/GPU
+    containers, moving `triggers` 0→2; Enterprise pricing increased from $50/seat to $500/seat and
+    free monthly inference credits dropped to $0.
+  - **DigitalOcean:** Deprecated `gradient-adk` in favor of Managed Agents (public preview), adding
+    Harness Runtime Firecracker microVM sandboxes (`sandbox` 0→1) and Action Gateway.
+  - **OpenAI:** GPT-6 family (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`) is
+    current; Assistants API (Aug 26), hosted Evals, Agent Builder, and `/v1/prompts` (Nov 30), and
+    base GPT-5/`o3` (Dec 11) shut down, moving `observability` 3→2 (Traces remain GA, hosted Evals
+    retired in favor of Promptfoo).
+  - **E2B:** Shipped E2B Secrets (egress-proxy credential injection) and E2B Workload Identity (GA
+    short-lived JWT-SVID tokens), moving `identity` 0→2.
+  - **Mistral:** Shipped Mistral Large 4 (1M context), Small 4 (256k context), OCR 4, and Managed
+    Agents durable runtime (public preview), moving `durable` 0→1 and `observability` 0→1 (beta
+    Observability API); Large 3 deprecated Oct 31, 2026.
+  - **Google Cloud:** Rebranded Vertex AI Agent Engine into **Gemini Enterprise Agent Platform**
+    (**Agent Runtime**), consolidated runtime/sandbox/memory pricing into three unified SKUs, moved
+    Computer Use to GA, added Deferred Tier async scheduling, and updated to Gemini 4 and Gemini 3.8
+    Flash.
+  - **Microsoft Azure:** Hosted Agents, Browser Automation, and Computer Use reached GA; UI-based
+    Foundry Workflows retired Dec 1, 2026 in favor of Microsoft Agent Framework; added Foundry
+    Routines; canonical pricing URL updated to `microsoft-foundry/`.
+  - **AWS:** Bedrock AgentCore Runtime Platform Version V2 became default (up to 8 vCPU / 32 GB
+    RAM, 10 GB container images, sub-2s snapshot cold starts, elastic memory reclamation, Rust SDK),
+    added 14-day EC2-backed Runtime Instances, consumption-based short-term memory pricing, temporal
+    policies, and direct EventBridge Scheduler invocation.
+  - **Anthropic:** Updated lineup to Claude Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5; Managed
+    Agents added Amazon Bedrock public preview (Dec 2026) and web tool domain restrictions.
+  - **Vercel:** Vercel Sandbox expanded from `iad1`-only to all 20 compute regions, Vercel Drives
+    reached GA for persistent sandbox storage, and AI SDK v7 shipped.
+  - **Cloudflare, Databricks, Fly.io, Modal, Snowflake, Supabase:** Refreshed pricing and maturity
+    details (Cloudflare Sandbox SDK 1.0 and Sept 24 AI Gateway Workers Logs transition; Databricks
+    AI Search rename, Lakebase GA, Beta Databricks Sandbox and DurableAgentServer; Fly.io Sprites 2
+    beta, `mcp.fly.io`, and Sprites capacity plans; Modal Sandbox Filesystem API GA and updated GPU
+    rates; Snowflake async 6-hour background runs, managed MCP GA, and Cortex Agent SDK 1.0.0 GA;
+    Supabase MCP Server, Vector Buckets alpha, and Connected Logs).
+  - **Other primitive providers:** Updated MCP (`2026-07-28` finalized stateless spec and formal
+    Extensions Framework), Mem0 (Free 30-day/BYOK + Custom pricing restructure, hosted MCP), Groq
+    (decommissioned `groq/compound` and `browser_automation`, native GPT-OSS built-in tools and
+    pricing), Composio (Hobby/Pro/Enterprise pricing, 2,000+ toolkits, Tool Router GA, Instant
+    Tools), Cohere (Embed 5, Rerank 5, North 2, Compass Cloud private beta), CrewAI (Basic Free
+    label, E2B/Daytona sandbox tools, `max_iter=25`), Langfuse (expanded ~15-category MCP server),
+    LlamaIndex (Pay-as-you-go + Pro pricing, LlamaParse v2 tiers, `llama-agents-dbos`), Pinecone
+    (SaaS Marketplace retired Sept 4, usage-based Assistant pricing), Temporal (GA integrations for
+    OpenAI Agents SDK, LangGraph, Google ADK, and Vercel AI SDK), Together AI (dedicated H100
+    $5.49/hr and prompt caching), Weaviate (Query Agent GA + remote MCP, Transformation/Personalization
+    Agents and Engram sunset), and Workato (Enterprise MCP editions, MCP Apps, Workato GO, HIPAA/ISO
+    42001 trust docs).
+
 ## 2026-06-18
 
 - **Initial publication.** 15 platforms and 16 canonical primitive providers scored against the

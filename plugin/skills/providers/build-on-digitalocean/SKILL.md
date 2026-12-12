@@ -7,7 +7,7 @@ description: "Use when the team is committed to DigitalOcean and wants to build 
 
 An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, leaning on adjacent DO primitives for compute and scheduling.
 
-Use this skill when you are locked to DigitalOcean for an AI agent and want to assemble the whole stack from DigitalOcean primitives. Self-sufficiency: **23/36** across the 12-primitive taxonomy.
+Use this skill when you are locked to DigitalOcean for an AI agent and want to assemble the whole stack from DigitalOcean primitives. Self-sufficiency: **24/36** across the 12-primitive taxonomy.
 
 ## Strong first-party: build on these
 
@@ -22,13 +22,14 @@ Use this skill when you are locked to DigitalOcean for an AI agent and want to a
 - **Agent runtime & orchestration**: preview/partner
 - **Tools & integrations**: GA but partial/adjacent
 - **Long-running / durable execution**: preview/partner
+- **Secure compute & sandboxing**: preview/partner
 - **State & memory**: preview/partner
 - **Identity, auth & secrets**: preview/partner
 - **Triggers, events & scheduling**: GA but partial/adjacent
 
 ## Gaps: you must bring these yourself
 
-- **Secure compute & sandboxing**: not offered
+- _(none)_
 
 ## Rules
 

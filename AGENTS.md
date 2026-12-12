@@ -15,7 +15,7 @@ This is the **public open-core** repository for AI Stacks: the Astro/Starlight d
 
 ## Repo boundaries
 
-- **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. Public/working specs and plans can live in `docs/superpowers/specs` and `docs/superpowers/plans`; internal-only design docs, strategy, benchmark telemetry, freshness automation, secrets, and half-built tooling belong in `aistacks-internal`. Freshness automation contributes here only via reviewed PRs, never direct pushes.
+- **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. A spec or plan may live in `docs/superpowers/specs/` or `docs/superpowers/plans/` only if its content can be published as-is in an open-source repo; anything containing internal strategy, raw benchmark telemetry, freshness automation internals, secrets, or unreleased private plans belongs in `aistacks-internal`. Freshness automation contributes here only via reviewed PRs, never direct pushes.
 - **Invite-only alpha:** This repo and site are in private, invite-only alpha. Do not make the repository public or remove the site's password gate without an explicit, separate decision.
 
 <!-- reporig:start -->

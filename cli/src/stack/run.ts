@@ -21,7 +21,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { nodeFs, type SkillFs } from '../skill/fsFacade.js';
 import {
   upsertBlock,
-  parseStack,
+  inspectStackBlock,
   isUpToDate,
   findBlock,
   normalizeStackObject,
@@ -277,10 +277,18 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
     const msg = err instanceof Error ? err.message : String(err);
     return emitError(opts.output, log, `Could not read ${target}: ${msg}`, target);
   }
-  const stack = parseStack(content);
-  if (!stack) {
+  const inspected = inspectStackBlock(content);
+  if (inspected.kind === 'none') {
     return emitError(opts.output, log, `No agent-stack block found in ${target}.`, target);
   }
+  if (inspected.kind === 'invalid') {
+    const msg =
+      inspected.reason === 'header'
+        ? `Agent-stack block in ${target} has an invalid YAML header: ${inspected.error}`
+        : `Agent-stack block in ${target} is malformed: ${inspected.error}`;
+    return emitError(opts.output, log, msg, target);
+  }
+  const { stack } = inspected;
   log(opts.output === 'json' ? JSON.stringify(stack, null, 2) : stringifyYaml(stack, { lineWidth: 0 }).trimEnd());
   return 0;
 }

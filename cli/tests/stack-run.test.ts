@@ -124,6 +124,29 @@ describe('runStackShow', () => {
     expect(runStackShow({}, deps())).toBe(1);
     expect(logs.join('\n')).toMatch(/no agent-stack block/i);
   });
+
+  it('reports the YAML validation error (not missing block) when an existing block is invalid', async () => {
+    writeFileSync(join(dir, 'stack.yaml'), STACK_A);
+    await runStackApply({ from: 'stack.yaml' }, deps());
+
+    // Hand-edit the YAML header to an invalid non-string `choice: 4.5`.
+    writeFileSync(agentsPath(), read().replace('"Claude Opus 4.x"', '4.5'));
+
+    // Text mode: names the invalid field instead of claiming no block exists.
+    expect(runStackShow({}, deps())).toBe(1);
+    const textOut = logs.join('\n');
+    expect(textOut).toMatch(/invalid yaml header/i);
+    expect(textOut).toContain('model.choice');
+    expect(textOut).not.toMatch(/no agent-stack block/i);
+
+    // JSON mode: valid JSON with the validation error, not missing block.
+    expect(runStackShow({ output: 'json' }, deps())).toBe(1);
+    const jsonOut = JSON.parse(logs.join('\n'));
+    expect(jsonOut.ok).toBe(false);
+    expect(jsonOut.error).toMatch(/invalid yaml header/i);
+    expect(jsonOut.error).toContain('model.choice');
+    expect(jsonOut.error).not.toMatch(/no agent-stack block/i);
+  });
 });
 
 describe('parseStackInput', () => {

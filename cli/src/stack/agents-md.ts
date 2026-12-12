@@ -269,30 +269,58 @@ function scanBlock(content: string): BlockScanResult {
   return { kind: 'none' };
 }
 
+const UNCLOSED_BLOCK_ERROR =
+  'Found an unclosed agent-stack begin marker without a matching end marker. Fix or remove the stray marker before applying.';
+const UNBALANCED_FENCE_ERROR =
+  'Found an unbalanced code fence in the document. Close or remove the stray code fence before applying.';
+
+export type StackBlockInspection =
+  | { kind: 'ok'; stack: Stack; span: { start: number; end: number } }
+  | { kind: 'none' }
+  | { kind: 'invalid'; reason: 'header' | 'framing'; error: string };
+
 /** Locate our block span (inclusive of both markers), or null if absent. */
 export function findBlock(content: string): { start: number; end: number } | null {
   const res = scanBlock(content);
   return res.kind === 'found' ? { start: res.start, end: res.end } : null;
 }
 
-/** Extract and parse the YAML header from a block string, or null. */
-function parseHeader(block: string): Stack | null {
+/**
+ * Inspect an AGENTS.md document for an agent-stack block, distinguishing
+ * absent blocks (`none`), valid blocks (`ok`), and present-but-invalid blocks
+ * or malformed framing (`invalid` with the exact error message). Never throws.
+ */
+export function inspectStackBlock(content: string): StackBlockInspection {
+  const scan = scanBlock(content);
+  if (scan.kind === 'none') return { kind: 'none' };
+  if (scan.kind === 'unclosed') {
+    return { kind: 'invalid', reason: 'framing', error: UNCLOSED_BLOCK_ERROR };
+  }
+  if (scan.kind === 'unbalanced-fence') {
+    return { kind: 'invalid', reason: 'framing', error: UNBALANCED_FENCE_ERROR };
+  }
+  const block = content.slice(scan.start, scan.end);
   const m = HEADER_FENCE_RE.exec(block);
-  if (!m) return null;
-  let data: unknown;
+  if (!m) {
+    return { kind: 'invalid', reason: 'header', error: `missing \`\`\`${FENCE_INFO} fenced YAML header` };
+  }
   try {
-    data = parseYaml(m[1]!);
-    return normalizeStackObject(data);
-  } catch {
-    return null;
+    const data = parseYaml(m[1]!);
+    const stack = normalizeStackObject(data);
+    return { kind: 'ok', stack, span: { start: scan.start, end: scan.end } };
+  } catch (err) {
+    return {
+      kind: 'invalid',
+      reason: 'header',
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
 /** Parse the stack from a full AGENTS.md document, or null if no block. */
 export function parseStack(content: string): Stack | null {
-  const span = findBlock(content);
-  if (!span) return null;
-  return parseHeader(content.slice(span.start, span.end));
+  const res = inspectStackBlock(content);
+  return res.kind === 'ok' ? res.stack : null;
 }
 
 /**
@@ -433,14 +461,10 @@ export function upsertBlock(content: string, stack: Stack): string {
   const rawBlock = renderBlock(stack);
   const scan = scanBlock(content);
   if (scan.kind === 'unclosed') {
-    throw new Error(
-      'Found an unclosed agent-stack begin marker without a matching end marker. Fix or remove the stray marker before applying.',
-    );
+    throw new Error(UNCLOSED_BLOCK_ERROR);
   }
   if (scan.kind === 'unbalanced-fence') {
-    throw new Error(
-      'Found an unbalanced code fence in the document. Close or remove the stray code fence before applying.',
-    );
+    throw new Error(UNBALANCED_FENCE_ERROR);
   }
   const eol = detectEol(content);
   const block = eol === '\r\n' ? rawBlock.replace(/\n/g, '\r\n') : rawBlock;

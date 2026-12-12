@@ -205,9 +205,10 @@
 
 Copyright 2026 Timothy Jordan and the AI Stacks contributors.
 
-This Apache-2.0 license covers the project's CODE (src/ components and libraries,
-scripts/, and configuration). The directory CONTENT and DATA are licensed
-separately: the structured dataset (data/ and page frontmatter) under the Open
-Database License v1.0 (ODbL-1.0), and the written content (src/content/ prose and
-generated skills/) under CC-BY-SA-4.0. See LICENSE-content and the LICENSES/
-directory for the full texts.
+This Apache-2.0 license covers the aistacks CLI CODE (bin/, dist/, src/,
+scripts/, and package configuration). The bundled skills and commands derived
+from https://aistacks.dev are licensed separately: the written skill and
+command content under CC-BY-SA-4.0, and the underlying structured dataset
+under the Open Database License v1.0 (ODbL-1.0). See LICENSE-content and the
+LICENSES/ directory in https://github.com/timothyjordan/aistacks for the full
+texts.

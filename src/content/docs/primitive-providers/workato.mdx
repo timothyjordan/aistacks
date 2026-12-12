@@ -4,7 +4,7 @@ description: The enterprise iPaaS analog to Composio, a mature integration platf
 providerType: primitive
 owns: Tools & integrations (+ triggers), enterprise iPaaS
 position: The enterprise iPaaS analog to Composio, a mature integration platform of 1,000+ connectors and recipe-based workflows, now exposed to agents as callable skills wrapped in a no-code agent layer, with bring-your-own-LLM rather than first-party models.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 primitives:
   tools: 3
   triggers: 3
@@ -32,20 +32,25 @@ OpenAI, Azure OpenAI, Bedrock) rather than first-party models.
 ## Where it plugs in
 
 As the **tools/integrations + triggers** layer an agent calls to act on enterprise systems
-(Salesforce, SAP, Oracle, Workday, NetSuite, Slack, Teams). Genies consume external **MCP** servers
-(token + OAuth2), support **A2A**, and reuse recipes as skills; the trigger menu is the most complete
-here (polling, real-time/webhook, scheduled, and change-data-capture), so agents can act proactively
-on external events. Knowledge bases (semantic search), data tables (memory), RBAC + runtime
-connections (identity), built-in guardrails + human-in-the-loop approvals, and log streaming to
-S3/Splunk/Datadog round out a genuinely full no-code stack.
+(Salesforce, SAP, Oracle, Workday, NetSuite, Slack, Teams). **Workato Enterprise MCP** exposes
+curated skills and recipes as governed MCP servers with Verified User Access (OAuth 2.0) and **MCP
+Apps** support for external clients (ChatGPT, Claude, Cursor), while Genies consume external **MCP**
+servers, support **A2A**, and deploy to Slack, Teams, or **Workato GO**. The trigger menu is the
+most complete here (polling, real-time/webhook, scheduled, and change-data-capture), so agents can
+act proactively on external events. Knowledge bases (**Enterprise Context**), data tables (memory),
+RBAC + runtime connections (identity), built-in guardrails + human-in-the-loop approvals, and log
+streaming to S3/Splunk/Datadog round out a genuinely full no-code stack.
 
 ## Cost
 
-*As of June 2026.* **Contact-sales / quote-based only**, no public prices. Driven by recipes, task
-volume, connector tiers (premium SAP/Oracle connectors cost extra), seats, on-prem agents, and
-edition. Third-party (Vendr) benchmarks, *not* vendor-confirmed: Business Edition ~$120k/yr list
-(negotiated ~$62k–$79k), Enterprise ~$180k/yr list (negotiated ~$84k–$128k); base workspaces
-~$10k+/yr.
+*As of December 2026.* **Enterprise editions are contact-sales / quote-based only**, with no public
+enterprise prices: **Standard**, **Business MCP** (pre-built MCP servers + AI/MCP Gateway),
+**Enterprise MCP** (data pipelines, Event Streams, AI by Workato, runtime user connections), and
+**Workato ONE** (adds Agent Studio, Knowledge Base, and Workato GO). Pricing is driven by edition,
+credit/task volume, connector tiers (premium SAP/Oracle connectors cost extra), concurrency,
+on-prem agents, and add-ons. Third-party (Vendr) benchmarks, *not* vendor-confirmed: Business
+Edition ~$120k/yr list (negotiated ~$62k–$79k), Enterprise ~$180k/yr list (negotiated ~$84k–$128k);
+base workspaces ~$10k+/yr.
 
 ## Pitfalls
 
@@ -61,7 +66,8 @@ edition. Third-party (Vendr) benchmarks, *not* vendor-confirmed: Business Editio
   engine.
 - No dedicated eval/scoring framework (observability is conversation debugging + log streaming).
 - The "1,000+/thousands of connectors" figure is marketed but not exactly enumerated on Workato's
-  own page, and HIPAA was not confirmed in the primary docs reviewed (SOC 2, PCI, ISO are).
+  own page (compliance certifications confirmed on Workato's trust docs include SOC 1/2/3, ISO
+  27001/27701/42001, PCI-DSS, and HIPAA with BAA).
 
 ---
 

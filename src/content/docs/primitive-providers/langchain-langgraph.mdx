@@ -4,14 +4,14 @@ description: The most widely used open-source agent runtime, graph-based orchest
 providerType: primitive
 owns: Agent runtime & orchestration
 position: The most widely used open-source agent stack plus a managed cloud, where LangGraph is the low-level runtime and LangChain adds a tool-calling loop, middleware, subagents, planning, and a virtual filesystem.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://www.langchain.com/pricing
 primitives:
   runtime: 3
   durable: 2
   memory: 2
   observability: 2
-  sandbox: 1
+  sandbox: 3
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -25,28 +25,33 @@ runtime: agents are graphs of nodes with durable state, **checkpointers**, and h
 interrupts. LangChain 1.0's `create_agent` and the **Deep Agents** harness add a tool-calling loop,
 middleware, subagents, planning, and a virtual filesystem. The commercial side: **LangSmith
 Deployment** (renamed Oct 2025 from LangGraph Platform; GA May 2025) hosts agents with persistence
-and autoscale, **LangSmith** adds tracing/evals, and **LangSmith Sandboxes** (private preview, March
-2026) add microVM code execution.
+and autoscale, **LangSmith** adds tracing/evals, and **LangSmith Sandboxes** (GA May 2026 across
+Cloud, BYOC, and self-hosted) add microVM code execution with snapshots, copy-on-write forks,
+S3/GCS/Git mounts, an auth proxy, and egress controls.
 
 ## Where it plugs in
 
 Runs on any platform (its own cloud, or self-hosted on AWS/GCP/Fly/Render); model-agnostic via
 `provider:model` strings. Deep coverage of durable execution (checkpointers with exit/async/sync
-modes, resume-after-failure, time-travel) and state (Checkpointers for threads, Stores for long-term
-memory).
+modes, resume-after-failure, time-travel), state (Checkpointers for threads, Stores for long-term
+memory), and Deep Agents sandbox backends (native `LangSmithSandbox` or pluggable E2B, Modal,
+Daytona).
 
 ## Cost
 
-*As of June 2026.* OSS free (MIT). Managed: Developer $0/seat (5k traces/mo, ~100k node
-executions/mo); Plus $39/seat/mo. Base traces $2.50/1k; deployment uptime $0.0007–$0.0036/min;
-Engine $1.50/LCU; Sandboxes $0.0576/vCPU-hr.
+*As of December 2026.* OSS free (MIT). Managed LangSmith: Developer $0/mo (1 seat max, 5k base
+traces/mo); Plus $39/seat/mo (unlimited seats, 10k shared base traces/mo, 1 free small serverless
+Agent Server, plus Engine and Deployment access); Enterprise custom (RBAC/SSO, hybrid or
+self-hosted). Infrastructure usage is metered in **LangChain Standard Units (LSUs)**: Agent Server
+runtime 0.0675 LSU/vCPU-hr + 0.0090 LSU/GiB-hr (database 0.177 LSU/vCPU-hr + 0.025 LSU/GiB-hr);
+Sandboxes 0.0576 LSU/vCPU-hr + 0.01845 LSU/GiB-hr memory + 0.000123 LSU/GiB-hr storage.
 
 ## Pitfalls
 
 - Naming churn (LangGraph Platform = LangSmith Deployment).
 - Cloud SaaS needs Plus+, Hybrid/Self-Hosted are Enterprise-only.
-- Sandboxes are private preview.
-- Multi-dimensional billing (seats + traces + uptime + runs + LCUs + sandbox) is hard to forecast.
+- Multi-dimensional billing (seats, trace overages, extended retention upgrades, plus LSU-metered
+  Agent Servers, databases, and sandboxes) is hard to forecast.
 - Checkpointer `async` mode can lose the last step on a crash while `sync` adds latency.
 
 ---

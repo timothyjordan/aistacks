@@ -94,6 +94,16 @@ test('the skills getting-started page documents the install command', async ({ p
   await expect(page.locator('.sl-markdown-content')).toContainText('npx aistacks install');
 });
 
+test('provider pages render the Official pricing link when pricingUrl is set', async ({ page }) => {
+  await page.goto('/platforms/aws/');
+  const pricingLink = page.getByRole('link', { name: 'Official pricing' });
+  await expect(pricingLink).toBeVisible();
+  await expect(pricingLink).toHaveAttribute('href', 'https://aws.amazon.com/bedrock/agentcore/pricing/');
+
+  await page.goto('/primitive-providers/mcp/');
+  await expect(page.getByRole('link', { name: 'Official pricing' })).toHaveCount(0);
+});
+
 test('provider, compare, and use-case pages serve clean agent-readable Markdown', async ({ page }) => {
   const res = await page.request.get('/platforms/aws.md');
   expect(res.ok()).toBeTruthy();

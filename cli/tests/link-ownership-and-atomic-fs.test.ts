@@ -253,7 +253,16 @@ describe('AUD-006 & AUD-008: link-mode ownership, atomic fs, I/O error safety, a
       expect(lstatSync(linkFile).isSymbolicLink()).toBe(false);
       expect(readFileSync(linkFile, 'utf8')).toBe('replaced-locally');
       expect(readFileSync(outsideFile, 'utf8')).toBe('original-outside');
-      expect(readdirSync(dir).sort()).toEqual(['config.json', 'leaf-link.txt']);
+
+      // Dangling leaf symlink is also atomically replaced without creating the outside target.
+      const missingOutside = join(root, 'never-created.txt');
+      const danglingLink = join(dir, 'dangling-link.txt');
+      symlinkSync(missingOutside, danglingLink);
+      realFs.writeText(danglingLink, 'local-regular-file');
+      expect(lstatSync(danglingLink).isSymbolicLink()).toBe(false);
+      expect(readFileSync(danglingLink, 'utf8')).toBe('local-regular-file');
+      expect(existsSync(missingOutside)).toBe(false);
+      expect(readdirSync(dir).sort()).toEqual(['config.json', 'dangling-link.txt', 'leaf-link.txt']);
     });
 
     it('writeText cleans up sibling temp files when rename fails over a directory', () => {

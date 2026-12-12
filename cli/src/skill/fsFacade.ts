@@ -241,13 +241,10 @@ export function nodeFs(): SkillFs {
     writeText: (p, content) => {
       const dir = dirname(p);
       mkdirSync(dir, { recursive: true });
-      let isSymlink = false;
       let existingMode: number | undefined;
       try {
         const st = lstatSync(p);
-        if (st.isSymbolicLink()) {
-          isSymlink = true;
-        } else if (st.isFile()) {
+        if (st.isFile()) {
           existingMode = st.mode & 0o777;
         }
       } catch (err) {
@@ -260,8 +257,7 @@ export function nodeFs(): SkillFs {
         if (existingMode !== undefined) {
           chmodSync(tmp, existingMode);
         }
-        // Replace a leaf symlink rather than writing through it.
-        if (isSymlink) rmSync(p);
+        // Atomic rename replaces regular files and leaf symlinks in place without following them.
         renameSync(tmp, p);
       } catch (err) {
         try {
@@ -335,7 +331,11 @@ export function nodeFs(): SkillFs {
         }
         throw err;
       }
-      rmSync(backupPath, { recursive: true, force: true });
+      try {
+        rmSync(backupPath, { recursive: true, force: true });
+      } catch {
+        /* best-effort cleanup after successful swap */
+      }
     },
     rm: (p) => rmSync(p, { recursive: true, force: true }),
     listDir: (dir) => {

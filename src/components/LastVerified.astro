@@ -40,10 +40,10 @@ if (date) {
 
 {
   (date || pricingUrl) && (
-    <p class:list={['last-verified', { stale }]}>
+    <p class:list={['last-verified', { stale }]} data-stale-days={STALE_DAYS}>
       {date && (
         <>
-          {stale ? '⚠ ' : '✓ '}
+          <span class="last-verified-icon" aria-hidden="true">{stale ? '⚠' : '✓'}</span>{' '}
           Last verified: <time datetime={iso}>{iso}</time>
           {stale && (
             <span class="stale-note">, over {STALE_DAYS} days old; may be out of date.</span>
@@ -60,6 +60,40 @@ if (date) {
   )
 }
 
+<script>
+  /**
+   * Progressive enhancement: static builds evaluate staleness at build time, so
+   * re-check `<time datetime>` against `Date.now()` in the browser and apply
+   * the stale state once a page ages past the 90-day threshold.
+   */
+  function refreshLastVerifiedStaleness() {
+    const now = Date.now();
+    for (const el of document.querySelectorAll<HTMLElement>('p.last-verified')) {
+      const time = el.querySelector<HTMLTimeElement>('time[datetime]');
+      const raw = time?.getAttribute('datetime');
+      if (!time || !raw) continue;
+      const verifiedMs = Date.parse(raw);
+      if (!Number.isFinite(verifiedMs)) continue;
+      const staleDays = Number(el.dataset.staleDays) || 90;
+      const ageDays = Math.floor((now - verifiedMs) / 86_400_000);
+      if (ageDays <= staleDays) continue;
+
+      el.classList.add('stale');
+      const icon = el.querySelector<HTMLElement>('.last-verified-icon');
+      if (icon) icon.textContent = '⚠';
+      if (!el.querySelector('.stale-note')) {
+        const note = document.createElement('span');
+        note.className = 'stale-note';
+        note.textContent = `, over ${staleDays} days old; may be out of date.`;
+        time.insertAdjacentElement('afterend', note);
+      }
+    }
+  }
+
+  refreshLastVerifiedStaleness();
+  document.addEventListener('astro:page-load', refreshLastVerifiedStaleness);
+</script>
+
 <style>
   .last-verified {
     font-size: 0.85rem;
@@ -70,7 +104,7 @@ if (date) {
     color: var(--sl-color-orange-high, #bc4c00);
     font-weight: 600;
   }
-  .stale-note {
+  .last-verified :global(.stale-note) {
     font-weight: 400;
   }
 </style>

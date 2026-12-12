@@ -218,14 +218,17 @@ interface DirManifestTarget {
  * directory and every touched agent directory so uninstall can clean symlinks and
  * scope `--agent` accurately.
  */
-function collectSucceededByDir(unitPlans: UnitPlan[]): Map<string, DirManifestTarget> {
+function collectSucceededByDir(
+  unitPlans: UnitPlan[],
+  sharedDir: string,
+): Map<string, DirManifestTarget> {
   const byDir = new Map<string, { mode: SkillMode; skills: Map<string, ManifestSkill> }>();
   const record = (dir: string, mode: SkillMode, skill: ManifestSkill) => {
     let bucket = byDir.get(dir);
     if (!bucket) {
       bucket = { mode, skills: new Map() };
       byDir.set(dir, bucket);
-    } else {
+    } else if (dir !== sharedDir || bucket.mode !== 'copy') {
       bucket.mode = mode;
     }
     bucket.skills.set(skill.name, skill);
@@ -248,9 +251,14 @@ function collectSucceededByDir(unitPlans: UnitPlan[]): Map<string, DirManifestTa
         if (blockedSharedSkills?.has(e.skill)) continue;
         const dir = dirname(e.path);
         record(dir, 'link', { name: e.skill, family: e.family });
+      } else if (dirname(e.path) === sharedDir) {
+        // An agent that reads sharedDir directly (e.g. cline/zed globally or
+        // codex/antigravity locally) was explicitly targeted in link mode:
+        // record sharedDir as 'copy' so uninstalling a symlinked agent never
+        // garbage-collects it out from under the shared-dir agent.
+        if (blockedSharedSkills?.has(e.skill)) continue;
+        record(sharedDir, 'copy', { name: e.skill, family: e.family });
       }
-      // Shared-dir agents in link mode emit a noop entry without linkTarget
-      // ("reads the shared skill directly"); sharedDir is tracked via '(shared)'.
     }
   }
 
@@ -650,7 +658,7 @@ async function finishInstall(
   const upToDate = plan.filter((e) => e.status === 'up-to-date').length;
   const localCwd = scope === 'local' ? deps.ctx.cwd : undefined;
   const sharedDir = sharedSkillsDir(deps.ctx, scope);
-  const succeededByDir = collectSucceededByDir(unitPlans);
+  const succeededByDir = collectSucceededByDir(unitPlans, sharedDir);
   const blockedSharedSkills = new Set(
     plan.filter((e) => e.agent === '(shared)' && e.status === 'blocked').map((e) => e.skill),
   );

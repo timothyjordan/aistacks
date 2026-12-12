@@ -552,6 +552,39 @@ describe('AUD-003: CLI skill lifecycle, manifest-driven update, link-mode/scoped
       expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
     });
 
+    it('combined --link install for claude + cline keeps shared copy after uninstall --agent claude, then cleans up on uninstall --agent cline', async () => {
+      const inst = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude', 'cline'],
+        skills: ['build-on-aws', 'build-on-vercel'],
+      });
+      expect(inst.exitCode).toBe(0);
+      expect(lstatSync(join(home, '.claude', 'skills', 'build-on-aws')).isSymbolicLink()).toBe(true);
+      expect(readManifest(fs, join(home, '.claude', 'skills'))?.mode).toBe('link');
+      // Because cline reads ~/.agents/skills directly, sharedDir records mode 'copy'.
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('copy');
+
+      // Uninstall claude: removes claude symlinks, preserves ~/.agents/skills for cline!
+      const uClaude = await run({ action: 'uninstall', global: true, yes: true, agent: ['claude'] });
+      expect(uClaude.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(readManifest(fs, join(home, '.claude', 'skills'))).toBeNull();
+      expect(existsSync(join(home, '.agents', 'skills', 'build-on-aws', 'SKILL.md'))).toBe(true);
+      expect(existsSync(join(home, '.agents', 'skills', 'build-on-vercel', 'SKILL.md'))).toBe(true);
+      expect(readManifest(fs, join(home, '.agents', 'skills'))?.mode).toBe('copy');
+
+      // Uninstall cline: now removes ~/.agents/skills cleanly.
+      const uCline = await run({ action: 'uninstall', global: true, yes: true, agent: ['cline'] });
+      expect(uCline.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
+    });
+
     it('local scope copy install for claude + codex -> uninstall --local --agent claude leaves .agents/skills untouched', async () => {
       await run({
         action: 'install',

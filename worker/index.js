@@ -11,7 +11,7 @@ import {
 // Serve a static asset with agent-readable Markdown support: content-negotiate
 // to the .md mirror when the client asks for text/markdown, and attach a
 // canonical Link header to any 200 .md response.
-export async function serveAsset(url, request, env) {
+async function serveAsset(url, request, env) {
   const servedPath = resolveAssetPath(url.pathname, request.headers.get('Accept'));
   const assetRequest =
     servedPath === url.pathname

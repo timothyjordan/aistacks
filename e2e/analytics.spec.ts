@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { loadEnv } from 'vite';
 import { normalizeGaId } from '../src/lib/analytics.ts';
 
 /**
@@ -10,7 +11,10 @@ import { normalizeGaId } from '../src/lib/analytics.ts';
  * layouts must render the standard async gtag.js script and initialize
  * window.dataLayer with the configured measurement ID.
  */
-const expectedGaId = normalizeGaId(process.env.PUBLIC_GA_ID);
+// Mirror Astro/Vite's env loading (.env, .env.local, and process.env) so local
+// runs with PUBLIC_GA_ID set in .env match what `astro dev` renders.
+const env = loadEnv('development', process.cwd(), 'PUBLIC_');
+const expectedGaId = normalizeGaId(env.PUBLIC_GA_ID);
 const routes = ['/', '/primitives/'];
 
 for (const route of routes) {

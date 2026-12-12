@@ -17,7 +17,7 @@ test('home renders the wordmark and the coverage map', async ({ page }) => {
   // The coverage map is generated from frontmatter and is the hero of the home page.
   await expect(page.locator('table.coverage-map')).toBeVisible();
   // No severe console errors on load.
-  expect(errors.filter((e) => !/favicon|partytown/i.test(e))).toEqual([]);
+  expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
 });
 
 test('headings use the editorial serif (Newsreader)', async ({ page }) => {

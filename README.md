@@ -100,10 +100,10 @@ templates/provider.mdx         Provider page template (see CONTRIBUTING.md)
 
 ## Analytics
 
-Google Analytics 4 is wired through [Partytown](https://partytown.builder.io) (so it runs in a web
-worker and never blocks the main thread) but is **inert until you provide a measurement ID**. Copy
-`.env.example` to `.env` and set `PUBLIC_GA_ID` to activate it. With no ID, nothing loads, which is
-the local default.
+Google Analytics 4 is wired with the standard async Google tag (`gtag.js`) via
+`src/components/Analytics.astro` and is **inert until you provide a measurement ID**. Copy
+`.env.example` to `.env` and set `PUBLIC_GA_ID` (for example, `G-...`) to activate it. With no ID,
+nothing loads, which is the local default.
 
 ## Deferred (not yet wired)
 

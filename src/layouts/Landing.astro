@@ -6,6 +6,7 @@
  * docs (same `starlight-theme` localStorage key, set before paint to avoid flash).
  */
 import { Font } from 'astro:assets';
+import Analytics from '../components/Analytics.astro';
 import '../styles/theme.css';
 import './landing.css';
 
@@ -18,7 +19,6 @@ const {
   description = 'An open-source directory of the primitives, platforms, and canonical building blocks for production AI agents. 15 platforms and 16 providers scored against a 12-primitive taxonomy, built to be read by agents.',
 } = Astro.props;
 
-const GA_ID = import.meta.env.PUBLIC_GA_ID;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://aistacks.dev').href;
 ---
 
@@ -55,19 +55,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://aistacks.de
     <Font cssVariable="--font-newsreader" preload />
     <Font cssVariable="--font-plex-sans" preload />
     <Font cssVariable="--font-plex-mono" />
-
-    {
-      GA_ID && (
-        <>
-          <script
-            type="text/partytown"
-            async
-            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-          />
-          <script type="text/partytown" is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`} />
-        </>
-      )
-    }
+    <Analytics />
   </head>
   <body>
     <slot />

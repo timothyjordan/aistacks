@@ -194,7 +194,7 @@ function handleContainmentError(
   log: (msg: string) => void,
 ): SkillRunResult {
   if (opts.output === 'json') {
-    log(JSON.stringify({ action, scope, mode, error: err.message, plan: [], applied: [] }, null, 2));
+    log(JSON.stringify({ action, scope, mode, error: err.message, plan: [], applied: false }, null, 2));
   } else {
     log(`Error: ${err.message}`);
   }
@@ -582,7 +582,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
   if (opts.global && opts.local) {
     const msg = 'Conflicting flags: cannot combine --global and --local.';
     if (opts.output === 'json') {
-      log(JSON.stringify({ action, scope, mode: initialMode, error: msg, plan: [], applied: [] }, null, 2));
+      log(JSON.stringify({ action, scope, mode: initialMode, error: msg, plan: [], applied: false }, null, 2));
     } else {
       log(`Error: ${msg}`);
     }
@@ -591,7 +591,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
   if (opts.copy && opts.link) {
     const msg = 'Conflicting flags: cannot combine --copy and --link.';
     if (opts.output === 'json') {
-      log(JSON.stringify({ action, scope, mode: initialMode, error: msg, plan: [], applied: [] }, null, 2));
+      log(JSON.stringify({ action, scope, mode: initialMode, error: msg, plan: [], applied: false }, null, 2));
     } else {
       log(`Error: ${msg}`);
     }
@@ -758,7 +758,7 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
     const mode: SkillMode = opts.link ? 'link' : 'copy';
     const msg = 'No skills found in skills source. Check AISTACKS_SKILLS_SOURCE or reinstall aistacks.';
     if (opts.output === 'json') {
-      log(JSON.stringify({ action, scope, mode, error: msg, plan: [], applied: [] }, null, 2));
+      log(JSON.stringify({ action, scope, mode, error: msg, plan: [], applied: false }, null, 2));
     } else {
       log(`Error: ${msg}`);
     }

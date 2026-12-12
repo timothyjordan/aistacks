@@ -162,4 +162,14 @@ describe('planCommandUninstall', () => {
     const plan = planCommandUninstall([claude, claude], 'global', ctx, fs);
     expect(plan.map((e) => e.command)).toEqual(['define-agent-stack', 'legacy-old-command']);
   });
+
+  it('full uninstall scan ignores non-bundled files that mention COMMAND_MARKER only mid-body', () => {
+    const fs = fakeFs({
+      '/h/.claude/commands/mentions-marker.md': `# User doc\nThe tool writes ${COMMAND_MARKER} at the end.\nMore text.\n`,
+      '/h/.claude/commands/mid-line-marker.md': `# User doc\n${COMMAND_MARKER}\nExtra user footer\n`,
+      '/h/.claude/commands/real-legacy.md': `# Legacy command\n${COMMAND_MARKER}\n`,
+    });
+    const plan = planCommandUninstall([claude], 'global', ctx, fs);
+    expect(plan.map((e) => e.command)).toEqual(['real-legacy']);
+  });
 });

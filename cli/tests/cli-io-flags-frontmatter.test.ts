@@ -287,7 +287,9 @@ describe('AUD-011: CLI I/O, flags, JSON output, deduplication, and interactive p
       makeDeps({ log: (m) => logs2.push(m) }),
     );
     expect(r2.exitCode).toBe(1);
-    expect(JSON.parse(logs2[0]!).error).toContain('--copy');
+    const parsed2 = JSON.parse(logs2[0]!);
+    expect(parsed2.error).toContain('--copy');
+    expect(parsed2.applied).toBe(false);
 
     const logs3: string[] = [];
     const r3 = await runSkill(

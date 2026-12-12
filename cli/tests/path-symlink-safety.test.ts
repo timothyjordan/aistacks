@@ -480,7 +480,7 @@ describe('AUD-001 & AUD-002: real-filesystem integration tests', () => {
     expect(logs).toHaveLength(1);
     const parsed = JSON.parse(logs[0]!);
     expect(parsed.error).toMatch(/Refusing to traverse symlink/);
-    expect(parsed.applied).toEqual([]);
+    expect(parsed.applied).toBe(false);
   });
 
   it('refuses --local uninstall when proj/.claude symlinks to outside containing owned skills, manifest, and commands', async () => {

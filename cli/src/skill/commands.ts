@@ -33,9 +33,16 @@ export interface CommandPlanEntry {
   content: string;
 }
 
+const TRAILING_MARKER_RE = /(?:^|\r?\n)<!-- installed by aistacks -->[ \t]*(?:\r?\n)*$/;
+
 /** True if a file on disk was installed by us (carries our marker). */
 export function isOurs(text: string): boolean {
   return text.includes(COMMAND_MARKER);
+}
+
+/** True if a file ends with our standalone ownership marker line (as written by `withMarker`). */
+export function hasTrailingMarker(text: string): boolean {
+  return TRAILING_MARKER_RE.test(text);
 }
 
 /** Append our ownership marker (idempotently) so the written file is recognizably ours. */
@@ -173,7 +180,7 @@ export function planCommandUninstall(
         const kind = fs.lstatKind(path);
         if (kind !== 'file') continue;
         const existing = fs.readText(path);
-        if (existing != null && isOurs(existing)) {
+        if (existing != null && hasTrailingMarker(existing)) {
           plan.push({ agent: a.name, label: a.label, command: name, path, status: 'update', content: '' });
         }
       }

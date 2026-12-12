@@ -378,12 +378,15 @@ function detectEol(content: string): '\r\n' | '\n' {
 /** Render the full owned block (markers included) deterministically from a Stack. */
 export function renderBlock(stack: Stack): string {
   const normalized = normalizeStackObject(stack);
-  // Force string scalars to be double-quoted so values like "", "yes", or "123"
-  // round-trip through YAML as strings (no type coercion on parse).
+  // Force string scalars to stay single-line double-quoted (with \n escapes) so
+  // values like "", "yes", "123", or long multiline strings containing ```
+  // round-trip losslessly and never emit a literal fence line inside the YAML header.
   const yaml = stringifyYaml(headerObject(normalized), {
     lineWidth: 0,
     defaultStringType: 'QUOTE_DOUBLE',
     defaultKeyType: 'PLAIN',
+    blockQuote: false,
+    doubleQuotedMinMultiLineLength: Number.POSITIVE_INFINITY,
   }).trimEnd();
 
   const proseLines: string[] = [];

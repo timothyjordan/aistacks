@@ -403,6 +403,26 @@ describe('hardening: marker framing & injection defense', () => {
     expect(parseStack(out)).toEqual(s);
   });
 
+  it('escapes long multiline values containing bare ``` lines inside the YAML header', () => {
+    const s: Stack = {
+      version: 1,
+      archetype: 'Agents that answer with code snippets like this\n```\nfoo',
+      primitives: {
+        model: {
+          provider: 'anthropic',
+          why: 'Long explanation spanning multiple lines that exceeds forty characters\n```\nmore notes',
+        },
+      },
+      build: ['Long build instruction spanning multiple lines that exceeds forty characters\n```\nstep 2'],
+    };
+
+    const doc = upsertBlock('# AGENTS.md\n\nExisting rules.\n', s);
+    expect(findBlock(doc)).not.toBeNull();
+    expect(parseStack(doc)).toEqual(s);
+    expect(isUpToDate(doc, s)).toBe(true);
+    expect(upsertBlock(doc, s)).toBe(doc);
+  });
+
   it('sanitizes source URLs: encodes parens for http(s) and renders unsafe schemes as inline code', () => {
     const s: Stack = {
       version: 1,

@@ -77,7 +77,7 @@ function extractFencedBlocks(markdown: string): string[] {
 
   for (const line of lines) {
     if (fence === null) {
-      const m = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      const m = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
       if (m && (m[1][0] === '~' || !m[2].includes('`'))) {
         fence = { char: m[1][0] as '`' | '~', length: m[1].length };
         current = [line];
@@ -86,8 +86,8 @@ function extractFencedBlocks(markdown: string): string[] {
       current.push(line);
       const close =
         fence.char === '`'
-          ? /^[ ]{0,3}(`{3,})[ \t]*$/.exec(line)
-          : /^[ ]{0,3}(~{3,})[ \t]*$/.exec(line);
+          ? /^[ \t]*(`{3,})[ \t]*$/.exec(line)
+          : /^[ \t]*(~{3,})[ \t]*$/.exec(line);
       if (close && close[1].length >= fence.length) {
         blocks.push(current.join('\n'));
         current = [];
@@ -166,6 +166,36 @@ describe('toCleanMarkdown', () => {
     const input = `import Foo from './foo';\n\n${tildeBlock}\n\nDone.`;
     const output = toCleanMarkdown(input, SAMPLE_DOCS, 'https://aistacks.dev');
     expect(output).toBe(`${tildeBlock}\n\nDone.`);
+  });
+
+  it('preserves fenced code blocks nested inside indented list items (4+ spaces)', () => {
+    const indentedFence = [
+      '    ```ts',
+      "    import { Agent } from 'example-sdk';",
+      '    const el = <Widget />;',
+      '    <Widget />',
+      '    ```',
+    ].join('\n');
+
+    const input = [
+      "import LastVerified from '../../../components/LastVerified.astro';",
+      '',
+      '- Outer item',
+      '  - Nested item with example:',
+      '',
+      indentedFence,
+      '',
+      '  - Trailing item',
+    ].join('\n');
+
+    const output = toCleanMarkdown(input, SAMPLE_DOCS, 'https://aistacks.dev');
+    expect(output).not.toContain('../../../components/LastVerified.astro');
+    expect(output).toContain(indentedFence);
+    expect(output).toBe(
+      ['- Outer item', '  - Nested item with example:', '', indentedFence, '', '  - Trailing item'].join(
+        '\n',
+      ),
+    );
   });
 
   it('respects longer fences enclosing shorter inner fences of the same char', () => {
@@ -270,7 +300,7 @@ describe('real docs corpus in src/content/docs/', () => {
         .reduce<{ lines: string[]; fence: { char: '`' | '~'; length: number } | null }>(
           (state, line) => {
             if (state.fence === null) {
-              const m = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+              const m = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
               if (m && (m[1][0] === '~' || !m[2].includes('`'))) {
                 return {
                   lines: state.lines,
@@ -282,8 +312,8 @@ describe('real docs corpus in src/content/docs/', () => {
             }
             const close =
               state.fence.char === '`'
-                ? /^[ ]{0,3}(`{3,})[ \t]*$/.exec(line)
-                : /^[ ]{0,3}(~{3,})[ \t]*$/.exec(line);
+                ? /^[ \t]*(`{3,})[ \t]*$/.exec(line)
+                : /^[ \t]*(~{3,})[ \t]*$/.exec(line);
             if (close && close[1].length >= state.fence.length) {
               return { lines: state.lines, fence: null };
             }

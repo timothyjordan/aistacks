@@ -121,7 +121,7 @@ function splitFencedSegments(markdown: string): Segment[] {
 
   for (const line of lines) {
     if (fence === null) {
-      const openMatch = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      const openMatch = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
       if (openMatch) {
         const marker = openMatch[1];
         const info = openMatch[2];
@@ -139,8 +139,8 @@ function splitFencedSegments(markdown: string): Segment[] {
       fenceLines.push(line);
       const closeMatch =
         fence.char === '`'
-          ? /^[ ]{0,3}(`{3,})[ \t]*$/.exec(line)
-          : /^[ ]{0,3}(~{3,})[ \t]*$/.exec(line);
+          ? /^[ \t]*(`{3,})[ \t]*$/.exec(line)
+          : /^[ \t]*(~{3,})[ \t]*$/.exec(line);
       if (closeMatch && closeMatch[1].length >= fence.length) {
         flushFence();
         fence = null;

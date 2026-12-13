@@ -25,34 +25,106 @@ export async function tokenFor(password) {
 }
 
 /**
+ * Constant-time string comparison over UTF-8 bytes so token/password checks do
+ * not short-circuit on the first mismatching byte.
+ */
+export function constantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  const len = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+/**
  * If the request host is a `www.` subdomain, return the apex URL to 301-redirect
  * to (host with the leading `www.` stripped, path and query preserved); otherwise
- * null. Keeps `www.aistacks.dev` canonicalizing to `aistacks.dev`.
+ * null. Keeps `www.aistacks.dev` canonicalizing to `aistacks.dev`. Never mutates
+ * a caller-supplied URL instance.
  */
 export function apexRedirectLocation(url) {
-  const u = url instanceof URL ? url : new URL(url);
-  if (!u.hostname.startsWith('www.')) return null;
+  const u = new URL(url instanceof URL ? url.href : url);
+  if (!u.hostname.startsWith('www.') || u.hostname.length <= 4) return null;
   u.hostname = u.hostname.slice(4);
   return u.toString();
 }
 
-/** Parse a Cookie header into a plain object. Returns {} for a missing header. */
+/**
+ * Parse a Cookie header into a null-prototype map. Returns an empty map for a
+ * missing header and falls back to raw values if percent-decoding fails so a
+ * malformed sibling cookie cannot throw URIError and crash the Worker.
+ */
 export function parseCookies(header) {
-  const out = {};
-  if (!header) return out;
+  const out = Object.create(null);
+  if (typeof header !== 'string' || !header) return out;
   for (const part of header.split(';')) {
     const eq = part.indexOf('=');
     if (eq < 0) continue;
     const name = part.slice(0, eq).trim();
     if (!name) continue;
-    out[name] = decodeURIComponent(part.slice(eq + 1).trim());
+    const rawValue = part.slice(eq + 1).trim();
+    try {
+      out[name] = decodeURIComponent(rawValue);
+    } catch {
+      out[name] = rawValue;
+    }
   }
   return out;
 }
 
 /** True when the request's cookies carry the expected alpha token. */
 export function isAuthed(cookieHeader, token) {
-  return parseCookies(cookieHeader)[COOKIE_NAME] === token;
+  if (typeof token !== 'string' || !token) return false;
+  const cookies = parseCookies(cookieHeader);
+  const actual = Object.prototype.hasOwnProperty.call(cookies, COOKIE_NAME)
+    ? cookies[COOKIE_NAME]
+    : undefined;
+  return typeof actual === 'string' && constantTimeEqual(actual, token);
+}
+
+/**
+ * True when an Accept header explicitly requests `text/markdown` with a
+ * non-zero quality weight (q > 0). Rejects `text/markdown;q=0` and malformed q.
+ */
+export function acceptsMarkdown(acceptHeader) {
+  if (typeof acceptHeader !== 'string' || !acceptHeader) return false;
+  for (const rawRange of acceptHeader.split(',')) {
+    const parts = rawRange.split(';').map((p) => p.trim());
+    if (parts[0].toLowerCase() !== 'text/markdown') continue;
+    let q = 1;
+    let valid = true;
+    for (const param of parts.slice(1)) {
+      if (!/^q\s*=/i.test(param)) continue;
+      const match = /^q\s*=\s*(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/i.exec(param);
+      if (!match) {
+        valid = false;
+        break;
+      }
+      q = Number(param.slice(param.indexOf('=') + 1).trim());
+    }
+    if (valid && q > 0) return true;
+  }
+  return false;
+}
+
+/** Append a token to a Vary header without duplicating existing values. */
+export function appendVary(headers, token) {
+  const existing = headers.get('Vary');
+  if (!existing) {
+    headers.set('Vary', token);
+    return;
+  }
+  const values = existing
+    .split(',')
+    .map((v) => v.trim().toLowerCase())
+    .filter(Boolean);
+  if (values.includes('*') || values.includes(token.toLowerCase())) return;
+  headers.set('Vary', `${existing}, ${token}`);
 }
 
 /** The Set-Cookie value that grants access for COOKIE_MAX_AGE. */

@@ -3,7 +3,6 @@ title: Enterprise data agent (governed warehouse data)
 description: Illustrative architectures for an agent answering questions over governed warehouse data while respecting existing access controls and audit trails.
 ---
 
-import { LinkCard } from '@astrojs/starlight/components';
 
 *Answers questions over sensitive structured and unstructured enterprise data while respecting existing access controls and audit trails.*
 
@@ -36,9 +35,3 @@ flowchart LR
 For regulated warehouse data, executing tools with the requesting user's exact permissions
 (On-Behalf-Of or RBAC) inside one lineage and audit boundary is the central constraint. Crossing
 vendor boundaries means rebuilding data governance outside the warehouse.
-
-<LinkCard
-  title="enterprise-analytics-agent skill"
-  href="/skills/"
-  description="Install the enterprise-analytics-agent skill via npx aistacks install enterprise-analytics-agent."
-/>

@@ -3,7 +3,6 @@ title: Long-running back-office workflow agent
 description: Illustrative single-vendor, multi-vendor, and no-code architectures for a durable multi-step business process agent with human approval gates.
 ---
 
-import { LinkCard } from '@astrojs/starlight/components';
 
 *Multi-step business processes (onboarding, claims, procurement) running hours to weeks, with human approval gates.*
 
@@ -42,9 +41,3 @@ Durability and human-in-the-loop approvals drive the architecture. Durable workf
 progress across crashes, deploys, and multi-day waits, while scoped identity limits what the agent
 can modify in external systems of record. When those records live in enterprise suites, an iPaaS
 such as Workato supplies pre-built connectors and change-data-capture triggers.
-
-<LinkCard
-  title="back-office-workflow-agent skill"
-  href="/skills/"
-  description="Install the back-office-workflow-agent skill via npx aistacks install back-office-workflow-agent."
-/>

@@ -25,9 +25,8 @@ const primitiveCoverage = z.object(primitiveCoverageShape).partial();
 
 /**
  * AI Stacks frontmatter. This is the single source of truth: the capability
- * matrix, the per-page `.md` equivalents, and the generated agent skills are
- * all derived from these fields. Keep the schema aligned with
- * scripts/generate-skills.ts and src/lib/taxonomy.ts.
+ * matrix and the per-page `.md` equivalents are derived from these fields.
+ * Keep the schema aligned with src/lib/taxonomy.ts.
  */
 const aistacksFields = z.object({
   /** Marks a directory page as a platform or specialist primitive provider. */
@@ -38,12 +37,10 @@ const aistacksFields = z.object({
   owns: z.string().optional(),
   /** Date the provider's claims were last verified against primary docs. */
   lastVerified: z.coerce.date().optional(),
-  /** Factual maturity per primitive; drives the capability matrix and skills. */
+  /** Factual maturity per primitive; drives the capability matrix. */
   primitives: primitiveCoverage.optional(),
   /** Canonical pricing page used for freshness re-verification and visible links. */
   pricingUrl: z.string().url().optional(),
-  /** Slug of the matching `build-on-<provider>` skill, e.g. "build-on-aws". */
-  skill: z.string().optional(),
 });
 
 export const collections = {

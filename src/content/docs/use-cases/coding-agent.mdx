@@ -3,7 +3,6 @@ title: Coding agent (sandboxed code execution)
 description: Illustrative single-vendor and multi-vendor architectures for an agent that writes and executes code in an isolated sandbox over multi-minute runs.
 ---
 
-import { LinkCard } from '@astrojs/starlight/components';
 
 *Writes and runs code, edits files, may run for many minutes, and must remain isolated from your host infrastructure.*
 
@@ -37,9 +36,3 @@ flowchart LR
 An isolated sandbox is non-negotiable whenever a model writes and executes code; never run
 model-generated code in your host process. Pair the sandbox with durable execution when coding tasks
 span many minutes or require retries.
-
-<LinkCard
-  title="coding-agent skill"
-  href="/skills/"
-  description="Install the coding-agent skill via npx aistacks install coding-agent."
-/>

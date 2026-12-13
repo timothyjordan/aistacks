@@ -1,7 +1,0 @@
-[
-  { "unit": "upsertBlock", "impl": "src/stack/agents-md.ts", "spec": ".testbotpro/specs/upsertBlock.md" },
-  { "unit": "renderBlock", "impl": "src/stack/agents-md.ts", "spec": ".testbotpro/specs/renderBlock.md" },
-  { "unit": "parseStack", "impl": "src/stack/agents-md.ts", "spec": ".testbotpro/specs/parseStack.md" },
-  { "unit": "findBlock", "impl": "src/stack/agents-md.ts", "spec": ".testbotpro/specs/findBlock.md" },
-  { "unit": "isUpToDate", "impl": "src/stack/agents-md.ts", "spec": ".testbotpro/specs/isUpToDate.md" }
-]

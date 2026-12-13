@@ -18,8 +18,6 @@ The following components in this repository are in scope:
 
 - The AI Stacks documentation site (`src/`)
 - The Cloudflare Worker (`worker/` and `wrangler.toml`)
-- The `aistacks` CLI (`cli/`)
-- The skills generator and packaging scripts (`scripts/generate-skills.ts`, `cli/scripts/`)
 
 Third-party providers listed in the directory are out of scope; report issues with those services directly to their respective security teams.
 

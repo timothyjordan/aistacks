@@ -2,7 +2,7 @@
 
 This is an open-source directory in alpha. Humans and agents are welcome to add providers, fix data,
 and improve the site. Maintenance is best-effort, so issues and PRs are reviewed intermittently.
-Code and agent skills are Apache-2.0; the data is ODbL-1.0 and the written site prose is CC-BY-SA-4.0 (both share-alike).
+Code is Apache-2.0; the data is ODbL-1.0 and the written site prose is CC-BY-SA-4.0 (both share-alike).
 By contributing you agree to the terms in
 [Licensing and contributor terms](#licensing-and-contributor-terms) below.
 
@@ -26,8 +26,7 @@ Adding a provider is a repeatable, gated flow, not a rewrite.
    and fill in the frontmatter, especially the `primitives` maturity map (`ga`, `partial`, `preview`,
    or `none`), `lastVerified`, and `pricingUrl` (when public). The capability matrix picks it up
    automatically in alphabetical order.
-4. **Regenerate skills and verify.** Run `npm run generate:skills`, then `npm run build` and
-   `npm run check`. The build must pass; `git diff` on `skills/` should reflect only your change.
+4. **Verify the build.** Run `npm run check`, `npm test`, and `npm run build`. All checks must pass.
 5. **Open a PR** with the [data-change template](./.github/PULL_REQUEST_TEMPLATE/data-change.md)
    (add `?template=data-change.md` to the compare URL). Include the fit-gate verdict and a
    primary-source citation, with a quoted line, for every capability or pricing claim. No source, no merge.
@@ -67,30 +66,25 @@ merges. It never merges its own work.
 npm install
 npm run dev            # http://localhost:4321
 npm run build          # emits dist/ + llms*.txt + .md equivalents + Pagefind index
-npm run generate:skills
 npm run check          # astro check (types)
 npm test               # vitest
 ```
 
-## Editing the taxonomy logic or skills
+## Editing the taxonomy logic
 
-- The pure taxonomy logic is in [`src/lib/taxonomy.ts`](./src/lib/taxonomy.ts); the pure skill-content
-  builders are in [`src/lib/skills.ts`](./src/lib/skills.ts). Both are unit-tested under `tests/`.
-- If you change either, update or add tests and run `npm test` before committing.
-- Never hand-edit files under `skills/`. They are generated. Edit the page frontmatter (or
-  `data/use-cases.json`) and re-run `npm run generate:skills`.
+- The pure taxonomy logic is in [`src/lib/taxonomy.ts`](./src/lib/taxonomy.ts) and is unit-tested
+  under `tests/`.
+- If you change it, update or add tests and run `npm test` before committing.
 
 ## Licensing and contributor terms
 
-AI Stacks keeps its code and agent skills under Apache-2.0 and its dataset and written site prose
+AI Stacks keeps its code under Apache-2.0 and its dataset and written site prose
 under share-alike (copyleft) licenses so the directory stays open. By opening a PR you agree to
 the following terms.
 
-**Your contribution is licensed under the project's licenses.** Code contributions,
-`static-skills/`, generated `skills/`, and the structured frontmatter and use-case summary fields
-rendered into `skills/` are licensed under Apache-2.0. The full structured dataset (`data/` and
-page frontmatter) is licensed under ODbL-1.0, and written site prose (`src/content/`) under
-CC-BY-SA-4.0, matching `LICENSE`, `skills/LICENSE`, and `LICENSE-content`.
+**Your contribution is licensed under the project's licenses.** Code contributions are licensed under
+Apache-2.0. The structured dataset (`data/` and page frontmatter) is licensed under ODbL-1.0, and
+written site prose (`src/content/`) under CC-BY-SA-4.0, matching `LICENSE` and `LICENSE-content`.
 
 **Sign off your commits (DCO).** Certify that you have the right to submit your contribution under
 these terms by signing off each commit with `git commit -s`, which appends a `Signed-off-by` line

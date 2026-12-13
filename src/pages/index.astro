@@ -7,38 +7,19 @@ import CoverageMap from '../components/CoverageMap.astro';
 import { PRIMITIVES } from '../lib/taxonomy.ts';
 import useCases from '../../data/use-cases.json';
 
-const skillSnippet = `---
-name: build-on-aws
-description: "Use when the team has chosen AWS and wants to
-  build an AI agent using AWS's primitives."
----
-# Build on AWS: Bedrock AgentCore
+const markdownSnippet = `$ curl -H "Accept: text/markdown" \\
+    https://aistacks.dev/platforms/aws/
 
-## First-party GA
-- **Agent runtime & orchestration:** first-party GA
-- **Long-running / durable execution:** first-party GA
-- **Secure compute & sandboxing:** first-party GA
+# AWS: Bedrock AgentCore
+> End-to-end agent platform on AWS across 12 primitives.
+> last_verified: 2026-12-12
+> pricing_url: https://aws.amazon.com/bedrock/agentcore/pricing/
 
-## Partial, preview, or partner
-- **Triggers, events & scheduling:** GA via partial or adjacent services
-
-## Not offered (bring your own)
-- _(none)_`;
-
-const composerSnippet = `<!-- aistacks:stack:begin -->
-## Agent stack
-
-\`\`\`yaml aistacks-stack
-version: 1
-archetype: coding-agent
-primitives:
-  model:   { provider: anthropic, choice: "Claude Opus 5.5", maturity: ga }
-  sandbox: { provider: e2b, choice: "E2B", maturity: ga }
-\`\`\`
-
-- **1. Model / LLM access: Claude Opus 5.5.** _ga._
-- **5. Secure compute & sandboxing: E2B.** _ga._
-<!-- aistacks:stack:end -->`;
+| Primitive | Offering | Maturity |
+| :--- | :--- | :---: |
+| Runtime & orchestration | AgentCore Runtime V2 | GA |
+| Durable execution | AgentCore Runtime V2 | GA |
+| Secure compute / sandbox | MicroVM isolation | GA |`;
 ---
 
 <Landing>
@@ -57,8 +38,8 @@ primitives:
             states and primary-source pricing for humans and agents to read.
           </p>
           <div class="lp-actions">
-            <a class="lp-btn lp-btn-primary" href="/skills/">Install the skills and build</a>
-            <a class="lp-btn lp-btn-secondary" href="/primitives/">Browse the directory</a>
+            <a class="lp-btn lp-btn-primary" href="/primitives/">Browse the directory</a>
+            <a class="lp-btn lp-btn-secondary" href="/compare/">Compare providers</a>
           </div>
         </div>
 
@@ -133,51 +114,13 @@ primitives:
               <code>llms.txt</code> and <code>llms-full.txt</code>, generated at build.
             </li>
             <li>
-              <strong>Installable skills.</strong> The directory ships as scoped agent skills: by
-              provider, by composition, and by use case. Install them into your coding agents with
-              <code>npx aistacks install</code>.
+              <strong>Content negotiation.</strong> Send <code>Accept: text/markdown</code> to any
+              page URL to receive its Markdown mirror with a canonical <code>Link</code> header.
             </li>
           </ul>
-          <a class="lp-link" href="/skills/">Install the skills →</a>
+          <a class="lp-link" href="/llms.txt">Inspect llms.txt →</a>
         </div>
-        <pre class="diff-snippet" aria-label="Example build-on-aws skill"><code>{skillSnippet}</code></pre>
-      </div>
-    </section>
-
-    <hr class="lp-rule" />
-
-    {/* Composer */}
-    <section class="lp-section" id="compose">
-      <div class="lp-container diff">
-        <div class="diff-copy">
-          <p class="lp-kicker">Compose</p>
-          <h2 class="lp-h2">Define your whole stack by conversation.</h2>
-          <p class="lp-lede">
-            The composer walks you through the 12 primitives, shows the matching providers and
-            trade-offs from this directory, and writes your choices to an editable
-            <code>AGENTS.md</code>: a decision record, a build spec, and config every coding agent
-            already reads.
-          </p>
-          <ul class="diff-list">
-            <li>Guided and per-primitive. You choose, override, or skip every slot.</li>
-            <li>
-              It writes an owned block in <code>AGENTS.md</code>. The rest of the file is never
-              touched.
-            </li>
-            <li>Editable and re-runnable. The YAML header is the source of truth.</li>
-            <li>
-              Cross-platform. The <code>aistacks</code> CLI installs it into every supported agent.
-            </li>
-          </ul>
-          <p class="composer-run">Install, then ask your agent to compose:</p>
-          <pre class="diff-snippet composer-cmd"><code>npx aistacks install
-# then, in your agent:
-/define-agent-stack</code></pre>
-          <a class="lp-link" href="/skills/#compose-a-whole-stack">
-            Read the composer guide →
-          </a>
-        </div>
-        <pre class="diff-snippet" aria-label="Example AGENTS.md stack block"><code>{composerSnippet}</code></pre>
+        <pre class="diff-snippet" aria-label="Example Markdown content negotiation response"><code>{markdownSnippet}</code></pre>
       </div>
     </section>
 
@@ -379,13 +322,6 @@ primitives:
     line-height: 1.55;
     color: var(--ai-ink);
     white-space: pre;
-  }
-  .composer-run {
-    margin: 1.5rem 0 0.6rem;
-    color: var(--ai-ink-muted);
-  }
-  .composer-cmd {
-    font-size: 0.82rem;
   }
 
   /* Use cases */

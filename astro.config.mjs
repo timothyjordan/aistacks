@@ -73,7 +73,6 @@ export default defineConfig({
           items: [
             { label: 'About AI Stacks', slug: 'about' },
             { label: 'The 12 primitives', slug: 'primitives' },
-            { label: 'Install the skills', slug: 'skills' },
           ],
         },
         {

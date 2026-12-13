@@ -64,12 +64,7 @@
         "weaken-spec-tests-without-triage",
         "commit-or-force-push-main"
       ],
-      "protectedPaths": [
-        "skills/**",
-        "plugin.json",
-        ".claude-plugin/plugin.json",
-        ".claude-plugin/marketplace.json"
-      ]
+      "protectedPaths": []
     },
     "writingStyle": {
       "plainEnglish": true,

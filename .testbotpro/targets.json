@@ -4,9 +4,5 @@
   { "unit": "coverageLabel", "impl": "src/lib/taxonomy.ts", "spec": ".testbotpro/specs/coverageLabel.md" },
   { "unit": "shortName", "impl": "src/lib/taxonomy.ts", "spec": ".testbotpro/specs/shortName.md" },
   { "unit": "sortAlphabetically", "impl": "src/lib/taxonomy.ts", "spec": ".testbotpro/specs/sortAlphabetically.md" },
-  { "unit": "providersByPrimitive", "impl": "src/lib/taxonomy.ts", "spec": ".testbotpro/specs/providersByPrimitive.md" },
-  { "unit": "buildProviderSkill", "impl": "src/lib/skills.ts", "spec": ".testbotpro/specs/buildProviderSkill.md" },
-  { "unit": "buildChoosePrimitiveSkill", "impl": "src/lib/skills.ts", "spec": ".testbotpro/specs/buildChoosePrimitiveSkill.md" },
-  { "unit": "buildApplicationSkill", "impl": "src/lib/skills.ts", "spec": ".testbotpro/specs/buildApplicationSkill.md" },
-  { "unit": "buildComposeStackSkill", "impl": "src/lib/skills.ts", "spec": ".testbotpro/specs/buildComposeStackSkill.md" }
+  { "unit": "providersByPrimitive", "impl": "src/lib/taxonomy.ts", "spec": ".testbotpro/specs/providersByPrimitive.md" }
 ]

@@ -1,0 +1,75 @@
+---
+title: Daytona
+description: Hardware-isolated Linux, Windows, macOS, and GPU virtual machine sandboxes for running untrusted or AI-generated code, with snapshots, computer use, and egress-proxy secrets.
+providerType: primitive
+owns: Secure compute & sandboxing
+position: Managed sandbox infrastructure providing hardware-isolated virtual machines (Firecracker Linux VMs, QEMU Windows and GPU VMs, and Apple Silicon macOS VMs) controlled via Python, TypeScript, and Go SDKs, CLI, REST API, or MCP.
+lastVerified: 2026-12-13
+pricingUrl: https://www.daytona.com/pricing
+primitives:
+  sandbox: ga
+  identity: partial
+---
+
+import LastVerified from '../../../components/LastVerified.astro';
+
+<LastVerified date={frontmatter.lastVerified} />
+
+**Owns:** Secure compute &amp; sandboxing (primitive #5).
+
+Managed sandbox infrastructure (Daytona v2) for running AI-generated and untrusted code inside
+**hardware-isolated virtual machines**. Each sandbox gets a dedicated kernel, filesystem, network
+stack, and reserved CPU cores, RAM, and disk, with hypervisor isolation across Linux (Firecracker
+on KVM), Windows Server 2022 (QEMU on KVM), macOS (Apple Virtualization framework on Apple
+Silicon), and GPU-attached Linux VMs (QEMU on KVM).
+
+## Where it plugs in
+
+Model- and framework-agnostic, with Python, TypeScript, and Go SDKs, REST API, CLI, and integration
+guides for Claude Agent SDK, OpenAI Agents SDK, Codex SDK, Vercel AI SDK, and CrewAI. Each running
+sandbox exposes a toolbox for code and process execution, filesystem and Git operations, live log
+streaming, and **Computer Use** (virtual graphical desktop with screenshots, mouse/keyboard input,
+and VNC). Supports live memory-and-disk **Snapshots** (freeze and branch new sandboxes from one
+state), persistent **Volumes**, outbound **Network Limits** (block-all, CIDR, or domain allowlists
+with DNS filtering enforced outside the sandbox), **OpenTelemetry** forwarding, a managed **MCP
+server**, **Daytona Secrets** (project-scoped encrypted credentials injected into outbound HTTPS
+requests to allowlisted hosts while the sandbox holds only an opaque placeholder), and Enterprise
+**Bring Your Own Compute (BYOC)** running Firecracker microVMs on customer Kubernetes nodes.
+
+## Cost
+
+*As of December 2026, confirmed.* Usage-based per-second billing against reserved resource
+guarantees across three plans: **Starter** ($0 + compute/mo, $200 one-time free credits, up to 3
+members, 100 concurrent sandboxes, 24h max session, 1 GPU per sandbox), **Team** ($250 +
+compute/mo, $100/mo included compute credits, unlimited members, 5,000 concurrent sandboxes, 48h
+max session, up to 8 GPUs per sandbox), and **Enterprise** (custom concurrency, session length,
+SSO, audit logs, HIPAA, KVM nested virtualization, and BYOC). Compute is billed per physical core
+(1 core equals 2 vCPUs with SMT) across three CPU tiers: $0.1008/core-hr on-demand ($0.0706
+preemptible) for AMD Zen 3 / Intel Ice Lake / AWS Graviton 4 / Apple M4, $0.168/core-hr ($0.118
+preemptible) for Zen 4 / Rapids / Graviton 5 / M4 Pro, and $0.235/core-hr ($0.164 preemptible) for
+Zen 5 / M5 Pro. RAM is $0.0162/GiB-hr on-demand ($0.0113 preemptible); preemptible capacity is 30%
+off cores and memory and may be reclaimed. Ephemeral NVMe SSD disk is $0; persistent block disk,
+volumes, snapshots, and stored images are $0.000108/GiB-hr. OS surcharges apply to macOS
+($0.0082/core-hr on-demand, $0.00574 preemptible) and Windows ($0.1716/core-hr on-demand, $0.12
+preemptible); Linux is $0. GPUs span RTX 4090 ($0.57 preemptible / $0.99 on-demand/hr) through
+H100 ($2.47 / $4.29/hr), AMD MI355X ($3.56 / $6.20/hr), and B300 ($5.17 / $8.99/hr).
+
+## Pitfalls
+
+- **Closed-source platform:** Core development moved to a private codebase in June 2026 and the
+  public `daytonaio/daytona` repository is archived without further updates; teams needing
+  open-source self-hosted sandboxes must look elsewhere (BYOC requires Enterprise).
+- **Session and concurrency caps by plan:** Starter caps sessions at 24 hours, 100 concurrent
+  sandboxes, and 1 GPU per sandbox; Team caps sessions at 48 hours and 5,000 concurrent sandboxes.
+- **Free credits exclude GPUs:** Free credits cannot pay for GPU sandboxes, and Team monthly
+  credits expire at the end of each billing period.
+- **Paused and stopped storage accrues charges:** Stopped and paused sandboxes stop billing
+  compute, RAM, GPU, and OS, but persistent disks, volumes, snapshots, and saved memory of paused
+  VMs continue accruing storage charges; preemptible ephemeral sandboxes lose their filesystem if
+  reclaimed.
+- **Sandbox primitive only:** Covers isolated execution and sandbox egress secrets, with no
+  first-party LLM hosting, durable workflow engine, memory store, RAG pipeline, or guardrails.
+
+Compare Daytona with E2B, Modal Sandboxes, and Fly.io Sprites in the
+[per-primitive comparison](/compare/#5--secure-compute--sandboxing), or see sandbox patterns in
+the [coding-agent architecture example](/use-cases/coding-agent/).

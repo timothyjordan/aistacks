@@ -46,8 +46,9 @@ max session, up to 8 GPUs per sandbox), and **Enterprise** (custom concurrency, 
 SSO, audit logs, HIPAA, KVM nested virtualization, and BYOC). Compute is billed per physical core
 (1 core equals 2 vCPUs with SMT) across three CPU tiers: $0.1008/core-hr on-demand ($0.0706
 preemptible) for AMD Zen 3 / Intel Ice Lake / AWS Graviton 4 / Apple M4, $0.168/core-hr ($0.118
-preemptible) for Zen 4 / Rapids / Graviton 5 / M4 Pro, and $0.235/core-hr ($0.164 preemptible) for
-Zen 5 / M5 Pro. RAM is $0.0162/GiB-hr on-demand ($0.0113 preemptible); preemptible capacity is 30%
+preemptible) for AMD Zen 4 / Intel Sapphire, Emerald, and Granite Rapids (grouped as Intel Rapids on
+Daytona's pricing page) / AWS Graviton 5 / Apple M4 Pro, and $0.235/core-hr ($0.164 preemptible) for
+AMD Zen 5 / Apple M5 Pro. RAM is $0.0162/GiB-hr on-demand ($0.0113 preemptible); preemptible capacity is 30%
 off cores and memory and may be reclaimed. Ephemeral NVMe SSD disk is $0; persistent block disk,
 volumes, snapshots, and stored images are $0.000108/GiB-hr. OS surcharges apply to macOS
 ($0.0082/core-hr on-demand, $0.00574 preemptible) and Windows ($0.1716/core-hr on-demand, $0.12

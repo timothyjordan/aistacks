@@ -1,7 +1,7 @@
 # AI Stacks
 
 An open-source, **agent-readable** directory mapping the primitives, platforms, and specialist
-building blocks for production AI agents. It documents 15 end-to-end platforms and 16 specialist
+building blocks for production AI agents. It documents 15 end-to-end platforms and 17 specialist
 primitive providers against a fixed **12-primitive taxonomy** using factual availability and
 maturity states (no numeric ratings or leaderboards).
 
@@ -63,7 +63,7 @@ src/
     about.mdx                  About, methodology, and open-source licensing
     primitives.mdx             The 12-primitive taxonomy
     platforms/*.mdx            15 end-to-end platform pages
-    primitive-providers/*.mdx  16 specialist primitive-provider pages
+    primitive-providers/*.mdx  17 specialist primitive-provider pages
     compare.mdx                Alphabetical capability matrix + per-primitive breakdown
     use-cases.mdx, use-cases/  Overview + 6 illustrative use-case architectures
     glossary.mdx, sources.mdx, changelog.mdx

@@ -15,7 +15,7 @@ The job to be done: "tell me, credibly and quickly, which cloud building blocks 
 
 ## Product Purpose
 
-AI Stacks is an open-source, neutral directory that maps 15 end-to-end platforms and 16 specialist primitive providers against a fixed 12-primitive taxonomy, then illustrates example architectures for common kinds of agent. It does not score, rank, or endorse one provider over another. Success is a reader trusting the factual comparison enough to make their own build decision, and an agent consuming the same content as Markdown. The directory's whole value is being *accurate, neutral, current, and fast to read*, for humans and machines alike.
+AI Stacks is an open-source, neutral directory that maps 15 end-to-end platforms and 17 specialist primitive providers against a fixed 12-primitive taxonomy, then illustrates example architectures for common kinds of agent. It does not score, rank, or endorse one provider over another. Success is a reader trusting the factual comparison enough to make their own build decision, and an agent consuming the same content as Markdown. The directory's whole value is being *accurate, neutral, current, and fast to read*, for humans and machines alike.
 
 ## Brand Personality
 

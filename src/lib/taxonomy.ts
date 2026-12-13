@@ -4,8 +4,8 @@
  * This module has NO Astro or filesystem imports on purpose: it is the single
  * source of truth for how a provider's factual maturity per primitive becomes a
  * capability symbol, a label, an alphabetical directory listing, and per-primitive
- * provider groups. Both the frontmatter-driven Astro components and the skills
- * generator import it, and it is unit-tested in tests/taxonomy.test.ts.
+ * provider groups. The frontmatter-driven Astro components and tests import it,
+ * and it is unit-tested in tests/taxonomy.test.ts.
  *
  * Factual availability/maturity states (no numeric grades or rankings):
  *   ga      -> first-party GA product
@@ -101,7 +101,7 @@ export function coverageSymbol(maturity: string | undefined | null): CoverageSym
   return '○';
 }
 
-/** Human-readable factual label for a maturity state, used in tooltips and skills. */
+/** Human-readable factual label for a maturity state, used in tooltips. */
 export function coverageLabel(maturity: string | undefined | null): string {
   const m = normalizeMaturity(maturity);
   if (m === 'ga') return 'first-party GA';

@@ -1,6 +1,6 @@
 ---
 title: Install the skills and build
-description: Install AI Stacks agent skills via npx aistacks install, run the guided stack composer to write an editable AGENTS.md block, or consume raw Markdown directly.
+description: Install AI Stacks agent skills via npx aistacks install or npx skills add, run the guided stack composer with Three-Tier Progressive Disclosure, or consume raw Markdown directly.
 ---
 
 Left unconstrained, coding agents pick SDKs from training weights, overlook preview caveats, and
@@ -10,54 +10,61 @@ coding agent works from current, factual capability data.
 
 ## Prerequisites
 
-- **Node.js 22 or newer** (`node --version` to check; required by the `aistacks` CLI).
-- At least one supported coding agent configured on your machine (or pass `--agent <name>` explicitly).
-
-Supported agents detected automatically: **Claude Code, Cursor, GitHub Copilot, Gemini CLI, Codex,
-Windsurf, Antigravity, Cline, OpenCode, Roo Code, and Zed**.
+- **Node.js 22 or newer** (`node --version` to check; required by both `aistacks` and `npx skills`).
+- At least one coding agent supported by `npx skills` (or pass `--agent <name>` explicitly).
 
 ## Install
 
-One command, interactive by default:
+Run `npx aistacks install` (a thin wrapper delegating to `npx skills`) or invoke `npx skills`
+directly against the flat `skills/` directory:
 
 ```sh
 npx aistacks install
+# or directly with npx skills:
+npx skills add timothyjordan/aistacks
 ```
 
-It walks you through three choices and applies the install:
+Both flows walk you through choosing skills, target agents, and install scope:
 
 1. **Pick skills**, grouped by family: providers (15 `build-on-<platform>` skills), composition (6
    skills: `compose-agent-stack`, four `choose-*` primitive comparisons, and the `define-agent-stack`
    composer), and applications (6 use-case archetype skills).
-2. **Pick your agents.** It detects configured coding agents automatically.
-3. **Pick how.** A copy per agent (default), or one shared copy in `.agents/skills` symlinked into
-   each agent with `--link` so they stay in sync.
+2. **Pick your agents.** `npx skills` detects configured coding agents automatically.
+3. **Pick scope and mode.** Defaults to project scope (`--local`) and symlinks (pass `--global`
+   for your user home directory, or `--copy` on `install` to copy files instead of symlinking).
 
-Running `install` again also updates anything already installed and reports what changed. An install
-manifest (`.aistacks/installed.json`) tracks only AI Stacks files, so `update` and `uninstall` never
-touch your own skills.
+`update` and `uninstall` also delegate directly to `npx skills`:
 
 ```sh
-npx aistacks update       # refresh installed skills
-npx aistacks uninstall    # remove them
+npx aistacks update       # delegates to npx skills update
+npx aistacks uninstall    # delegates to npx skills remove
 ```
+
+For safety, `npx aistacks uninstall --all` is rejected without calling `npx skills remove` so it
+cannot remove skills installed from other repositories. Name specific skills (for example,
+`npx aistacks uninstall build-on-aws`) or run `npx skills remove` directly.
 
 ### Skill installer flags
 
-All flags below work with `install`, `update`, and `uninstall`:
+| Command | Flag | Effect |
+| :--- | :--- | :--- |
+| `install` | `--source <repo>` | Skill source repository or local path (default: `timothyjordan/aistacks`) |
+| `install`, `update`, `uninstall` | `-g`, `--global` / `--local` | Act on your user home directory or the current project (default) |
+| `install` | `--copy` | Copy skill files instead of symlinking |
+| `install`, `update`, `uninstall` | `-a`, `--agent <name>` | Restrict to specific agents (repeatable), e.g. `-a claude-code -a cursor` |
+| `install` | `--all` | Install all skills into all detected agents without prompting |
+| `install`, `update`, `uninstall` | `-y`, `--yes` | Apply without prompting |
+| `install` | `--list` | List available skills from the source |
 
-| Flag | Effect |
-| :--- | :--- |
-| `--global` / `--local` | Install for your user home directory (default) or the current project |
-| `--copy` / `--link` | Copy per agent (default), or one shared copy plus symlinks |
-| `--agent <name>` | Restrict to specific agents (repeatable), e.g. `--agent claude --agent cursor` |
-| `--all` | Select every skill without prompting |
-| `--check` / `--dry-run` | Show the plan and write nothing (exits 1 if anything is out of date) |
-| `--force` | Overwrite a foreign or user-modified file at a target path |
-| `-y`, `--yes` | Apply without prompting |
-| `-o`, `--output <text\|json>` | Human-readable output (default) or JSON plan |
+You can also name skills directly and pass trailing `npx skills` options after the skill names:
 
-You can also name skills directly: `npx aistacks install build-on-aws compose-agent-stack`.
+```sh
+npx aistacks install build-on-aws compose-agent-stack
+npx skills add timothyjordan/aistacks --skill build-on-aws --skill compose-agent-stack
+```
+
+Legacy custom-installer flags (`--link`, `--force`, `--check`, `--dry-run`, and `-o`/`--output`)
+were removed on skill commands; run `npx skills add --help` for upstream options.
 
 ## Use the skills
 
@@ -76,44 +83,52 @@ Map our agent runtime and sandbox to AWS Bedrock AgentCore primitives.
 
 ### Compose a whole stack
 
-Turn the directory into a committed architectural decision record inside your repository. The
-`define-agent-stack` composer walks all 12 primitives, shows matching providers, maturity states,
-and trade-offs neutrally from this directory, and writes your choices into an owned block in
-`AGENTS.md`: a human decision record, a runtime-agnostic build spec, and machine-readable YAML that
-every coding agent already reads.
+Turn the directory into a committed architectural decision record inside your repository using
+Three-Tier Progressive Disclosure. The `define-agent-stack` composer walks all 12 primitives, shows
+matching providers, maturity states, and trade-offs neutrally from this directory, and applies your
+choices with `aistacks stack apply`:
 
 ```sh
 npx aistacks install define-agent-stack
 # then, in your agent:
-/define-agent-stack          # Claude Code; on other agents, ask to "compose my agent stack"
+/define-agent-stack          # or ask your agent to "compose my agent stack"
 ```
 
-On **Claude Code**, the installer also adds the `/define-agent-stack` slash command. On all other
-supported agents, invoke the `define-agent-stack` skill directly in chat.
+A deterministic CLI command writes the canonical YAML header, 12-primitive decision record, and
+build steps to `.agents/references/agent-stack.md` (Tier 3) and upserts a compact 6-line pointer
+block into `./AGENTS.md` (Tier 1). Everything outside the `aistacks:stack:begin` and
+`aistacks:stack:end` markers stays untouched, and if `AGENTS.md` contains a `<!-- reporig:start -->`
+fence, the pointer block is placed immediately above `<!-- reporig:start -->` so `reporig` updates
+never overwrite it.
 
-A deterministic CLI command writes the block so everything outside the `aistacks:stack:begin` and
-`end` markers stays untouched:
+Existing inline `AGENTS.md` stack blocks migrate automatically to `.agents/references/agent-stack.md`
+plus pointer on `stack apply`, and `stack show` falls back to inline blocks when no Tier 3 stack
+file is present:
 
 ```sh
-npx aistacks stack apply --from stack.yaml          # write or reconcile the block (or pipe YAML on stdin)
-npx aistacks stack apply --from stack.yaml --check  # preview drift without writing (exits 1 on drift)
-npx aistacks stack show                             # print the current stack YAML
+npx aistacks stack apply --from stack.yaml          # write Tier 3 doc + Tier 1 AGENTS.md pointer (or pipe YAML on stdin)
+npx aistacks stack apply --from stack.yaml --check  # preview drift across both files without writing (exits 1 on drift)
+npx aistacks stack show                             # print the active stack YAML
 ```
 
 | Command | Flag | Effect |
 | :--- | :--- | :--- |
 | `stack apply` | `--from <file>` | Read stack YAML or JSON from a file instead of stdin |
-| `stack apply` / `stack show` | `--file <path>` | Target a custom file instead of `./AGENTS.md` |
-| `stack apply` | `--check` | Report drift without writing; exit 1 if the block differs |
+| `stack apply` / `stack show` | `--stack-file <path>` | Canonical Tier 3 stack file (default: `.agents/references/agent-stack.md`, resolved relative to `dirname(agentsFile)`) |
+| `stack apply` / `stack show` | `--agents-file <path>` / `--file <path>` | Tier 1 `AGENTS.md` file to update or inspect (default: `./AGENTS.md`) |
+| `stack apply` / `stack show` | `--inline` | Write or read the full stack block directly in `AGENTS.md` instead of a Tier 3 file |
+| `stack apply` | `--no-agents-md` | Write only the Tier 3 stack file without touching `AGENTS.md` |
+| `stack apply` | `--check` | Report drift without writing; exit 1 if either target file differs |
 | `stack apply` / `stack show` | `-o`, `--output <text\|json>` | Format output as text (default) or JSON |
 
-The YAML header is the source of truth. Edit it and re-apply to reconcile without touching anything
-outside the block.
+The YAML header in `.agents/references/agent-stack.md` is the source of truth. Edit it and
+re-apply to reconcile both files without touching anything outside the owned markers.
 
 ## Where the data comes from
 
 Every generated skill is built from provider frontmatter in this directory against the same fixed
-[12-primitive taxonomy](/primitives/). Agents can also fetch any page directly as Markdown (for
-example [`/platforms/aws.md`](/platforms/aws.md) or [`/compare.md`](/compare.md)), read
+[12-primitive taxonomy](/primitives/), and the skills under `skills/` are licensed under Apache-2.0
+(`skills/LICENSE`). Agents can also fetch any page directly as Markdown (for example
+[`/platforms/aws.md`](/platforms/aws.md) or [`/compare.md`](/compare.md)), read
 [`/llms.txt`](/llms.txt) and [`/llms-full.txt`](/llms-full.txt), or browse
 [Compare providers](/compare/).

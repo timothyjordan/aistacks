@@ -685,7 +685,8 @@ describe('hardening: CLI I/O, JSON errors, and symlink-preserving atomic writes'
     expect(runStackShow({}, realDeps())).toBe(1);
     expect(logs.join('\n')).toMatch(/Conflicting agent-stack definitions/i);
 
-    // 3. apply --stack-file docs/stack.md -> bare stack show follows the Tier 1 pointer automatically.
+    // 3. apply --stack-file docs/stack.md -> bare stack show and subsequent apply (--no-agents-md or default)
+    //    follow the recorded Tier 1 pointer path automatically without leaving docs/stack.md stale.
     rmSync(stackDocPath(), { force: true });
     rmSync(agentsPath(), { force: true });
     expect(await runStackApply({ from: 'stack-b.yaml', stackFile: 'docs/stack.md' }, realDeps())).toBe(0);
@@ -694,5 +695,19 @@ describe('hardening: CLI I/O, JSON errors, and symlink-preserving atomic writes'
     const customShown = JSON.parse(logs[0]!);
     expect(customShown.primitives.model.provider).toBe('openai');
     expect(customShown.primitives.model.choice).toBe('GPT-5.5');
+
+    // apply --no-agents-md without --stack-file updates docs/stack.md in place (does not create default Tier 3 file).
+    expect(await runStackApply({ from: 'stack-a.yaml', noAgentsMd: true }, realDeps())).toBe(0);
+    expect(existsSync(stackDocPath())).toBe(false);
+    expect(readFileSync(join(dir, 'docs', 'stack.md'), 'utf8')).toContain('Claude Opus 4.x');
+    logs.length = 0;
+    expect(runStackShow({ output: 'json' }, realDeps())).toBe(0);
+    expect(JSON.parse(logs[0]!).primitives.model.provider).toBe('anthropic');
+
+    // Default apply without --stack-file also updates docs/stack.md in place and preserves the pointer.
+    expect(await runStackApply({ from: 'stack-b.yaml' }, realDeps())).toBe(0);
+    expect(existsSync(stackDocPath())).toBe(false);
+    expect(readFileSync(join(dir, 'docs', 'stack.md'), 'utf8')).toContain('GPT-5.5');
+    expect(readAgents()).toContain('docs/stack.md');
   });
 });

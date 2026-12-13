@@ -213,9 +213,29 @@ export async function runStackApply(
     );
   }
 
-  const { agentsFile, stackFile, stackRelPath } = resolveTargets(opts, cwd);
+  const resolved = resolveTargets(opts, cwd);
+  const agentsFile = resolved.agentsFile;
+  let stackFile = resolved.stackFile;
+  let stackRelPath = resolved.stackRelPath;
   const writeStack = !opts.inline;
   const writeAgents = !opts.noAgentsMd;
+
+  if (writeStack && opts.stackFile === undefined) {
+    try {
+      const existingAgents = inspectTarget(fs, agentsFile);
+      const pointerTarget = parseTier1PointerTarget(existingAgents.content, existingAgents.inspected);
+      if (pointerTarget) {
+        stackFile = resolve(dirname(agentsFile), pointerTarget);
+        stackRelPath = relative(dirname(agentsFile), stackFile).replace(/\\/g, '/');
+      }
+    } catch (err) {
+      if (err instanceof StackTargetError) {
+        return emitError(opts.output, log, err.message, err.path);
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      return emitError(opts.output, log, msg, agentsFile);
+    }
+  }
 
   if (writeStack && writeAgents && stackFile === agentsFile) {
     return emitError(

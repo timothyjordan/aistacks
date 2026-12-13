@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   buildSkillsArgs,
-  defaultNpxCommand,
+  quoteWin32CmdArg,
+  resolveNpxInvocation,
   runSkillShim,
   DEFAULT_SKILL_SOURCE,
   type SkillShimAction,
@@ -158,9 +159,61 @@ describe('skill shim delegation to npx skills', () => {
     expect(runSkillShim('install', [], {}, { spawn: () => ({ status: null }) })).toBe(1);
   });
 
-  it('selects platform-appropriate npx command', () => {
-    expect(defaultNpxCommand('win32')).toBe('npx.cmd');
-    expect(defaultNpxCommand('darwin')).toBe('npx');
-    expect(defaultNpxCommand('linux')).toBe('npx');
+  it('resolves POSIX and Windows npx invocations without hitting Node 22 EINVAL or DEP0190', () => {
+    const args = ['skills', 'add', DEFAULT_SKILL_SOURCE, '--yes'];
+
+    expect(resolveNpxInvocation('darwin', args)).toEqual({ cmd: 'npx', args });
+    expect(resolveNpxInvocation('linux', args)).toEqual({ cmd: 'npx', args });
+
+    // Windows branch 1a: sibling npx-cli.js from npm_execpath
+    const winExecPath = 'C:\\Program Files\\nodejs\\node.exe';
+    const npmExecPath = 'C:\\Users\\dev\\AppData\\Roaming\\npm\\node_modules\\npm\\bin\\npm-cli.js';
+    const siblingNpxCli = 'C:\\Users\\dev\\AppData\\Roaming\\npm\\node_modules\\npm\\bin\\npx-cli.js';
+    expect(
+      resolveNpxInvocation(
+        'win32',
+        args,
+        { npm_execpath: npmExecPath },
+        winExecPath,
+        (p) => p === siblingNpxCli,
+      ),
+    ).toEqual({
+      cmd: winExecPath,
+      args: [siblingNpxCli, ...args],
+    });
+
+    // Windows branch 1b: npx-cli.js next to node.exe
+    const nodeBundledNpxCli = 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npx-cli.js';
+    expect(
+      resolveNpxInvocation(
+        'win32',
+        args,
+        {},
+        winExecPath,
+        (p) => p === nodeBundledNpxCli,
+      ),
+    ).toEqual({
+      cmd: winExecPath,
+      args: [nodeBundledNpxCli, ...args],
+    });
+
+    // Windows branch 2: cmd.exe /d /s /c fallback with verbatim quoting when npx-cli.js is absent
+    expect(
+      resolveNpxInvocation(
+        'win32',
+        ['skills', 'add', './my repo', '--skill', 'a&b%1'],
+        {},
+        winExecPath,
+        () => false,
+      ),
+    ).toEqual({
+      cmd: 'cmd.exe',
+      args: ['/d', '/s', '/c', '"npx.cmd skills add ^"./my repo^" --skill a^&b^%1"'],
+      windowsVerbatimArguments: true,
+    });
+
+    expect(quoteWin32CmdArg('plain-arg')).toBe('plain-arg');
+    expect(quoteWin32CmdArg('')).toBe('^"^"');
+    expect(quoteWin32CmdArg('say "hi"')).toBe('^"say \\^"hi\\^"^"');
   });
 });

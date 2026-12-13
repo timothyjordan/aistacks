@@ -25,7 +25,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A fully-managed agentic platform (GA Nov 2025) that runs agents *inside* Snowflake's governed data perimeter. An agent plans, calls tools, executes code, and responds with no orchestration loop or sandbox to operate yourself. Differentiator: tight coupling to enterprise data via **Cortex Analyst** (text-to-SQL) and **Cortex Search** (managed RAG), all under existing RBAC. Best as a data-grounded analytics/RAG agent.
+**Position:** A fully-managed agentic platform (GA Nov 2025) that runs agents *inside* Snowflake's governed data perimeter. An agent plans, calls tools, executes code, and responds with no orchestration loop or sandbox to operate yourself. Differentiator: tight coupling to enterprise data via **Cortex Analyst** (text-to-SQL) and **Cortex Search** (managed RAG), all under existing RBAC. Focused on data-grounded analytics and RAG agents.
 
 ## Offering against the 12 primitives
 
@@ -51,7 +51,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 ## Pitfalls
 
 1. Async background runs extend execution up to 6 hours, but there is still no full durable workflow replay engine or standalone API HITL pause; scheduled durability relies on Snowflake Tasks.
-2. Heavily coupled to Snowflake data/compute; best for analytics/RAG, not general external automation.
+2. Heavily coupled to Snowflake data/compute; focused on analytics and RAG, not general external automation.
 3. AI Credits are hard to discount (capacity discounts don't apply) and Cortex Search serving bills continuously while the index is resumed.
 4. No native inbound webhook for agents.
 

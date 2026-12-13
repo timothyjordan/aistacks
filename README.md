@@ -91,7 +91,7 @@ src/
     [...slug].md.ts            Per-page raw-Markdown equivalents
     sitemap.md.ts              Markdown sitemap
   content/docs/
-    about.mdx                  About, methodology, and open-core licensing
+    about.mdx                  About, methodology, and open-source licensing
     primitives.mdx             The 12-primitive taxonomy
     skills.mdx                 Skills installer and stack composer guide
     platforms/*.mdx            15 end-to-end platform pages

@@ -15,8 +15,9 @@ Adding a provider is a repeatable, gated flow, not a rewrite.
 
 1. **Decide platform vs. primitive vs. reject.** Run the candidate through the fit gate: is it a
    multi-primitive **platform**, a focused **primitive** provider, or outside the scope of agent
-   infrastructure? Record the verdict in the PR description. (Workato is the worked example of a
-   primitive admission; Kaggle, of a documented rejection.)
+   infrastructure? Record the verdict in the PR description. (For example, an enterprise iPaaS
+   exposing governed MCP servers fits as a specialist provider, whereas a data-science competition
+   or notebook community does not.)
 2. **Research it from primary sources.** Capture the offering per primitive, pricing, and maturity
    from the provider's own docs. Flag anything you could not confirm from a primary source. Keep
    prose neutral and factual (no numeric grades, leaderboard claims, or promotional superlatives).

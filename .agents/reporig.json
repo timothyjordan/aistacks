@@ -25,7 +25,7 @@
   ],
   "project": {
     "name": "aistacks-site",
-    "description": "Public open-core AI Stacks Astro/Starlight directory site, provider dataset, aistacks CLI, agent-stack composer, and skills marketplace.",
+    "description": "Public open-source AI Stacks Astro/Starlight directory site, provider dataset, aistacks CLI, agent-stack composer, and skills marketplace.",
     "packageManager": "npm",
     "commands": {
       "install": "npm install",
@@ -94,11 +94,11 @@
       "notes": null
     },
     "specs": {
-      "id": "in-repo",
-      "customName": null,
-      "notes": null,
-      "specsDir": "docs/superpowers/specs",
-      "plansDir": "docs/superpowers/plans"
+      "id": "external",
+      "customName": "aistacks-internal",
+      "notes": "Design docs, feature specs, and implementation plans live in the private aistacks-internal sibling repo, not in this public repo.",
+      "specsDir": null,
+      "plansDir": null
     }
   },
   "skills": {

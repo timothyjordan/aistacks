@@ -33,6 +33,7 @@ import { loadCommands, computeCommandPlan, applyCommand, planCommandUninstall } 
 import {
   MANIFEST_DIR,
   addSkills,
+  effectiveSkillMode,
   manifestPath,
   readManifest,
   removeManifest,
@@ -207,31 +208,29 @@ interface UnitPlan {
   entries: PlanEntry[];
 }
 
-interface DirManifestTarget {
-  mode: SkillMode;
-  skills: ManifestSkill[];
-}
-
 /**
  * Derive per-directory succeeded skills (status 'create' | 'update' | 'up-to-date',
- * NEVER 'blocked') from the planned entries. In link mode, records both the shared
- * directory and every touched agent directory so uninstall can clean symlinks and
- * scope `--agent` accurately.
+ * NEVER 'blocked') with each skill's effective mode from the planned entries. In
+ * link mode, records both the shared directory and every touched agent directory
+ * so uninstall can clean symlinks and scope `--agent` accurately.
  */
 function collectSucceededByDir(
   unitPlans: UnitPlan[],
   sharedDir: string,
-): Map<string, DirManifestTarget> {
-  const byDir = new Map<string, { mode: SkillMode; skills: Map<string, ManifestSkill> }>();
+): Map<string, ManifestSkill[]> {
+  const byDir = new Map<string, Map<string, ManifestSkill>>();
   const record = (dir: string, mode: SkillMode, skill: ManifestSkill) => {
     let bucket = byDir.get(dir);
     if (!bucket) {
-      bucket = { mode, skills: new Map() };
+      bucket = new Map();
       byDir.set(dir, bucket);
-    } else if (dir !== sharedDir || bucket.mode !== 'copy') {
-      bucket.mode = mode;
     }
-    bucket.skills.set(skill.name, skill);
+    const prev = bucket.get(skill.name);
+    // On sharedDir, never downgrade a skill recorded as 'copy' (direct shared-dir
+    // agent ownership) to 'link' within the same run.
+    const skillMode: SkillMode =
+      dir === sharedDir && prev?.mode === 'copy' && mode === 'link' ? 'copy' : mode;
+    bucket.set(skill.name, { name: skill.name, family: skill.family, mode: skillMode });
   };
 
   for (const { mode, entries } of unitPlans) {
@@ -254,47 +253,74 @@ function collectSucceededByDir(
       } else if (dirname(e.path) === sharedDir) {
         // An agent that reads sharedDir directly (e.g. cline/zed globally or
         // codex/antigravity locally) was explicitly targeted in link mode:
-        // record sharedDir as 'copy' so uninstalling a symlinked agent never
-        // garbage-collects it out from under the shared-dir agent.
+        // record this skill in sharedDir as 'copy' so uninstalling a symlinked
+        // agent never garbage-collects it out from under the shared-dir agent.
         if (blockedSharedSkills?.has(e.skill)) continue;
         record(sharedDir, 'copy', { name: e.skill, family: e.family });
       }
     }
   }
 
-  const out = new Map<string, DirManifestTarget>();
-  for (const [dir, { mode, skills }] of byDir) {
-    out.set(dir, { mode, skills: [...skills.values()] });
+  const out = new Map<string, ManifestSkill[]>();
+  for (const [dir, skills] of byDir) {
+    out.set(dir, [...skills.values()]);
   }
   return out;
 }
 
 function syncManifests(
   fs: SkillFs,
-  succeededByDir: Map<string, DirManifestTarget>,
+  succeededByDir: Map<string, ManifestSkill[]>,
   sharedDir: string,
   localCwd: string | undefined,
   onlyIfMissingOrIncomplete: boolean,
 ): void {
-  for (const [dir, { mode, skills }] of succeededByDir) {
-    if (skills.length === 0) continue;
+  for (const [dir, rawSkills] of succeededByDir) {
+    if (rawSkills.length === 0) continue;
     if (localCwd) {
       assertLocalContainment(fs, localCwd, join(dir, MANIFEST_DIR));
       assertLocalContainment(fs, localCwd, manifestPath(dir));
     }
     const existing = readManifest(fs, dir);
-    // Preserve an existing copy-mode manifest on sharedSkillsDir (e.g. cline/zed
-    // globally or codex/antigravity locally) so a subsequent --link install for
-    // another agent never downgrades it to 'link'.
-    const effectiveMode: SkillMode =
-      dir === sharedDir && existing?.mode === 'copy' && mode === 'link' ? 'copy' : mode;
+    const existingByName = new Map(existing?.skills.map((s) => [s.name, s]) ?? []);
+
+    // Preserve existing copy-mode ownership for any skill on sharedSkillsDir
+    // (e.g. cline/zed globally or codex/antigravity locally) so a subsequent
+    // --link install for another agent never downgrades that skill to 'link'.
+    const skills: ManifestSkill[] = rawSkills.map((s) => {
+      const incomingMode: SkillMode = s.mode ?? 'copy';
+      if (dir === sharedDir && incomingMode === 'link' && existing) {
+        const prev = existingByName.get(s.name);
+        if (prev && effectiveSkillMode(existing, prev) === 'copy') {
+          return { name: s.name, family: s.family, mode: 'copy' };
+        }
+      }
+      return { name: s.name, family: s.family, mode: incomingMode };
+    });
+
+    const mergedModes = new Map<string, SkillMode>();
+    if (existing) {
+      for (const s of existing.skills) {
+        mergedModes.set(s.name, effectiveSkillMode(existing, s));
+      }
+    }
+    for (const s of skills) {
+      mergedModes.set(s.name, s.mode ?? 'copy');
+    }
+    const distinctModes = new Set(mergedModes.values());
+    const topMode: SkillMode =
+      distinctModes.size === 1 ? [...distinctModes][0]! : (existing?.mode ?? skills[0]!.mode ?? 'copy');
+
     if (onlyIfMissingOrIncomplete && existing) {
-      const existingNames = new Set(existing.skills.map((s) => s.name));
       const complete =
-        existing.mode === effectiveMode && skills.every((s) => existingNames.has(s.name));
+        existing.mode === topMode &&
+        skills.every((s) => {
+          const prev = existingByName.get(s.name);
+          return prev !== undefined && effectiveSkillMode(existing, prev) === (s.mode ?? topMode);
+        });
       if (complete) continue;
     }
-    const next = addSkills(existing, VERSION, effectiveMode, skills);
+    const next = addSkills(existing, VERSION, topMode, skills);
     writeManifest(fs, dir, next);
   }
 }
@@ -336,14 +362,29 @@ async function runUpdate(
   const sharedDir = sharedSkillsDir(ctx, scope);
   const catalogByName = new Map(catalog.map((s) => [s.name, s]));
 
-  const resolveFromManifest = (manifest: Manifest): CatalogSkill[] => {
-    const resolved: CatalogSkill[] = [];
+  const resolveByMode = (manifest: Manifest): Array<{ mode: SkillMode; skills: CatalogSkill[] }> => {
+    if (explicitMode) {
+      const skills: CatalogSkill[] = [];
+      for (const ms of manifest.skills) {
+        if (requestedSkillFilter && !requestedSkillFilter.has(ms.name)) continue;
+        const skill = catalogByName.get(ms.name);
+        if (skill) skills.push(skill);
+      }
+      return skills.length > 0 ? [{ mode: explicitMode, skills }] : [];
+    }
+    const copySkills: CatalogSkill[] = [];
+    const linkSkills: CatalogSkill[] = [];
     for (const ms of manifest.skills) {
       if (requestedSkillFilter && !requestedSkillFilter.has(ms.name)) continue;
       const skill = catalogByName.get(ms.name);
-      if (skill) resolved.push(skill);
+      if (!skill) continue;
+      if (effectiveSkillMode(manifest, ms) === 'link') linkSkills.push(skill);
+      else copySkills.push(skill);
     }
-    return resolved;
+    const out: Array<{ mode: SkillMode; skills: CatalogSkill[] }> = [];
+    if (copySkills.length > 0) out.push({ mode: 'copy', skills: copySkills });
+    if (linkSkills.length > 0) out.push({ mode: 'link', skills: linkSkills });
+    return out;
   };
 
   try {
@@ -364,29 +405,27 @@ async function runUpdate(
     for (const g of nonSharedGroups) {
       const manifest = readManifest(fs, g.dir);
       if (!manifest || manifest.skills.length === 0) continue;
-      const skills = resolveFromManifest(manifest);
-      if (skills.length === 0) continue;
-      const unitMode: SkillMode = explicitMode ?? manifest.mode;
-      if (unitMode === 'link') {
-        for (const s of skills) alreadyUpdatedInShared.add(s.name);
+      for (const { mode: unitMode, skills } of resolveByMode(manifest)) {
+        if (unitMode === 'link') {
+          for (const s of skills) alreadyUpdatedInShared.add(s.name);
+        }
+        units.push({ dir: g.dir, agents: g.agents, mode: unitMode, skills });
       }
-      units.push({ dir: g.dir, agents: g.agents, mode: unitMode, skills });
     }
 
     if (scanSharedDir) {
       const sharedManifest = readManifest(fs, sharedDir);
       if (sharedManifest && sharedManifest.skills.length > 0) {
-        const unitMode: SkillMode = explicitMode ?? sharedManifest.mode;
-        let sharedSkills = resolveFromManifest(sharedManifest);
-        if (!opts.agent?.length && unitMode === 'link') {
-          sharedSkills = sharedSkills.filter((s) => !alreadyUpdatedInShared.has(s.name));
-        }
-        if (sharedSkills.length > 0) {
-          const sharedAgents =
-            unitMode === 'link'
-              ? []
-              : (sharedDirGroup?.agents ??
-                AGENT_REGISTRY.filter((a) => skillsDirFor(a, scope, ctx) === sharedDir));
+        const defaultSharedAgents =
+          sharedDirGroup?.agents ??
+          AGENT_REGISTRY.filter((a) => skillsDirFor(a, scope, ctx) === sharedDir);
+        for (const { mode: unitMode, skills } of resolveByMode(sharedManifest)) {
+          const sharedSkills =
+            !opts.agent?.length && unitMode === 'link'
+              ? skills.filter((s) => !alreadyUpdatedInShared.has(s.name))
+              : skills;
+          if (sharedSkills.length === 0) continue;
+          const sharedAgents = unitMode === 'link' ? [] : defaultSharedAgents;
           units.push({ dir: sharedDir, agents: sharedAgents, mode: unitMode, skills: sharedSkills });
         }
       }
@@ -753,23 +792,29 @@ function pruneManifests(
     let changed = drop.size > 0;
 
     // If a shared-dir agent (e.g. cline/codex) was explicitly uninstalled while
-    // every remaining skill in sharedDir was kept solely because other agents
-    // still symlink to it, transition sharedDir's manifest from 'copy' to 'link'
-    // so uninstalling the last symlink consumer later garbage-collects it.
-    if (
-      next &&
-      dir === sharedDir &&
-      targetedSharedDir &&
-      next.mode === 'copy' &&
-      next.skills.length > 0 &&
-      next.skills.every(
-        (ms) =>
+    // any remaining copy-mode skill in sharedDir was kept solely because other
+    // agents still symlink to it, transition those skills from 'copy' to 'link'
+    // so uninstalling the last symlink consumer later garbage-collects them.
+    if (next && dir === sharedDir && targetedSharedDir && next.skills.length > 0) {
+      let transitioned = false;
+      const updatedSkills: ManifestSkill[] = next.skills.map((ms) => {
+        const curMode = effectiveSkillMode(next!, ms);
+        if (
+          curMode === 'copy' &&
           (!onlySkills || onlySkills.has(ms.name)) &&
-          hasRemainingSymlinkRef(ms.name, sharedDir, new Set(), scope, ctx, fs),
-      )
-    ) {
-      next = { ...next, mode: 'link' };
-      changed = true;
+          hasRemainingSymlinkRef(ms.name, sharedDir, new Set(), scope, ctx, fs)
+        ) {
+          transitioned = true;
+          return { name: ms.name, family: ms.family, mode: 'link' };
+        }
+        return { name: ms.name, family: ms.family, mode: curMode };
+      });
+      if (transitioned) {
+        const distinct = new Set(updatedSkills.map((s) => s.mode!));
+        const nextMode: SkillMode = distinct.size === 1 ? [...distinct][0]! : next.mode;
+        next = addSkills(null, next.version, nextMode, updatedSkills);
+        changed = true;
+      }
     }
 
     if (!changed) continue;

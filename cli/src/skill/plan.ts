@@ -8,7 +8,7 @@ import {
   type PathCtx,
 } from './registry.js';
 import { isSkillNamed, isOwnedSkill } from './frontmatter.js';
-import { manifestPath, readManifest } from './manifest.js';
+import { effectiveSkillMode, manifestPath, readManifest } from './manifest.js';
 import type { CatalogSkill, Family } from './catalog.js';
 import { assertLocalContainment, isPathInside, isSafeSkillName, type SkillFs } from './fsFacade.js';
 
@@ -388,34 +388,39 @@ export function computeUninstallPlan(input: UninstallPlanInput): PlanEntry[] {
   // sharedDir: during a full/direct shared uninstall, remove any symlinks in
   // non-shared agent dirs pointing at sharedDir/<skill> before deleting the
   // shared copy so no dangling symlinks are left behind.
-  if (includeSharedDirectly && sharedManifest.mode === 'link') {
-    for (const dir of nonSharedDirs) {
-      for (const ms of sharedManifest.skills) {
-        if (!isSafeSkillName(ms.name)) continue;
-        if (onlySkills && !onlySkills.has(ms.name)) continue;
-        const skillDir = join(dir, ms.name);
-        if (!isPathInside(skillDir, dir) || seen.has(skillDir)) continue;
-        if (fs.lstatKind(skillDir) !== 'symlink') continue;
-        const rawTarget = fs.readlink(skillDir);
-        const resolvedTarget = rawTarget !== null ? resolve(dirname(skillDir), rawTarget) : null;
-        if (!resolvedTarget || !sameResolvedPath(fs, resolvedTarget, join(sharedDir, ms.name))) continue;
-        const skillFile = join(skillDir, SKILL_FILENAME);
-        if (!isPathInside(skillFile, skillDir)) continue;
-        const linked = fs.readText(skillFile);
-        if (linked !== null && !isSkillNamed(linked, ms.name)) continue;
-        seen.add(skillDir);
-        entries.push({
-          skill: ms.name,
-          family: ms.family,
-          agent: '',
-          label: skillDir,
-          op: 'remove',
-          path: skillDir,
-          status: 'update',
-          reason: 'symlink',
-        });
-        removedPaths.add(skillDir);
-        unlinkedSharedSkills.add(ms.name);
+  if (includeSharedDirectly) {
+    const legacyLinkSkills = sharedManifest.skills.filter(
+      (ms) => effectiveSkillMode(sharedManifest, ms) === 'link',
+    );
+    if (legacyLinkSkills.length > 0) {
+      for (const dir of nonSharedDirs) {
+        for (const ms of legacyLinkSkills) {
+          if (!isSafeSkillName(ms.name)) continue;
+          if (onlySkills && !onlySkills.has(ms.name)) continue;
+          const skillDir = join(dir, ms.name);
+          if (!isPathInside(skillDir, dir) || seen.has(skillDir)) continue;
+          if (fs.lstatKind(skillDir) !== 'symlink') continue;
+          const rawTarget = fs.readlink(skillDir);
+          const resolvedTarget = rawTarget !== null ? resolve(dirname(skillDir), rawTarget) : null;
+          if (!resolvedTarget || !sameResolvedPath(fs, resolvedTarget, join(sharedDir, ms.name))) continue;
+          const skillFile = join(skillDir, SKILL_FILENAME);
+          if (!isPathInside(skillFile, skillDir)) continue;
+          const linked = fs.readText(skillFile);
+          if (linked !== null && !isSkillNamed(linked, ms.name)) continue;
+          seen.add(skillDir);
+          entries.push({
+            skill: ms.name,
+            family: ms.family,
+            agent: '',
+            label: skillDir,
+            op: 'remove',
+            path: skillDir,
+            status: 'update',
+            reason: 'symlink',
+          });
+          removedPaths.add(skillDir);
+          unlinkedSharedSkills.add(ms.name);
+        }
       }
     }
   }
@@ -426,15 +431,15 @@ export function computeUninstallPlan(input: UninstallPlanInput): PlanEntry[] {
 
     if (!includeSharedDirectly) {
       // Garbage-collect from sharedDir ONLY for link-mode skills we just
-      // unlinked, when sharedDir isn't holding a copy-mode install and no other
-      // agent directory still symlinks to this shared skill.
+      // unlinked, when sharedDir isn't holding a copy-mode install for this
+      // skill and no other agent directory still symlinks to it.
       if (!unlinkedSharedSkills.has(ms.name)) continue;
-      if (sharedManifest.mode !== 'link') continue;
+      if (effectiveSkillMode(sharedManifest, ms) !== 'link') continue;
       if (hasRemainingSymlinkRef(ms.name, sharedDir, removedPaths, scope, ctx, fs)) continue;
     } else if (isScoped) {
       // Even if a shared-dir agent (e.g. cline/codex) was explicitly uninstalled,
       // preserve the shared copy whenever another agent still symlinks to it,
-      // regardless of whether sharedManifest.mode is 'copy' or 'link'.
+      // regardless of whether sharedDir records it as 'copy' or 'link'.
       if (hasRemainingSymlinkRef(ms.name, sharedDir, removedPaths, scope, ctx, fs)) continue;
     }
 

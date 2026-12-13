@@ -17,7 +17,7 @@ import { nodeFs } from '../src/skill/fsFacade.ts';
 import { loadCatalog } from '../src/skill/catalog.ts';
 import { resolveSkillsRoot } from '../src/skill/source.ts';
 import { agentByName, sharedSkillsDir, type PathCtx } from '../src/skill/registry.ts';
-import { readManifest } from '../src/skill/manifest.ts';
+import { effectiveSkillMode, readManifest } from '../src/skill/manifest.ts';
 
 const fs = nodeFs();
 const catalog = loadCatalog(fs, resolveSkillsRoot(process.env));
@@ -311,6 +311,176 @@ describe('AUD-003: CLI skill lifecycle, manifest-driven update, link-mode/scoped
       expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
       expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
       expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
+    });
+
+    it('preserves per-skill modes across copy -> link installs in the same agent dir through update and uninstall', async () => {
+      // Install build-on-aws as copy, then build-on-vercel as link in the SAME agent dir.
+      const i1 = await run({
+        action: 'install',
+        global: true,
+        copy: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(i1.exitCode).toBe(0);
+      const i2 = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-vercel'],
+      });
+      expect(i2.exitCode).toBe(0);
+
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('symlink');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-vercel'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
+
+      // Manifest records per-skill effective modes accurately.
+      const claudeManifestBefore = readManifest(fs, join(home, '.claude', 'skills'))!;
+      expect(claudeManifestBefore).not.toBeNull();
+      const byNameBefore = new Map(
+        claudeManifestBefore.skills.map((s) => [s.name, effectiveSkillMode(claudeManifestBefore, s)]),
+      );
+      expect(byNameBefore.get('build-on-aws')).toBe('copy');
+      expect(byNameBefore.get('build-on-vercel')).toBe('link');
+
+      // Make both skills stale, then run plain unscoped update.
+      const claudeAwsMd = join(home, '.claude', 'skills', 'build-on-aws', 'SKILL.md');
+      const sharedVercelMd = join(home, '.agents', 'skills', 'build-on-vercel', 'SKILL.md');
+      writeFileSync(claudeAwsMd, '---\nname: build-on-aws\n---\nstale copy\n');
+      writeFileSync(sharedVercelMd, '---\nname: build-on-vercel\n---\nstale shared\n');
+
+      const upd = await run({ action: 'update', global: true, yes: true });
+      expect(upd.exitCode).toBe(0);
+
+      // Both refreshed WITHOUT converting either skill's mode.
+      expect(readFileSync(claudeAwsMd, 'utf8')).not.toContain('stale copy');
+      expect(readFileSync(sharedVercelMd, 'utf8')).not.toContain('stale shared');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('symlink');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
+
+      // Uninstalling claude removes both the copy dir and the symlink AND GCs build-on-vercel from sharedDir.
+      const un = await run({ action: 'uninstall', global: true, yes: true, agent: ['claude'] });
+      expect(un.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(readManifest(fs, join(home, '.claude', 'skills'))).toBeNull();
+      expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
+    });
+
+    it('preserves per-skill modes across link -> copy installs in the same agent dir through update and uninstall', async () => {
+      // Reverse order: build-on-aws as link, then build-on-vercel as copy in claude.
+      const i1 = await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+      expect(i1.exitCode).toBe(0);
+      const i2 = await run({
+        action: 'install',
+        global: true,
+        copy: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-vercel'],
+      });
+      expect(i2.exitCode).toBe(0);
+
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('symlink');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('dir');
+
+      const sharedAwsMd = join(home, '.agents', 'skills', 'build-on-aws', 'SKILL.md');
+      const claudeVercelMd = join(home, '.claude', 'skills', 'build-on-vercel', 'SKILL.md');
+      writeFileSync(sharedAwsMd, '---\nname: build-on-aws\n---\nstale shared\n');
+      writeFileSync(claudeVercelMd, '---\nname: build-on-vercel\n---\nstale copy\n');
+
+      // Plain unscoped update keeps build-on-aws as symlink and build-on-vercel as real dir.
+      const upd = await run({ action: 'update', global: true, yes: true });
+      expect(upd.exitCode).toBe(0);
+      expect(readFileSync(sharedAwsMd, 'utf8')).not.toContain('stale shared');
+      expect(readFileSync(claudeVercelMd, 'utf8')).not.toContain('stale copy');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('symlink');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-vercel'))).toBe('none');
+
+      // Uninstalling claude cleans both symlink & copy and GCs shared build-on-aws cleanly.
+      const un = await run({ action: 'uninstall', global: true, yes: true, agent: ['claude'] });
+      expect(un.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('none');
+      expect(readManifest(fs, join(home, '.claude', 'skills'))).toBeNull();
+      expect(readManifest(fs, join(home, '.agents', 'skills'))).toBeNull();
+    });
+
+    it('normalizes mixed-mode manifest on partial uninstall and preserves per-skill modes on mixed sharedDir', async () => {
+      // cline owns build-on-aws in sharedDir (copy); claude links build-on-vercel into sharedDir (link).
+      await run({
+        action: 'install',
+        global: true,
+        copy: true,
+        yes: true,
+        agent: ['cline'],
+        skills: ['build-on-aws'],
+      });
+      await run({
+        action: 'install',
+        global: true,
+        link: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-vercel'],
+      });
+      // Also install build-on-aws as a copy in claude so claude is mixed too.
+      await run({
+        action: 'install',
+        global: true,
+        copy: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-aws'],
+      });
+
+      // Unscoped update preserves every skill's mode across both claude and sharedDir.
+      const upd = await run({ action: 'update', global: true, yes: true });
+      expect(upd.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('symlink');
+
+      // Partially uninstall ONLY build-on-vercel from claude:
+      // - removes claude's symlink and GCs build-on-vercel from sharedDir (it was 'link' in sharedDir)
+      // - preserves cline's copy-mode build-on-aws in sharedDir and normalizes sharedDir to uniform 'copy'
+      // - normalizes claude's manifest to uniform 'copy' for remaining build-on-aws
+      const partial = await run({
+        action: 'uninstall',
+        global: true,
+        yes: true,
+        agent: ['claude'],
+        skills: ['build-on-vercel'],
+      });
+      expect(partial.exitCode).toBe(0);
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-vercel'))).toBe('none');
+      expect(fs.lstatKind(join(home, '.claude', 'skills', 'build-on-aws'))).toBe('dir');
+      expect(fs.lstatKind(join(home, '.agents', 'skills', 'build-on-aws'))).toBe('dir');
+
+      const claudeAfter = readManifest(fs, join(home, '.claude', 'skills'))!;
+      expect(claudeAfter.mode).toBe('copy');
+      expect(claudeAfter.skills).toEqual([{ name: 'build-on-aws', family: 'providers' }]);
+
+      const sharedAfter = readManifest(fs, join(home, '.agents', 'skills'))!;
+      expect(sharedAfter.mode).toBe('copy');
+      expect(sharedAfter.skills).toEqual([{ name: 'build-on-aws', family: 'providers' }]);
     });
   });
 

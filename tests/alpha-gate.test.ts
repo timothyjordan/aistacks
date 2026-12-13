@@ -12,11 +12,14 @@ import {
   LOGIN_PATH,
   COOKIE_MAX_AGE,
   tokenFor,
+  constantTimeEqual,
   parseCookies,
   isAuthed,
   sessionCookie,
   interstitialHTML,
   apexRedirectLocation,
+  acceptsMarkdown,
+  appendVary,
 } from '../worker/alpha-gate.js';
 
 describe('parseCookies', () => {
@@ -35,6 +38,31 @@ describe('parseCookies', () => {
     expect(parseCookies('x=%2Fpath%20here')).toEqual({ x: '/path here' });
     // A stray segment with no '=' is skipped, not thrown on.
     expect(parseCookies('novalue; y=2')).toEqual({ y: '2' });
+  });
+
+  it('falls back to raw value on malformed percent-encoding instead of throwing URIError', () => {
+    expect(parseCookies('bad=%E0%A4%A; good=ok; trailing=%2')).toEqual({
+      bad: '%E0%A4%A',
+      good: 'ok',
+      trailing: '%2',
+    });
+  });
+
+  it('returns a null-prototype map so __proto__ cookies cannot pollute prototypes', () => {
+    const cookies = parseCookies('__proto__=polluted; a=1');
+    expect(Object.getPrototypeOf(cookies)).toBeNull();
+    expect(cookies.a).toBe('1');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+});
+
+describe('constantTimeEqual', () => {
+  it('compares equal and unequal strings accurately', () => {
+    expect(constantTimeEqual('abc', 'abc')).toBe(true);
+    expect(constantTimeEqual('abc', 'abd')).toBe(false);
+    expect(constantTimeEqual('abc', 'abcd')).toBe(false);
+    expect(constantTimeEqual('', '')).toBe(true);
+    expect(constantTimeEqual('abc', null as unknown as string)).toBe(false);
   });
 });
 
@@ -103,6 +131,51 @@ describe('apexRedirectLocation', () => {
   it('returns null for the apex and other (non-www) hosts', () => {
     expect(apexRedirectLocation(new URL('https://aistacks.dev/'))).toBeNull();
     expect(apexRedirectLocation(new URL('https://aistacks.example.workers.dev/'))).toBeNull();
+    expect(apexRedirectLocation('https://www./')).toBeNull();
+  });
+
+  it('does not mutate a caller-supplied URL instance', () => {
+    const input = new URL('https://www.aistacks.dev/platforms/aws/');
+    expect(apexRedirectLocation(input)).toBe('https://aistacks.dev/platforms/aws/');
+    expect(input.hostname).toBe('www.aistacks.dev');
+  });
+});
+
+describe('acceptsMarkdown', () => {
+  it('returns true when text/markdown is requested with non-zero quality', () => {
+    expect(acceptsMarkdown('text/markdown')).toBe(true);
+    expect(acceptsMarkdown('TEXT/MARKDOWN; charset=utf-8')).toBe(true);
+    expect(acceptsMarkdown('text/html, text/markdown;q=0.8')).toBe(true);
+  });
+
+  it('returns false for q=0, malformed q, non-markdown, or missing headers', () => {
+    expect(acceptsMarkdown(null)).toBe(false);
+    expect(acceptsMarkdown('')).toBe(false);
+    expect(acceptsMarkdown('text/html, application/xhtml+xml')).toBe(false);
+    expect(acceptsMarkdown('text/markdown;q=0')).toBe(false);
+    expect(acceptsMarkdown('text/markdown; q=0.000')).toBe(false);
+    expect(acceptsMarkdown('text/markdown;q=invalid')).toBe(false);
+    expect(acceptsMarkdown('text/markdown-extra')).toBe(false);
+  });
+});
+
+describe('appendVary', () => {
+  it('sets, appends, deduplicates, and respects wildcard Vary headers', () => {
+    const h1 = new Headers();
+    appendVary(h1, 'Accept');
+    expect(h1.get('Vary')).toBe('Accept');
+
+    const h2 = new Headers({ Vary: 'Accept-Encoding' });
+    appendVary(h2, 'Accept');
+    expect(h2.get('Vary')).toBe('Accept-Encoding, Accept');
+
+    const h3 = new Headers({ Vary: 'Accept-Encoding, accept' });
+    appendVary(h3, 'Accept');
+    expect(h3.get('Vary')).toBe('Accept-Encoding, accept');
+
+    const h4 = new Headers({ Vary: '*' });
+    appendVary(h4, 'Accept');
+    expect(h4.get('Vary')).toBe('*');
   });
 });
 

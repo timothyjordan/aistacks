@@ -24,26 +24,27 @@ DigitalOcean GenAI → Gradient, Azure AI Foundry → Foundry). This page record
 
 - **Full 31-provider pre-launch freshness sweep.** Re-verified all 15 platforms and 16 canonical
   primitive providers against primary documentation and pricing pages (`lastVerified: 2026-12-11`),
-  regenerated agent skills, and recorded score, maturity, pricing, and product updates:
+  regenerated agent skills, and recorded maturity, pricing, and product updates:
   - **Render:** Render Workflows reached GA (Flows replay, `ctx.sleep` up to 30 days, Flex active
-    billing), moving `runtime` 1→2 and `durable` 2→3; Render Sandboxes launched in public beta,
-    moving `sandbox` 0→1.
-  - **LangChain / LangGraph:** LangSmith Sandboxes reached GA across Cloud, BYOC, and self-hosted,
-    moving `sandbox` 1→3; infrastructure billing moved to LangChain Standard Units (LSUs).
+    billing), moving `runtime` to `partial` and `durable` to `ga`; Render Sandboxes launched in
+    public beta (`sandbox`: `preview`).
+  - **LangChain / LangGraph:** LangSmith Sandboxes reached GA across Cloud, BYOC, and self-hosted
+    (`sandbox`: `preview` → `ga`); infrastructure billing moved to LangChain Standard Units (LSUs).
   - **Hugging Face:** Hugging Face Jobs added first-party scheduled cron execution on CPU/GPU
-    containers, moving `triggers` 0→2; Enterprise pricing increased from $50/seat to $500/seat and
-    free monthly inference credits dropped to $0.
+    containers (`triggers`: `none` → `partial`); Enterprise pricing increased from $50/seat to
+    $500/seat and free monthly inference credits dropped to $0.
   - **DigitalOcean:** Deprecated `gradient-adk` in favor of Managed Agents (public preview), adding
-    Harness Runtime Firecracker microVM sandboxes (`sandbox` 0→1) and Action Gateway.
+    Harness Runtime Firecracker microVM sandboxes (`sandbox`: `none` → `preview`) and Action
+    Gateway.
   - **OpenAI:** GPT-6 family (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`) is
     current; Assistants API (Aug 26), hosted Evals, Agent Builder, and `/v1/prompts` (Nov 30), and
-    base GPT-5/`o3` (Dec 11) shut down, moving `observability` 3→2 (Traces remain GA, hosted Evals
-    retired in favor of Promptfoo).
+    base GPT-5/`o3` (Dec 11) shut down, moving `observability` from `ga` to `partial` (Traces
+    remain GA, hosted Evals retired in favor of Promptfoo).
   - **E2B:** Shipped E2B Secrets (egress-proxy credential injection) and E2B Workload Identity (GA
-    short-lived JWT-SVID tokens), moving `identity` 0→2.
+    short-lived JWT-SVID tokens), moving `identity` from `none` to `partial`.
   - **Mistral:** Shipped Mistral Large 4 (1M context), Small 4 (256k context), OCR 4, and Managed
-    Agents durable runtime (public preview), moving `durable` 0→1 and `observability` 0→1 (beta
-    Observability API); Large 3 deprecated Oct 31, 2026.
+    Agents durable runtime (public preview), moving `durable` and `observability` (beta
+    Observability API) from `none` to `preview`; Large 3 deprecated Oct 31, 2026.
   - **Google Cloud:** Rebranded Vertex AI Agent Engine into **Gemini Enterprise Agent Platform**
     (**Agent Runtime**), consolidated runtime/sandbox/memory pricing into three unified SKUs, moved
     Computer Use to GA, added Deferred Tier discounted 24h inference queuing, and updated to Gemini 4 and Gemini 3.8

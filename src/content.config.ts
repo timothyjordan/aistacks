@@ -2,6 +2,12 @@ import { defineCollection } from 'astro:content';
 import { z } from 'astro:schema';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
+import {
+  PRIMITIVE_KEYS,
+  MATURITY_VALUES,
+  type PrimitiveKey,
+  type Maturity,
+} from './lib/taxonomy';
 
 /**
  * Factual availability/maturity per primitive. Every key is optional: platform
@@ -9,24 +15,13 @@ import { docsSchema } from '@astrojs/starlight/schema';
  * primitive(s) they offer and leave the rest unset (treated as 'none' by
  * src/lib/taxonomy.ts).
  */
-const maturityEnum = z.enum(['ga', 'partial', 'preview', 'none']);
+const maturityEnum = z.enum(MATURITY_VALUES as [Maturity, ...Maturity[]]);
 
-const primitiveCoverage = z
-  .object({
-    model: maturityEnum,
-    runtime: maturityEnum,
-    tools: maturityEnum,
-    durable: maturityEnum,
-    sandbox: maturityEnum,
-    memory: maturityEnum,
-    rag: maturityEnum,
-    identity: maturityEnum,
-    observability: maturityEnum,
-    guardrails: maturityEnum,
-    deploy: maturityEnum,
-    triggers: maturityEnum,
-  })
-  .partial();
+const primitiveCoverageShape = Object.fromEntries(
+  PRIMITIVE_KEYS.map((key) => [key, maturityEnum]),
+) as Record<PrimitiveKey, typeof maturityEnum>;
+
+const primitiveCoverage = z.object(primitiveCoverageShape).partial();
 
 /**
  * AI Stacks frontmatter. This is the single source of truth: the capability

@@ -4,7 +4,6 @@
  */
 import { describe, it, expect } from 'vitest';
 import worker from '../worker/index.js';
-import { COOKIE_NAME, LOGIN_PATH, tokenFor } from '../worker/alpha-gate.js';
 
 interface AssetRecord {
   status: number;
@@ -48,93 +47,22 @@ function makeEnv(
 }
 
 describe('worker/index.js', () => {
-  it('301-redirects www.* to the apex before checking auth', async () => {
-    const { env } = makeEnv({}, { ALPHA_PASSWORD: 'secret' });
+  it('301-redirects www.* to the apex before touching ASSETS', async () => {
+    const { env, seenUrls } = makeEnv({});
     const res = await worker.fetch(new Request('https://www.aistacks.dev/platforms/aws/?x=1'), env);
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe('https://aistacks.dev/platforms/aws/?x=1');
+    expect(seenUrls).toEqual([]);
   });
 
-  it('handles malformed percent-encoding in Cookie header without throwing 500', async () => {
-    const password = 'secret';
-    const token = await tokenFor(password);
-    const { env } = makeEnv({ '/': { status: 200, body: '<h1>Home</h1>' } }, { ALPHA_PASSWORD: password });
-
-    // Unauthenticated with bad sibling cookie -> 401 interstitial, not 500.
-    const unauthed = await worker.fetch(
-      new Request('https://aistacks.dev/', { headers: { Cookie: 'bad=%E0%A4%A; other=%2' } }),
-      env,
+  it('serves assets directly even if a legacy ALPHA_PASSWORD binding is still present', async () => {
+    const { env } = makeEnv(
+      { '/': { status: 200, body: '<h1>Public</h1>' } },
+      { ALPHA_PASSWORD: 'legacy-secret' },
     );
-    expect(unauthed.status).toBe(401);
-    expect(await unauthed.text()).toContain('Invite-only alpha');
-
-    // Authenticated with bad sibling cookie -> 200 with private, no-store.
-    const authed = await worker.fetch(
-      new Request('https://aistacks.dev/', {
-        headers: { Cookie: `bad=%E0%A4%A; ${COOKIE_NAME}=${token}` },
-      }),
-      env,
-    );
-    expect(authed.status).toBe(200);
-    expect(authed.headers.get('Cache-Control')).toBe('private, no-store');
-  });
-
-  it('returns 400 interstitial on non-form POST to /__alpha/login instead of throwing 500', async () => {
-    const { env } = makeEnv({}, { ALPHA_PASSWORD: 'secret' });
-
-    const jsonPost = await worker.fetch(
-      new Request(`https://aistacks.dev${LOGIN_PATH}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: 'secret' }),
-      }),
-      env,
-    );
-    expect(jsonPost.status).toBe(400);
-    expect(jsonPost.headers.get('Cache-Control')).toBe('no-store');
-    expect(await jsonPost.text()).toContain('did not match');
-
-    const emptyPost = await worker.fetch(
-      new Request(`https://aistacks.dev${LOGIN_PATH}`, { method: 'POST' }),
-      env,
-    );
-    expect(emptyPost.status).toBe(400);
-  });
-
-  it('authenticates valid form POST and rejects wrong password or file upload', async () => {
-    const { env } = makeEnv({}, { ALPHA_PASSWORD: 'secret' });
-
-    const okForm = new URLSearchParams({ password: 'secret' });
-    const okRes = await worker.fetch(
-      new Request(`https://aistacks.dev${LOGIN_PATH}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: okForm.toString(),
-      }),
-      env,
-    );
-    expect(okRes.status).toBe(303);
-    expect(okRes.headers.get('Location')).toBe('/');
-    expect(okRes.headers.get('Set-Cookie')).toContain(`${COOKIE_NAME}=`);
-
-    const wrongForm = new URLSearchParams({ password: 'wrong' });
-    const badRes = await worker.fetch(
-      new Request(`https://aistacks.dev${LOGIN_PATH}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: wrongForm.toString(),
-      }),
-      env,
-    );
-    expect(badRes.status).toBe(401);
-
-    const fileForm = new FormData();
-    fileForm.set('password', new File(['secret'], 'pw.txt', { type: 'text/plain' }));
-    const fileRes = await worker.fetch(
-      new Request(`https://aistacks.dev${LOGIN_PATH}`, { method: 'POST', body: fileForm }),
-      env,
-    );
-    expect(fileRes.status).toBe(401);
+    const res = await worker.fetch(new Request('https://aistacks.dev/'), env);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('<h1>Public</h1>');
   });
 
   it('negotiates .md on Accept: text/markdown, sets Link + Vary: Accept, and falls back to HTML on 404', async () => {
@@ -156,9 +84,9 @@ describe('worker/index.js', () => {
       },
     });
 
-    // Markdown negotiation hit
+    // Markdown negotiation hit (query stripped from canonical Link)
     const mdRes = await worker.fetch(
-      new Request('https://aistacks.dev/platforms/aws/', {
+      new Request('https://aistacks.dev/platforms/aws/?v=2', {
         headers: { Accept: 'text/markdown, text/html;q=0.9' },
       }),
       env,
@@ -168,7 +96,25 @@ describe('worker/index.js', () => {
     expect(mdRes.headers.get('Link')).toBe('<https://aistacks.dev/platforms/aws/>; rel="canonical"');
     expect(mdRes.headers.get('Vary')).toBe('Accept');
 
-    // HTML request on the same page also carries Vary: Accept and preserves ungated Cache-Control
+    // HEAD also negotiates to .md
+    const headRes = await worker.fetch(
+      new Request('https://aistacks.dev/platforms/aws/', {
+        method: 'HEAD',
+        headers: { Accept: 'text/markdown' },
+      }),
+      env,
+    );
+    expect(headRes.status).toBe(200);
+    expect(headRes.headers.get('Link')).toBe('<https://aistacks.dev/platforms/aws/>; rel="canonical"');
+    expect(headRes.headers.get('Vary')).toBe('Accept');
+
+    // Direct .md request gets canonical Link header (and no extra Vary)
+    const directMdRes = await worker.fetch(new Request('https://aistacks.dev/platforms/aws.md'), env);
+    expect(directMdRes.status).toBe(200);
+    expect(directMdRes.headers.get('Link')).toBe('<https://aistacks.dev/platforms/aws/>; rel="canonical"');
+    expect(directMdRes.headers.get('Vary')).toBeNull();
+
+    // HTML request on the same page also carries Vary: Accept and preserves Cache-Control
     const htmlRes = await worker.fetch(
       new Request('https://aistacks.dev/platforms/aws/', { headers: { Accept: 'text/html' } }),
       env,
@@ -211,6 +157,19 @@ describe('worker/index.js', () => {
       env,
     );
     expect(seenUrls).toEqual(['/platforms/aws/']);
+  });
+
+  it('does not rewrite the root path when Accept: text/markdown is sent', async () => {
+    const { env, seenUrls } = makeEnv({
+      '/': { status: 200, body: '<h1>Home</h1>' },
+    });
+    const res = await worker.fetch(
+      new Request('https://aistacks.dev/', { headers: { Accept: 'text/markdown' } }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Link')).toBeNull();
+    expect(seenUrls).toEqual(['/']);
   });
 
   it('safely handles multi-slash paths without protocol-relative URL parsing errors', async () => {

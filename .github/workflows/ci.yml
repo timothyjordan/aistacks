@@ -116,9 +116,9 @@ jobs:
         env:
           PUBLIC_GA_ID: ${{ vars.PUBLIC_GA_ID }}
         run: npm run build
-      # Serves the built site via wrangler (production-faithful, ungated because
-      # ALPHA_PASSWORD is unset in CI), then fails if the a14y site score drops
-      # below the threshold. See package.json a14y:* scripts.
+      # Serves the built site through the Worker via wrangler (including www.
+      # redirects and Markdown content negotiation), then fails if the a14y site
+      # score drops below the threshold. See package.json a14y:* scripts.
       - name: a14y readability gate
         run: npm run test:a14y
 

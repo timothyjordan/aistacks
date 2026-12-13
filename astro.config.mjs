@@ -65,9 +65,6 @@ export default defineConfig({
         Head: './src/components/Head.astro',
         // Override SiteTitle to add the collapse/expand sidebar toggle to the header.
         SiteTitle: './src/components/SiteTitle.astro',
-        // Always-on invite-only alpha banner (Starlight has no site-wide banner
-        // config in this version, so we override the Banner component).
-        Banner: './src/components/AlphaBanner.astro',
       },
       plugins: [starlightLlmsTxt()],
       sidebar: [

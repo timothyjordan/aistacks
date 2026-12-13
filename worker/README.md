@@ -1,43 +1,50 @@
-# Worker: invite-only alpha gate
+# Worker: host canonicalization and Markdown content negotiation
 
 The site is a static Astro build served as **Cloudflare Workers Static Assets**
 (`dist/`, via the `ASSETS` binding in `wrangler.toml`). `index.js` is the Worker
 entrypoint. Because `wrangler.toml` sets `run_worker_first = true`, this Worker
-runs on every request and gates the whole site behind a single shared password
-while AI Stacks is in private alpha. The auth logic lives in `alpha-gate.js`
-(pure, unit-tested in `tests/alpha-gate.test.ts`).
+runs on every request before falling through to static assets. Pure routing
+helpers live in `routing.js` and are unit-tested in `tests/worker-routing.test.ts`
+and `tests/worker.test.ts`.
 
-**How it behaves**
+## What the Worker does
 
-- If the `ALPHA_PASSWORD` variable is **unset** on the Worker, the gate is a
-  no-op: the Worker immediately serves the asset (`env.ASSETS.fetch(request)`).
-  This is the local-dev and preview default.
-- If `ALPHA_PASSWORD` is **set**, an unauthenticated request gets a branded
-  "invite-only alpha" interstitial. Submitting the correct password sets an
-  `HttpOnly; Secure; SameSite=Lax` cookie (a SHA-256 token of the password, never
-  the raw password) that grants access for 30 days; the request then falls
-  through to the static site.
+- **Canonical host redirect (`www.` to apex):** Any request whose hostname starts
+  with `www.` receives a `301` redirect to the apex hostname with the original
+  path and query string preserved (for example, `https://www.aistacks.dev/platforms/aws/`
+  redirects to `https://aistacks.dev/platforms/aws/`).
+- **`Accept: text/markdown` content negotiation:** `GET` and `HEAD` requests for
+  non-root page paths ending in `/` (for example, `/platforms/aws/`) that include
+  `text/markdown` with a non-zero quality weight (`q > 0`) in their `Accept`
+  header are rewritten to fetch the corresponding `.md` mirror
+  (`/platforms/aws.md`) from `env.ASSETS`. If no `.md` mirror exists (`404`),
+  the Worker cancels the 404 body and falls back to the HTML asset. Negotiable
+  page responses include `Vary: Accept`.
+- **Canonical `Link` header on Markdown responses:** Any `200` response for a
+  `.md` path (whether requested directly or via `Accept: text/markdown`
+  negotiation) gets a `Link: <https://.../>; rel="canonical"` header pointing to
+  the corresponding HTML page URL with query parameters and hash stripped.
 
-This is a soft gate for a private preview, not a security boundary.
+## Local testing
 
-**Enable it (production)**
+Build the static site first, then run the Worker locally with Wrangler:
 
-Set the variable on the Worker (dashboard, or `wrangler secret put
-ALPHA_PASSWORD`), then redeploy.
+```sh
+npm run build && npm run worker:dev
+```
 
-**Test it locally**
+You can also run the agent-readability check against the local Worker:
 
-Put `ALPHA_PASSWORD=<something>` in an uncommitted `.dev.vars`, then
-`npm run build && npm run worker:dev`.
+```sh
+npm run test:a14y
+```
 
-**Billing note**
+To verify behavior directly against a running `wrangler dev` instance:
 
-`run_worker_first` means every request invokes the Worker (billed as a Worker
-request) rather than a free static-asset request, which is fine at alpha volume.
-Removing the gate (below) returns the site to free, unlimited static serving.
+```sh
+# Markdown content negotiation and canonical Link header
+curl -i -H "Accept: text/markdown" http://127.0.0.1:8787/platforms/aws/
 
-**Remove the gate entirely**
-
-Delete `worker/index.js` and `worker/alpha-gate.js`, drop `main` and
-`run_worker_first` from `wrangler.toml`, and unset `ALPHA_PASSWORD` on the Worker.
-The site then serves as pure static assets.
+# Direct .md fetch with canonical Link header
+curl -i http://127.0.0.1:8787/platforms/aws.md
+```

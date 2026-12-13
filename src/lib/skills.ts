@@ -47,7 +47,7 @@ export interface UseCaseInfo {
 export interface GeneratedSkill {
   /** Skill name (kebab-case), e.g. "build-on-aws". */
   name: string;
-  /** Family directory under plugin/skills/, e.g. "providers". */
+  /** Family label for grouping/logging, e.g. "providers". */
   family: 'providers' | 'composition' | 'applications';
   /** Full SKILL.md file contents. */
   content: string;

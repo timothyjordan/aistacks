@@ -17,6 +17,7 @@ import {
   rmSync,
   cpSync,
   existsSync,
+  chmodSync,
 } from 'node:fs';
 import { basename, join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,17 +32,14 @@ import {
   type UseCaseInfo,
   type GeneratedSkill,
 } from '../src/lib/skills.ts';
-import { PRIMITIVE_KEYS, MATURITY_VALUES } from '../src/lib/taxonomy.ts';
+import { PRIMITIVES, PRIMITIVE_KEYS, MATURITY_VALUES } from '../src/lib/taxonomy.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'src', 'content', 'docs');
-// The plugin is a self-contained subdirectory (plugin/) so the marketplace can
-// point at it with a `git-subdir` source and Claude Code sparse-clones only the
-// plugin, not the whole site. Skills live at plugin/skills/, the plugin manifest
-// at plugin/.claude-plugin/plugin.json, and the marketplace manifest stays at the
-// repo-root .claude-plugin/marketplace.json (so `/plugin marketplace add
-// timothyjordan/aistacks` resolves it).
-const PLUGIN_DIR = join(ROOT, 'plugin');
+// Skills live flat under root skills/<name>/SKILL.md alongside root plugin.json,
+// .claude-plugin/plugin.json, and .claude-plugin/marketplace.json (source: "./")
+// for standard zero-flag `npx skills add` and plugin marketplace discovery.
+const SKILLS_DIR = join(ROOT, 'skills');
 const STATIC_DIR = join(ROOT, 'static-skills');
 
 const PRIMITIVE_KEY_SET = new Set<string>(PRIMITIVE_KEYS);
@@ -204,32 +202,55 @@ function loadUseCases(filePath: string): UseCaseInfo[] {
   return parseUseCases(readFileSync(filePath, 'utf8'), filePath);
 }
 
+/** Ensure no duplicate skill slugs collide when flattening generated and static skills. */
+export function assertUniqueSkillNames(names: readonly string[]): void {
+  const seen = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) {
+      throw new Error(`Duplicate skill name "${name}" across generated and static skills`);
+    }
+    seen.add(name);
+  }
+}
+
+/**
+ * Build a clean Apache-2.0-only LICENSE text for `skills/LICENSE` by stripping
+ * the repo-wide multi-license divider (`---`) and ODbL/CC-BY-SA footer.
+ */
+export function buildSkillsLicenseText(rootLicenseText: string): string {
+  const normalized = rootLicenseText.replace(/\r\n/g, '\n');
+  const dividerMatch = normalized.match(/\n---(?:\n|$)/);
+  const apacheBody = (dividerMatch ? normalized.slice(0, dividerMatch.index) : normalized).trimEnd();
+  return `${apacheBody}\n\nCopyright 2026 Timothy Jordan and the AI Stacks contributors.\n`;
+}
+
 function writeSkill(skill: GeneratedSkill, skillsDir: string): void {
-  const dir = join(skillsDir, skill.family, skill.name);
+  const dir = join(skillsDir, skill.name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'SKILL.md'), skill.content, 'utf8');
 }
 
+function listStaticSkillNames(staticDir: string): string[] {
+  if (!existsSync(staticDir)) return [];
+  return readdirSync(staticDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b));
+}
+
 /**
- * Copy hand-authored skills (e.g. the guided composer) from static-skills/ into
- * the staged skills directory before it is swapped into plugin/skills/.
+ * Copy hand-authored skills (e.g. the guided composer) from static-skills/<name>/
+ * into the staged flat skills directory before it is swapped into skills/.
  */
-function copyStaticSkills(staticDir: string, targetSkillsDir: string): number {
-  if (!existsSync(staticDir)) return 0;
-  let count = 0;
-  for (const family of readdirSync(staticDir, { withFileTypes: true })) {
-    if (!family.isDirectory()) continue;
-    for (const skill of readdirSync(join(staticDir, family.name), { withFileTypes: true })) {
-      if (!skill.isDirectory()) continue;
-      cpSync(
-        join(staticDir, family.name, skill.name),
-        join(targetSkillsDir, family.name, skill.name),
-        { recursive: true },
-      );
-      count += 1;
-    }
+function copyStaticSkills(
+  staticNames: readonly string[],
+  staticDir: string,
+  targetSkillsDir: string,
+): number {
+  for (const name of staticNames) {
+    cpSync(join(staticDir, name), join(targetSkillsDir, name), { recursive: true });
   }
-  return count;
+  return staticNames.length;
 }
 
 /**
@@ -264,7 +285,7 @@ export function replaceDirectoryAtomically(stagingDir: string, targetDir: string
 export interface GenerateOptions {
   root?: string;
   docsDir?: string;
-  pluginDir?: string;
+  skillsDir?: string;
   staticDir?: string;
   useCasesPath?: string;
 }
@@ -276,8 +297,7 @@ export function generateSkills(options: GenerateOptions = {}): {
 } {
   const root = options.root ?? ROOT;
   const docsDir = options.docsDir ?? join(root, 'src', 'content', 'docs');
-  const pluginDir = options.pluginDir ?? join(root, 'plugin');
-  const skillsDir = join(pluginDir, 'skills');
+  const skillsDir = options.skillsDir ?? join(root, 'skills');
   const staticDir = options.staticDir ?? join(root, 'static-skills');
   const useCasesPath = options.useCasesPath ?? join(root, 'data', 'use-cases.json');
 
@@ -300,14 +320,26 @@ export function generateSkills(options: GenerateOptions = {}): {
     ...useCases.map(buildApplicationSkill),
   ];
 
-  // 2. Stage all generated + authored skills in a sibling temp dir, then swap
-  //    into plugin/skills so any failure preserves the previous output intact.
-  mkdirSync(pluginDir, { recursive: true });
-  const stagingDir = mkdtempSync(join(pluginDir, '.skills-staging-'));
+  const staticNames = listStaticSkillNames(staticDir);
+  assertUniqueSkillNames([...skills.map((s) => s.name), ...staticNames]);
+
+  const licensePath = existsSync(join(root, 'LICENSE'))
+    ? join(root, 'LICENSE')
+    : join(ROOT, 'LICENSE');
+  const skillsLicenseText = buildSkillsLicenseText(readFileSync(licensePath, 'utf8'));
+
+  // 2. Stage all generated + authored skills and skills/LICENSE in a sibling
+  //    temp dir on the same filesystem, then swap atomically into skillsDir so
+  //    any failure preserves the previous output intact.
+  const skillsParent = dirname(skillsDir);
+  mkdirSync(skillsParent, { recursive: true });
+  const stagingDir = mkdtempSync(join(skillsParent, '.skills-staging-'));
   let staticCount = 0;
   try {
     for (const skill of skills) writeSkill(skill, stagingDir);
-    staticCount = copyStaticSkills(staticDir, stagingDir);
+    staticCount = copyStaticSkills(staticNames, staticDir, stagingDir);
+    writeFileSync(join(stagingDir, 'LICENSE'), skillsLicenseText, 'utf8');
+    chmodSync(stagingDir, 0o755);
     replaceDirectoryAtomically(stagingDir, skillsDir);
   } finally {
     if (existsSync(stagingDir)) {
@@ -315,7 +347,7 @@ export function generateSkills(options: GenerateOptions = {}): {
     }
   }
 
-  writeMarketplace(skills.length, staticCount, root, pluginDir);
+  writeManifests(skills.length, staticCount, platforms.length, primitives.length, root);
 
   const byFamily = skills.reduce<Record<string, number>>((acc, s) => {
     acc[s.family] = (acc[s.family] ?? 0) + 1;
@@ -329,7 +361,7 @@ function main(): void {
   const { generatedCount, staticCount, byFamily } = generateSkills({
     root: ROOT,
     docsDir: DOCS,
-    pluginDir: PLUGIN_DIR,
+    skillsDir: SKILLS_DIR,
     staticDir: STATIC_DIR,
   });
   console.log(
@@ -340,19 +372,62 @@ function main(): void {
 }
 
 /**
- * Write the marketplace manifest (repo-root .claude-plugin/) and the plugin
- * manifest (plugin/.claude-plugin/). The marketplace points at the plugin with a
- * `git-subdir` source so adding it sparse-clones only plugin/, not the whole site.
+ * Write root `plugin.json`, `.claude-plugin/plugin.json`, and
+ * `.claude-plugin/marketplace.json` (`source: "./"`, `name: "aistacks"`).
  */
-function writeMarketplace(
+function writeManifests(
   generatedCount: number,
   staticCount: number,
+  platformCount: number,
+  primitiveCount: number,
   root: string = ROOT,
-  pluginDir: string = PLUGIN_DIR,
 ): void {
   const total = generatedCount + staticCount;
-  const marketplaceDir = join(root, '.claude-plugin');
-  mkdirSync(marketplaceDir, { recursive: true });
+  writeFileSync(
+    join(root, 'plugin.json'),
+    JSON.stringify(
+      {
+        name: 'aistacks',
+        displayName: 'AI Stacks',
+        version: '0.1.0',
+        description:
+          `${total} scoped agent skills and a guided stack composer mapping ` +
+          `${platformCount} platforms and ${primitiveCount} specialist providers across ` +
+          `${PRIMITIVES.length} AI agent primitives.`,
+        homepage: 'https://aistacks.dev',
+        repository: 'https://github.com/timothyjordan/aistacks',
+        suggestedPrompts: [
+          "Run /define-agent-stack to choose and document this project's 12-primitive AI agent stack",
+          'Compare AI agent providers for durable execution or vector memory',
+          'Map our agent architecture to AWS or Cloudflare primitives',
+        ],
+      },
+      null,
+      2,
+    ) + '\n',
+    'utf8',
+  );
+
+  const claudePluginDir = join(root, '.claude-plugin');
+  mkdirSync(claudePluginDir, { recursive: true });
+  writeFileSync(
+    join(claudePluginDir, 'plugin.json'),
+    JSON.stringify(
+      {
+        name: 'aistacks',
+        version: '0.1.0',
+        description:
+          `${total} scoped agent skills and a guided stack composer mapping ` +
+          'AI agent stacks across cloud and specialist providers.',
+        homepage: 'https://aistacks.dev',
+        repository: 'https://github.com/timothyjordan/aistacks',
+      },
+      null,
+      2,
+    ) + '\n',
+    'utf8',
+  );
+
   const marketplace = {
     name: 'aistacks',
     owner: { name: 'Timothy Jordan', url: 'https://github.com/timothyjordan' },
@@ -365,37 +440,16 @@ function writeMarketplace(
     },
     plugins: [
       {
-        name: 'aistacks-skills',
-        // git-subdir -> sparse clone of just plugin/, not the whole monorepo.
-        source: {
-          source: 'git-subdir',
-          url: 'timothyjordan/aistacks',
-          path: 'plugin',
-        },
+        name: 'aistacks',
+        source: './',
         description: `${total} agent skills from aistacks.dev (${generatedCount} generated from page frontmatter + ${staticCount} authored).`,
         version: '0.1.0',
       },
     ],
   };
   writeFileSync(
-    join(marketplaceDir, 'marketplace.json'),
+    join(claudePluginDir, 'marketplace.json'),
     JSON.stringify(marketplace, null, 2) + '\n',
-    'utf8',
-  );
-  // Plugin manifest inside the plugin dir so plugin/ is the sparse-cloned root.
-  const pluginManifestDir = join(pluginDir, '.claude-plugin');
-  mkdirSync(pluginManifestDir, { recursive: true });
-  writeFileSync(
-    join(pluginManifestDir, 'plugin.json'),
-    JSON.stringify(
-      {
-        name: 'aistacks-skills',
-        version: '0.1.0',
-        description: 'Scoped agent skills for mapping AI agent stacks across cloud providers.',
-      },
-      null,
-      2,
-    ) + '\n',
     'utf8',
   );
 }

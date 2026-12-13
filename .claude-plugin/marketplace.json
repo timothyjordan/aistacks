@@ -10,12 +10,8 @@
   },
   "plugins": [
     {
-      "name": "aistacks-skills",
-      "source": {
-        "source": "git-subdir",
-        "url": "timothyjordan/aistacks",
-        "path": "plugin"
-      },
+      "name": "aistacks",
+      "source": "./",
       "description": "27 agent skills from aistacks.dev (26 generated from page frontmatter + 1 authored).",
       "version": "0.1.0"
     }

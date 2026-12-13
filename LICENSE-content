@@ -1,14 +1,15 @@
 # Data and content licenses
 
-The code in this repository is licensed under Apache-2.0 (see `LICENSE`). The **data** and the
-**written content** are licensed separately, both under share-alike (copyleft) terms:
+The code (`src/`, `scripts/`, `cli/`, and configuration) and agent skills (`skills/` and
+`static-skills/`) in this repository are licensed under **Apache-2.0** (see `LICENSE` and
+`skills/LICENSE`). The **data** and the **written site prose** are licensed separately, both under
+share-alike (copyleft) terms:
 
-- **Data**: the structured dataset under `data/` and the page frontmatter (provider scores,
+- **Data**: the structured dataset under `data/` and the page frontmatter (maturity states,
   pricing signals, capability facts, and the taxonomy that arranges them): **Open Database License
   v1.0 (ODbL-1.0)**. Full text: `LICENSES/ODbL-1.0.txt`.
-- **Written content**: the Markdown/MDX prose under `src/content/` and the generated agent skills
-  under `plugin/skills/`: **Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0)**. Full
-  text: `LICENSES/CC-BY-SA-4.0.txt`.
+- **Written content**: the Markdown/MDX prose under `src/content/`: **Creative Commons
+  Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0)**. Full text: `LICENSES/CC-BY-SA-4.0.txt`.
 
 ## What you can do
 

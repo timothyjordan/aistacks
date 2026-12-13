@@ -64,7 +64,7 @@ jobs:
       - name: Skills are up to date
         run: |
           npm run generate:skills
-          git diff --exit-code -- plugin/skills .claude-plugin/marketplace.json plugin/.claude-plugin/plugin.json
+          git diff --exit-code -- skills plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json
       - name: Link check
         run: npm run test:links
 

@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -6,11 +7,13 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** What kind of entry sits at a path (without following symlinks). */
 export type EntryKind = 'file' | 'dir' | 'symlink' | 'none';
@@ -25,7 +28,11 @@ export interface SkillFs {
   exists(p: string): boolean;
   /** Kind of the entry at `p`, NOT following symlinks. */
   lstatKind(p: string): EntryKind;
-  /** File content (following symlinks), or null if missing / unreadable. */
+  /**
+   * File content (following symlinks), or null if missing/unresolvable due to expected
+   * path errors (ENOENT/ENOTDIR/EISDIR/ELOOP/ENAMETOOLONG). Unexpected I/O errors
+   * (e.g. EACCES, EPERM, EIO) are rethrown.
+   */
   readText(p: string): string | null;
   /** Absolute symlink target at `p`, or null if `p` is not a symlink. */
   readlink(p: string): string | null;
@@ -183,6 +190,12 @@ export function assertLocalContainment(fs: SkillFs, cwd: string, targetPath: str
   checkFromRoot(resolvedTarget, { count: 0 });
 }
 
+function isFsErrorCode(err: unknown, ...codes: string[]): boolean {
+  if (!err || typeof err !== 'object' || !('code' in err)) return false;
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' && codes.includes(code);
+}
+
 /** The real, node:fs-backed implementation. */
 export function nodeFs(): SkillFs {
   return {
@@ -194,55 +207,143 @@ export function nodeFs(): SkillFs {
         if (s.isDirectory()) return 'dir';
         if (s.isFile()) return 'file';
         return 'none';
-      } catch {
-        return 'none';
+      } catch (err) {
+        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR')) return 'none';
+        throw err;
       }
     },
     readText: (p) => {
       try {
         return readFileSync(p, 'utf8');
-      } catch {
-        return null;
+      } catch (err) {
+        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR', 'EISDIR', 'ELOOP', 'ENAMETOOLONG')) return null;
+        throw err;
       }
     },
     readlink: (p) => {
       try {
         if (!lstatSync(p).isSymbolicLink()) return null;
         const target = readlinkSync(p);
-        return isAbsolute(target) ? target : resolve(dirname(p), target);
-      } catch {
-        return null;
+        return resolve(dirname(p), target);
+      } catch (err) {
+        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR', 'EINVAL')) return null;
+        throw err;
       }
     },
     realpath: (p) => {
       try {
         return realpathSync(p);
-      } catch {
-        return null;
+      } catch (err) {
+        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR', 'ELOOP')) return null;
+        throw err;
       }
     },
     writeText: (p, content) => {
-      mkdirSync(dirname(p), { recursive: true });
-      // Replace a symlink rather than writing through it.
+      const dir = dirname(p);
+      mkdirSync(dir, { recursive: true });
+      let existingMode: number | undefined;
       try {
-        if (lstatSync(p).isSymbolicLink()) rmSync(p);
-      } catch {
-        /* nothing there */
+        const st = lstatSync(p);
+        if (st.isFile()) {
+          existingMode = st.mode & 0o777;
+        }
+      } catch (err) {
+        if (!isFsErrorCode(err, 'ENOENT')) throw err;
       }
-      writeFileSync(p, content, 'utf8');
+
+      const tmp = join(dir, `.${basename(p)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+      try {
+        writeFileSync(tmp, content, { encoding: 'utf8', flag: 'wx' });
+        if (existingMode !== undefined) {
+          chmodSync(tmp, existingMode);
+        }
+        // Atomic rename replaces regular files and leaf symlinks in place without following them.
+        renameSync(tmp, p);
+      } catch (err) {
+        try {
+          rmSync(tmp, { force: true });
+        } catch {
+          /* ignore cleanup error */
+        }
+        throw err;
+      }
     },
     mkdirp: (dir) => mkdirSync(dir, { recursive: true }),
     symlinkDir: (target, linkPath) => {
-      mkdirSync(dirname(linkPath), { recursive: true });
-      rmSync(linkPath, { recursive: true, force: true });
-      symlinkSync(target, linkPath, 'dir');
+      const parent = dirname(linkPath);
+      mkdirSync(parent, { recursive: true });
+      const type = process.platform === 'win32' ? 'junction' : 'dir';
+      const suffix = `${process.pid}.${randomBytes(6).toString('hex')}`;
+      const base = basename(linkPath);
+      const tmpLink = join(parent, `.${base}.${suffix}.symlink.tmp`);
+
+      // Create the replacement symlink first so a symlinkSync failure (e.g. EPERM)
+      // never destroys an existing directory or file at linkPath.
+      symlinkSync(target, tmpLink, type);
+
+      let existingKind: 'none' | 'dir' | 'other' = 'none';
+      try {
+        const st = lstatSync(linkPath);
+        existingKind = st.isDirectory() ? 'dir' : 'other';
+      } catch (err) {
+        if (!isFsErrorCode(err, 'ENOENT')) {
+          try {
+            rmSync(tmpLink, { force: true });
+          } catch {
+            /* ignore cleanup error */
+          }
+          throw err;
+        }
+      }
+
+      if (existingKind === 'none' || (existingKind === 'other' && process.platform !== 'win32')) {
+        try {
+          renameSync(tmpLink, linkPath);
+          return;
+        } catch (err) {
+          try {
+            rmSync(tmpLink, { force: true });
+          } catch {
+            /* ignore cleanup error */
+          }
+          throw err;
+        }
+      }
+
+      const backupPath = join(parent, `.${base}.${suffix}.backup.tmp`);
+      let movedToBackup = false;
+      try {
+        renameSync(linkPath, backupPath);
+        movedToBackup = true;
+        renameSync(tmpLink, linkPath);
+      } catch (err) {
+        if (movedToBackup) {
+          try {
+            renameSync(backupPath, linkPath);
+          } catch {
+            /* best-effort restore */
+          }
+        }
+        try {
+          rmSync(tmpLink, { force: true });
+        } catch {
+          /* ignore cleanup error */
+        }
+        throw err;
+      }
+      try {
+        rmSync(backupPath, { recursive: true, force: true });
+      } catch {
+        /* best-effort cleanup after successful swap */
+      }
     },
     rm: (p) => rmSync(p, { recursive: true, force: true }),
     listDir: (dir) => {
       try {
         return readdirSync(dir);
-      } catch {
-        return [];
+      } catch (err) {
+        if (isFsErrorCode(err, 'ENOENT', 'ENOTDIR')) return [];
+        throw err;
       }
     },
   };

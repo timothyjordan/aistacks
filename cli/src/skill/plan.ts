@@ -44,7 +44,7 @@ export interface InstallPlanInput {
   fs: SkillFs;
   /** The skills to install (each carries its source path). */
   skills: CatalogSkill[];
-  /** Overwrite a foreign or user-modified target. */
+  /** Overwrite foreign/unowned files or symlinks at target paths. */
   force: boolean;
 }
 
@@ -83,14 +83,29 @@ function classifyWrite(
   sourceText: string,
   force: boolean,
 ): { status: ActionStatus; reason?: string } {
-  if (fs.lstatKind(skillDir) === 'symlink') {
-    const linked = fs.readText(skillFile);
+  const dirKind = fs.lstatKind(skillDir);
+  if (dirKind === 'symlink') {
+    const rawTarget = fs.readlink(skillDir);
+    const resolvedTarget = rawTarget !== null ? resolve(dirname(skillDir), rawTarget) : null;
+    const linked =
+      fs.readText(skillFile) ??
+      (resolvedTarget ? fs.readText(join(resolvedTarget, SKILL_FILENAME)) : null);
     if (linked !== null && isSkillNamed(linked, skillName)) {
       return { status: 'update', reason: 'replacing a shared symlink with a copy' };
     }
     return force
       ? { status: 'update', reason: 'overwriting a foreign symlink' }
       : { status: 'blocked', reason: 'a symlink to something else is here (use --force)' };
+  }
+  if (dirKind === 'file') {
+    return force
+      ? { status: 'update', reason: 'overwriting a regular file at skill path' }
+      : { status: 'blocked', reason: 'a regular file is here (use --force)' };
+  }
+  if (fs.lstatKind(skillFile) === 'dir') {
+    return force
+      ? { status: 'update', reason: 'overwriting a directory at SKILL.md' }
+      : { status: 'blocked', reason: 'a directory is at SKILL.md (use --force)' };
   }
   const existing = fs.readText(skillFile);
   if (existing === null) return { status: 'create' };
@@ -107,6 +122,7 @@ function classifyWrite(
 function classifyLink(
   fs: SkillFs,
   skillDir: string,
+  sharedDir: string,
   sharedSkillDir: string,
   skillName: string,
   isOurs: (name: string) => boolean,
@@ -115,9 +131,29 @@ function classifyLink(
   const kind = fs.lstatKind(skillDir);
   if (kind === 'none') return { status: 'create' };
   if (kind === 'symlink') {
-    return fs.readlink(skillDir) === sharedSkillDir
-      ? { status: 'up-to-date' }
-      : { status: 'update', reason: 'repointing the symlink' };
+    const rawTarget = fs.readlink(skillDir);
+    const resolvedTarget = rawTarget !== null ? resolve(dirname(skillDir), rawTarget) : null;
+    if (resolvedTarget !== null && sameResolvedPath(fs, resolvedTarget, sharedSkillDir)) {
+      return { status: 'up-to-date' };
+    }
+    const linked =
+      fs.readText(join(skillDir, SKILL_FILENAME)) ??
+      (resolvedTarget ? fs.readText(join(resolvedTarget, SKILL_FILENAME)) : null);
+    const isOwnedTarget =
+      linked !== null
+        ? isSkillNamed(linked, skillName) || isOwnedSkill(linked, isOurs)
+        : Boolean(resolvedTarget && pointsIntoDir(fs, resolvedTarget, sharedDir));
+    if (isOwnedTarget) {
+      return { status: 'update', reason: 'repointing the symlink' };
+    }
+    return force
+      ? { status: 'update', reason: 'overwriting a foreign symlink' }
+      : { status: 'blocked', reason: 'foreign symlink at target (use --force to replace)' };
+  }
+  if (kind === 'file') {
+    return force
+      ? { status: 'update', reason: 'overwriting an existing file' }
+      : { status: 'blocked', reason: 'a regular file is here (use --force)' };
   }
   const existing = fs.readText(join(skillDir, SKILL_FILENAME));
   if (existing !== null && (isSkillNamed(existing, skillName) || isOwnedSkill(existing, isOurs))) {
@@ -146,7 +182,10 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
 
   for (const skill of skills) {
     if (!isSafeSkillName(skill.name)) continue;
-    const sourceText = fs.readText(skill.path) ?? '';
+    const sourceText = fs.readText(skill.path);
+    if (sourceText === null) {
+      throw new Error(`Unable to read source skill "${skill.name}" at "${skill.path}"`);
+    }
 
     if (mode === 'copy') {
       for (const g of groups) {
@@ -189,6 +228,19 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
 
     for (const g of groups) {
       if (g.dir === sharedDir) {
+        if (shared.status === 'blocked') {
+          entries.push({
+            skill: skill.name,
+            family: skill.family,
+            agent: g.agents.map((a) => a.name).join('+'),
+            label: labelOf(g.agents),
+            op: 'noop',
+            path: sharedSkillDir,
+            status: 'blocked',
+            reason: 'shared target blocked (use --force to overwrite)',
+          });
+          continue;
+        }
         entries.push({
           skill: skill.name,
           family: skill.family,
@@ -203,7 +255,21 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
       }
       const skillDir = join(g.dir, skill.name);
       if (!isPathInside(skillDir, g.dir)) continue;
-      const { status, reason } = classifyLink(fs, skillDir, sharedSkillDir, skill.name, isOurs, force);
+      if (shared.status === 'blocked') {
+        entries.push({
+          skill: skill.name,
+          family: skill.family,
+          agent: g.agents.map((a) => a.name).join('+'),
+          label: labelOf(g.agents),
+          op: 'noop',
+          path: skillDir,
+          linkTarget: sharedSkillDir,
+          status: 'blocked',
+          reason: 'shared target blocked (use --force to overwrite)',
+        });
+        continue;
+      }
+      const { status, reason } = classifyLink(fs, skillDir, sharedDir, sharedSkillDir, skill.name, isOurs, force);
       entries.push({
         skill: skill.name,
         family: skill.family,

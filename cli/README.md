@@ -42,7 +42,7 @@ install manifest (`.aistacks/installed.json`) tracks what AI Stacks put there, s
 | `--agent <name>` | Restrict to specific agents (repeatable), e.g. `--agent claude --agent cursor` |
 | `--all` | Every skill, no prompt |
 | `--check` / `--dry-run` | Show the plan, write nothing; exit 1 if anything is out of date |
-| `--force` | Overwrite a foreign or modified file at a target path |
+| `--force` | Overwrite foreign/unowned files or symlinks at target paths |
 | `-y`, `--yes` | Apply without prompting |
 | `-o`, `--output <text\|json>` | Human output (default) or a JSON plan |
 

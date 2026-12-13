@@ -26,7 +26,7 @@ function addSkillFlags(cmd: Command): Command {
     .option('--all', 'select every skill (and detected agents) without prompting')
     .option('--check', 'report drift without writing (exit 1 on drift)')
     .option('--dry-run', 'alias for --check')
-    .option('--force', 'overwrite a user-modified target or foreign file')
+    .option('--force', 'overwrite foreign/unowned files or symlinks at target paths')
     .option('-y, --yes', 'apply without prompting')
     .option('-o, --output <format>', 'text | json', 'text');
 }

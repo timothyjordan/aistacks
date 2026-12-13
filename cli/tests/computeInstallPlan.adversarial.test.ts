@@ -673,4 +673,146 @@ describe('computeInstallPlan (adversarial, spec-driven)', () => {
     expect(env.log.symlinks).toHaveLength(0);
     expect(env.log.removes).toHaveLength(0);
   });
+
+  it('link mode: blocks a foreign symlink at agent skill dir when force=false, allows replacement when force=true', () => {
+    const agent = makeAgent({
+      name: 'a',
+      label: 'A',
+      globalDir: '/home/u/.a/skills',
+      localDir: '.a/skills',
+    });
+    const skill = makeSkill('alpha');
+    plantSource(env.plant, skill);
+    // Plant a foreign target and symlink agent's skill dir to it.
+    env.plant('/home/u/custom/my-alpha/SKILL.md', frontmatter('someone-elses-skill', 'foreign'));
+    env.fs.symlinkDir('/home/u/custom/my-alpha', '/home/u/.a/skills/alpha');
+    env.log.symlinks.length = 0;
+
+    const blockedPlan = computeInstallPlan({
+      agents: [agent],
+      mode: 'link',
+      scope: 'global',
+      ctx: CTX,
+      fs: env.fs,
+      skills: [skill],
+      force: false,
+    });
+    const agentEntry = blockedPlan.find((e) => e.path === '/home/u/.a/skills/alpha');
+    expect(agentEntry).toBeDefined();
+    expect(agentEntry!.status).toBe('blocked');
+    expect(agentEntry!.op).toBe('noop');
+    expect(agentEntry!.reason).toContain('foreign symlink');
+
+    const forcedPlan = computeInstallPlan({
+      agents: [agent],
+      mode: 'link',
+      scope: 'global',
+      ctx: CTX,
+      fs: env.fs,
+      skills: [skill],
+      force: true,
+    });
+    const forcedEntry = forcedPlan.find((e) => e.path === '/home/u/.a/skills/alpha');
+    expect(forcedEntry).toBeDefined();
+    expect(forcedEntry!.status).toBe('update');
+    expect(forcedEntry!.op).toBe('symlink');
+  });
+
+  it('link mode: when shared target is blocked, all dependent per-agent entries (including shared-dir agents) are blocked', () => {
+    const a1 = makeAgent({
+      name: 'a1',
+      label: 'A1',
+      globalDir: '/home/u/.a1/skills',
+      localDir: '.a1/skills',
+    });
+    const sharedAgent = makeAgent({
+      name: 'shared-agent',
+      label: 'Shared Agent',
+      globalDir: '/home/u/.agents/skills',
+      localDir: '.agents/skills',
+    });
+    const skill = makeSkill('alpha');
+    plantSource(env.plant, skill);
+    // Plant a foreign SKILL.md in the shared skills directory.
+    env.plant(
+      '/home/u/.agents/skills/alpha/SKILL.md',
+      frontmatter('someone-elses-skill', 'foreign'),
+    );
+
+    const plan = computeInstallPlan({
+      agents: [a1, sharedAgent],
+      mode: 'link',
+      scope: 'global',
+      ctx: CTX,
+      fs: env.fs,
+      skills: [skill],
+      force: false,
+    });
+
+    expect(plan).toHaveLength(3);
+    for (const entry of plan) {
+      expect(entry.status).toBe('blocked');
+      expect(entry.op).toBe('noop');
+    }
+    expect(plan.filter((e) => e.op === 'symlink')).toHaveLength(0);
+  });
+
+  it('copy mode: blocks when a regular file sits at skillDir and force=false, allows write when force=true', () => {
+    const agent = makeAgent({
+      name: 'a',
+      label: 'A',
+      globalDir: '/home/u/.a/skills',
+      localDir: '.a/skills',
+    });
+    const skill = makeSkill('alpha');
+    plantSource(env.plant, skill);
+    // Plant a regular file at the skillDir path itself.
+    env.plant('/home/u/.a/skills/alpha', 'not a directory');
+
+    const blocked = computeInstallPlan({
+      agents: [agent],
+      mode: 'copy',
+      scope: 'global',
+      ctx: CTX,
+      fs: env.fs,
+      skills: [skill],
+      force: false,
+    });
+    expect(blocked[0]!.status).toBe('blocked');
+    expect(blocked[0]!.op).toBe('noop');
+
+    const forced = computeInstallPlan({
+      agents: [agent],
+      mode: 'copy',
+      scope: 'global',
+      ctx: CTX,
+      fs: env.fs,
+      skills: [skill],
+      force: true,
+    });
+    expect(forced[0]!.status).toBe('update');
+    expect(forced[0]!.op).toBe('write');
+  });
+
+  it('throws when a catalog skill source SKILL.md cannot be read (never silently plans 0-byte writes)', () => {
+    const agent = makeAgent({
+      name: 'a',
+      label: 'A',
+      globalDir: '/home/u/.a/skills',
+      localDir: '.a/skills',
+    });
+    const missingSkill = makeSkill('missing-source');
+
+    expect(() =>
+      computeInstallPlan({
+        agents: [agent],
+        mode: 'copy',
+        scope: 'global',
+        ctx: CTX,
+        fs: env.fs,
+        skills: [missingSkill],
+        force: false,
+      }),
+    ).toThrow(/Unable to read source skill "missing-source"/);
+  });
 });

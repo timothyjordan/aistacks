@@ -1,21 +1,21 @@
-# AI Stacks (public open core)
+# AI Stacks (public open source)
 
 ## This project
 
-This is the **public open-core** repository for AI Stacks: the Astro/Starlight directory site, provider dataset, `aistacks` CLI, agent-stack composer, and skills marketplace. It has a private sibling, **`aistacks-internal`**, for everything outside the open core.
+This is the **public open-source** repository for AI Stacks: the Astro/Starlight directory site, provider dataset, `aistacks` CLI, agent-stack composer, and skills marketplace. It has a private sibling, **`aistacks-internal`**, for internal tooling, freshness automation, and unpublished drafts.
 
 ## Context map
 
 - [README.md](README.md), [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md): public product and architecture overviews.
-- [CONTRIBUTING.md](CONTRIBUTING.md): provider fit gate, 0-3 scoring scale, primary-source citation rule, and DCO commit sign-off (`git commit -s`).
+- [CONTRIBUTING.md](CONTRIBUTING.md): provider fit gate, factual maturity states (`ga`, `partial`, `preview`, `none`), primary-source citation rule, and DCO commit sign-off (`git commit -s`).
 - `src/` and `data/`: Astro/Starlight site, provider and primitive MDX pages, and dataset.
-- `cli/` and `commands/`: `aistacks` CLI (has its own `npm test` in `cli/`) and agent-stack composer.
-- `plugin/`, `static-skills/`, `templates/`, `scripts/generate-skills.ts`: skills marketplace; run `npm run generate:skills` after frontmatter or dataset edits instead of hand-editing generated outputs.
+- `cli/`: `aistacks` CLI (has its own `npm test` in `cli/`) and agent-stack composer.
+- `skills/`, `plugin.json`, `.claude-plugin/`, `static-skills/`, `templates/`, `scripts/generate-skills.ts`: flat skills marketplace; run `npm run generate:skills` after frontmatter or dataset edits instead of hand-editing generated outputs.
 - `worker/` and `wrangler.toml`: Cloudflare Workers deployment, canonical host redirect (`www.` to apex), and Markdown content negotiation.
 
 ## Repo boundaries
 
-- **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. A spec or plan may live in `docs/superpowers/specs/` or `docs/superpowers/plans/` only if its content can be published as-is in an open-source repo; anything containing internal strategy, raw benchmark telemetry, freshness automation internals, secrets, or unreleased private plans belongs in `aistacks-internal`. Freshness automation contributes here only via reviewed PRs, never direct pushes.
+- **Public vs private (`aistacks-internal`):** When in doubt, put internal work in `aistacks-internal`. Design docs, feature specs, implementation plans, internal strategy, raw benchmark telemetry, freshness automation internals, secrets, and unreleased private plans belong in `aistacks-internal`, not in this public repository. Freshness automation contributes here only via reviewed PRs, never direct pushes.
 
 <!-- reporig:start -->
 <!-- Managed by /reporig (.agents/reporig.json). Edit outside this fence or run /reporig to reconfigure. -->
@@ -26,7 +26,7 @@ This is the **public open-core** repository for AI Stacks: the Astro/Starlight d
 
 2. **Branching:** Create a focused feature branch from the default branch before editing code; never commit directly to `main`.
 
-3. **Intent and planning:** Write and get user approval on a spec and implementation plan in `docs/superpowers/specs/` and `docs/superpowers/plans/` before non-trivial code changes.
+3. **Intent and planning:** Write and get user approval on a spec and implementation plan in the private `aistacks-internal` sibling repo (matching `CONTRIBUTING.md`) before non-trivial code changes; do not commit specs or plans into this public repository.
 
 4. **Verification oracle:** Verify against written specs as a black-box oracle rather than mirroring implementation details. Cover user-facing UI flows with Playwright E2E tests (see `.agents/references/playwright-e2e.md`).
 
@@ -51,7 +51,7 @@ This is the **public open-core** repository for AI Stacks: the Astro/Starlight d
   2. Hand-edit lockfiles or generated directories instead of running the package manager or generator.
   3. Delete or weaken failing spec tests to force a green build without user triage.
   4. Commit directly to `main` or force-push shared branches.
-- **Protected paths (ask before editing):** `plugin/skills/**`, `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json`.
+- **Protected paths (ask before editing):** `skills/**`, `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`.
 
 ## Tooling & references
 

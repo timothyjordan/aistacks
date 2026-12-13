@@ -5,18 +5,14 @@
     "url": "https://github.com/timothyjordan"
   },
   "metadata": {
-    "description": "Installable, constrained agent skills for building AI agents across cloud providers, generated from the AI Stacks directory. Three families: provider (build-on-X), composition (compose/choose), and application (use-case archetypes).",
+    "description": "Installable, scoped agent skills for mapping AI agent stacks across cloud providers, backed by the AI Stacks directory. Three families: provider (build-on-X), composition (compose/choose/define), and application (use-case archetypes).",
     "version": "0.1.0"
   },
   "plugins": [
     {
-      "name": "aistacks-skills",
-      "source": {
-        "source": "git-subdir",
-        "url": "timothyjordan/aistacks",
-        "path": "plugin"
-      },
-      "description": "27 agent skills derived from aistacks.dev (regenerated from page frontmatter).",
+      "name": "aistacks",
+      "source": "./",
+      "description": "27 agent skills from aistacks.dev (26 generated from page frontmatter + 1 authored).",
       "version": "0.1.0"
     }
   ]

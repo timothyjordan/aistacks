@@ -1,13 +1,13 @@
 ---
 title: Langfuse
-description: The canonical open-source LLM/agent observability platform, instrument any LLM/agent/RAG/tool pipeline and capture hierarchical traces, costs, latency, and evaluation scores.
+description: "An open-source (MIT) LLM and agent observability platform: instrument any LLM/agent/RAG/tool pipeline and capture hierarchical traces, costs, latency, and evaluation scores."
 providerType: primitive
 owns: Observability, eval & tracing
-position: The canonical open-source (MIT) LLM/agent observability platform, instrument any LLM/agent/RAG/tool pipeline and capture hierarchical traces, costs, latency, and evaluation scores, then iterate with prompt management, datasets, and experiments.
-lastVerified: 2026-06-17
+position: "An open-source (MIT) LLM and agent observability platform: instrument any LLM/agent/RAG/tool pipeline and capture hierarchical traces, costs, latency, and evaluation scores, then iterate with prompt management, datasets, and experiments."
+lastVerified: 2026-12-11
 pricingUrl: https://langfuse.com/pricing
 primitives:
-  observability: 3
+  observability: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -16,7 +16,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** Observability, eval &amp; tracing (primitive #9).
 
-The canonical open-source (MIT) **LLM/agent observability** platform: instrument any
+An open-source (MIT) **LLM and agent observability** platform: instrument any
 LLM/agent/RAG/tool pipeline (native SDKs, OpenTelemetry, or framework integrations) and capture
 hierarchical traces, costs, latency, and evaluation scores, then iterate with prompt management,
 datasets, and experiments. Acquired by ClickHouse (Jan 2026), no licensing changes announced.
@@ -24,14 +24,18 @@ datasets, and experiments. Acquired by ClickHouse (Jan 2026), no licensing chang
 ## Where it plugs in
 
 Sits beside everything: OpenAI SDK, LangChain, LlamaIndex, LiteLLM, CrewAI, smolagents all export
-to it; online (production traces) + offline (dataset) evals incl. LLM-as-a-judge, code, and human
-annotation; native hosted MCP server for prompt management. Cloud or fully self-hosted.
+to it; online (production traces) + offline (dataset) evals incl. LLM-as-a-judge, Python/TS code
+evaluators, and human annotation; native Streamable HTTP MCP server (`/api/public/mcp`, Cloud and
+self-hosted) covering ~15 tool categories across prompts, traces, observations, scores, metrics,
+datasets, annotation queues, comments, and evaluators (also powering Halo, Langfuse's public-beta
+in-app assistant). Cloud or fully self-hosted.
 
 ## Cost
 
-*As of June 2026, confirmed.* Billed per **"unit"** (any trace, observation, or score). Hobby $0
-(50k units, 2 users); Core $29/mo (100k units, unlimited users); Pro $199/mo; Enterprise $2,499/mo.
-Overage from $8/100k units. Self-hosting free under MIT (you run the stack).
+*As of December 2026, confirmed.* Billed per **"unit"** (any trace, observation, or score). Hobby $0
+(50k units, 2 users); Core $29/mo (100k units, unlimited users); Pro $199/mo (optional $300/mo Teams
+add-on for SSO); Enterprise $2,499/mo. Overage from $8/100k units. Self-hosting free under MIT (you
+run the stack).
 
 ## Pitfalls
 
@@ -40,9 +44,7 @@ Overage from $8/100k units. Self-hosting free under MIT (you run the stack).
 - Retention tier-gated (30/90 days / 3 years).
 - Self-hosting needs a non-trivial stack (Postgres + ClickHouse + Redis + S3).
 - Some self-hosted features need a paid license key.
-- The MCP server currently covers prompt management only.
 - It observes RAG/guardrails steps, it doesn't execute them.
 
----
 
 Compare Langfuse with the other observability providers in the [per-primitive comparison](/compare/).

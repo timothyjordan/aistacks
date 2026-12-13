@@ -4,12 +4,12 @@ description: An opinionated Python framework for role-playing multi-agent system
 providerType: primitive
 owns: Multi-agent orchestration
 position: An opinionated Python framework (plus the hosted CrewAI AMP) for role-playing multi-agent systems built from Crews of role/goal/backstory agents and event-driven Flows.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://www.crewai.com/pricing
 primitives:
-  runtime: 3
-  tools: 2
-  memory: 2
+  runtime: ga
+  tools: partial
+  memory: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -27,25 +27,25 @@ with Pydantic state, persistence, and HITL.
 
 Model-agnostic (LiteLLM-style routing, defaults to OpenAI); 60+ built-in tools + LangChain tools;
 full **MCP** (stdio/SSE/streamable HTTP). **No first-party sandbox**: built-in code execution was
-deprecated; docs point to **E2B or Modal**. Memory uses a unified system with LanceDB by default.
+deprecated; docs provide dedicated remote sandbox tool integrations for **E2B** (`crewai-tools[e2b]`)
+and **Daytona** (`crewai-tools[daytona]`). Memory uses a unified `Memory` class with adaptive recall.
 
 ## Cost
 
-*As of June 2026.* OSS free (**MIT license**, not Apache-2.0). Hosted AMP bills per workflow
-execution: Free 50 executions/mo; mid-tier (~$25/mo for ~100 executions, $0.50 overage) and
-Enterprise ($60k–$120k/yr) figures come from secondary sources, confirm with sales (the public page
-lists only Free + custom Enterprise).
+*As of December 2026.* OSS free (**MIT license**, not Apache-2.0). Hosted AMP bills per workflow
+execution: the public pricing page lists **Basic (Free)** at $0 (50 workflow executions/mo) and
+custom **Enterprise** ("sized to workflow", contact sales; mid-tier figures circulate only in
+secondary sources and should be confirmed with sales).
 
 ## Pitfalls
 
 - No first-party sandbox.
 - Not a model provider.
 - Per-execution billing with opaque mid-tier pricing.
-- Default `max_iter=20` can truncate long tasks.
+- Default `max_iter=25` (20 in older references) can truncate long tasks.
 - Changing embedding models forces a memory-store migration.
 - MCP remote connections carry documented security considerations.
 
----
 
-CrewAI is the reference multi-agent runtime for [team-of-agents stacks](/use-cases/). Compare it with
+Explore multi-agent patterns in [use-case architectures](/use-cases/), or compare CrewAI with
 other orchestration layers in the [per-primitive comparison](/compare/#2--agent-runtime--orchestration).

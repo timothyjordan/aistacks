@@ -3,50 +3,50 @@ title: "Cloudflare: Workers AI / Agents SDK"
 description: An edge-native agent platform where each agent is a Durable Object with its own SQLite state, WebSocket, scheduling, and hibernation. Run millions of agents that cost nothing when idle.
 providerType: platform
 position: "An edge-native agent platform where each agent is a Durable Object with its own SQLite state, scheduling, and hibernation: millions of agents that cost nothing when idle."
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://developers.cloudflare.com/workers-ai/platform/pricing/
 skill: build-on-cloudflare
 primitives:
-  model: 3
-  runtime: 3
-  tools: 3
-  durable: 3
-  sandbox: 3
-  memory: 3
-  rag: 3
-  identity: 2
-  observability: 2
-  guardrails: 3
-  deploy: 3
-  triggers: 3
+  model: ga
+  runtime: ga
+  tools: ga
+  durable: ga
+  sandbox: ga
+  memory: ga
+  rag: ga
+  identity: partial
+  observability: partial
+  guardrails: ga
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** An edge-native agent platform where **each agent is a Durable Object** with its own SQLite state, WebSocket, scheduling, and hibernation. You can run millions of agents (one per user/session) that cost nothing when idle. Standout primitives: durable/stateful runtime, integrated edge inference, and now GA **Sandboxes** for isolated code execution.
+**Position:** An edge-native agent platform where **each agent is a Durable Object** with its own SQLite state, WebSocket, scheduling, and hibernation. You can run millions of agents (one per user/session) that cost nothing when idle. Core offerings include a durable stateful runtime, integrated edge inference, and GA **Sandboxes** for isolated code execution.
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | Workers AI serverless GPU inference (Llama 4 Scout, Mistral Small 3.1, Gemma 3, embeddings, vision); LoRA adapters; proxy external providers via AI Gateway | GA |
+| Model / LLM access | Workers AI serverless GPU inference (Llama 4 Scout, Mistral Small 3.1, Gemma 3, Clef 2 decision model, Kimi coding models, embeddings, vision); LoRA adapters; proxy external providers via AI Gateway | GA |
 | Runtime & orchestration | Agents SDK: each Agent is a Durable Object (state, routing, WebSockets, scheduling, loop); sub-agents for multi-agent. Core is GA; "Project Think" fibers/sub-agents/tree-sessions are **preview** | GA / preview |
-| Tools & integrations | Agents SDK tool-calling + hosted tools (Browser Rendering, code exec, AI Search); full **MCP** (client and host remote servers on Workers) | GA |
+| Tools & integrations | Agents SDK tool-calling + hosted tools (Browser Rendering, native Web Search API, code exec, AI Search); full **MCP** (client and host remote servers on Workers with `@cloudflare/workers-oauth-provider` v1) | GA |
 | Durable execution | **Cloudflare Workflows** (GA): retries, persisted state, runs minutes-to-weeks, HITL via `waitForEvent`; Durable Objects survive restarts | GA |
-| Secure compute / sandbox | **Cloudflare Sandboxes** (GA April 2026): per-agent isolated containers w/ real terminal, filesystem, background processes, snapshots; Dynamic Workers run LLM code in V8 isolates | GA |
+| Secure compute / sandbox | **Cloudflare Sandboxes** (GA April 2026; Sandbox SDK 1.0): per-agent isolated containers with direct Durable Object control, streaming I/O, `S3Mount`/`DirectoryBackup`, lifecycle-managed Cloudflare Tunnel preview URLs, snapshots; Dynamic Workers run LLM code in V8 isolates | GA |
 | State & memory | Durable Objects + embedded SQLite per agent; persistent sessions (branching, compaction, FTS5 search); Vectorize for long-term vectors | GA |
 | Knowledge / RAG | **AI Search** (formerly AutoRAG): managed ingest→markdown→chunk→embed→Vectorize→answer; Vectorize is the GA vector DB | GA |
 | Identity, auth & secrets | Secrets Store (account-level, bound to Workers); per-Worker secrets; DO per-instance identity. No dedicated fine-grained agent-identity product | GA |
-| Observability & eval | **AI Gateway** logs every request (prompt/response/tokens/cost/duration), analytics, Logpush; Workers/Workflows metrics. Dedicated eval suites thinner | GA |
+| Observability & eval | **AI Gateway** logs every request (prompt/response/tokens/cost/duration), analytics, Logpush, and Evaluations (Cost, Speed, Human Feedback); Workers/Workflows metrics. Automated LLM-judge eval suites remain thinner | GA |
 | Guardrails & safety | AI Gateway Guardrails (Llama Guard 3 8B moderation, configurable categories, block/flag) + DLP profiles | GA |
 | Deployment & scaling | Workers global edge, near-zero cold starts (V8 isolates), auto scale; agents hibernate when idle (millions at no idle cost); Sandboxes scale to thousands | GA |
 | Triggers & scheduling | Cron Triggers, Queues, Workflows event waits, plus per-agent scheduling (one-off/delayed/cron); webhooks/WebSockets as event sources | GA |
 
 ## Cost
 
-*As of June 2026, confirmed:* Workers AI billed in "Neurons" at $0.011/1,000 Neurons (10,000 free/day on Free and Paid); AI Gateway core free (persistent logs free to 100K Free / 10M per gateway Paid); Sandboxes use Active CPU pricing. Base Workers Paid plan $5/mo.
+*As of December 2026, confirmed:* Workers AI billed in "Neurons" at $0.011/1,000 Neurons (10,000 free/day on Free and Paid); AI Gateway core and DLP scanning free, with Guardrails billed at Workers AI token inference rates. Persistent AI Gateway logs follow Workers Logs pricing and retention for accounts created on or after September 24, 2026 (legacy accounts retain free limits of 100K logs Free / 10M per gateway Paid). Unified Billing passes through third-party provider rates with zero markup (5% prepaid credit purchase fee on self-serve, waived on Enterprise). Sandboxes use Active CPU pricing on Workers Paid ($5/mo base).
 
 ## Pitfalls
 
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. Guardrails add latency and bill as Llama Guard token inference.
 4. Persistent-log retention is capped; long-term analytics needs Logpush to external storage.
 
----
 
-Building only on Cloudflare? Install the **[`build-on-cloudflare`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-cloudflare)**
-agent skill, which constrains an agent to Cloudflare primitives and names what you must bring yourself.
-Want to mix Cloudflare with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Cloudflare? Install the [`build-on-cloudflare`](/skills/) skill to scope an agent to Cloudflare primitives and surface gaps.
+Combining Cloudflare with other providers? See the [per-primitive comparison](/compare/).

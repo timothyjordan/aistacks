@@ -1,37 +1,35 @@
 /**
  * skills.ts: pure builders that turn provider frontmatter and use-case data
- * into the text of installable, constrained agent skills (SKILL.md files).
+ * into the text of installable, scoped agent skills (SKILL.md files).
  *
  * No filesystem or Astro imports: the IO wrapper (scripts/generate-skills.ts)
- * reads the frontmatter and writes the files; these functions just produce the
- * strings, so they are unit-testable (see tests/skills.test.ts). Each skill is
- * deliberately HIGH-LEVEL (hands the agent the decision and the shape of the
- * stack, not a 1,400-line report) and CONSTRAINED (a narrow trigger that refuses
- * to drift), per the docs-site plan §6.
+ * reads frontmatter and writes the files; these functions produce deterministic
+ * strings and are unit-tested in tests/skills.test.ts. Skills present factual
+ * availability and maturity from the directory without rating or recommending
+ * one vendor over another.
  */
 import {
   PRIMITIVES,
   type PrimitiveDef,
   type PrimitiveKey,
-  type ScoredProvider,
-  type PrimitiveScores,
-  normalizeScore,
-  scoreLabel,
-  selfSufficiency,
-  MAX_SELF_SUFFICIENCY,
-  strongestPerPrimitive,
-} from './scoring.ts';
+  type DirectoryProvider,
+  type PrimitiveCoverage,
+  normalizeMaturity,
+  coverageLabel,
+  providersByPrimitive,
+  shortName,
+} from './taxonomy.ts';
 
 const SITE = 'https://aistacks.dev';
 
-export interface ProviderInfo extends ScoredProvider {
+export interface ProviderInfo extends DirectoryProvider {
   /** "platform" | "primitive". */
   providerType: 'platform' | 'primitive';
-  /** One-line positioning statement. */
+  /** One-line factual summary. */
   position?: string;
-  /** For primitive providers: the primitive it owns. */
+  /** For primitive providers: the primitive(s) it focuses on. */
   owns?: string;
-  primitives?: PrimitiveScores;
+  primitives?: PrimitiveCoverage;
 }
 
 export interface UseCaseInfo {
@@ -41,7 +39,7 @@ export interface UseCaseInfo {
   anchor: string;
   trigger: string;
   singleProvider: string;
-  bestOfBreed: string;
+  multiVendor: string;
   noCodeOption?: string;
   why: string;
 }
@@ -49,7 +47,7 @@ export interface UseCaseInfo {
 export interface GeneratedSkill {
   /** Skill name (kebab-case), e.g. "build-on-aws". */
   name: string;
-  /** Family directory under skills/, e.g. "providers". */
+  /** Family label for grouping/logging, e.g. "providers". */
   family: 'providers' | 'composition' | 'applications';
   /** Full SKILL.md file contents. */
   content: string;
@@ -61,134 +59,118 @@ function frontmatter(name: string, description: string): string {
   return `---\nname: ${name}\ndescription: "${escaped}"\n---\n`;
 }
 
-/** Short provider name: the title text before the ": product" suffix. */
-function shortName(title: string): string {
-  // Platform titles separate name and product with a colon ("Brand: Product").
-  // Primitive-provider titles have no separator, so split returns the full name.
-  return title.split(': ')[0];
-}
-
 // ---------------------------------------------------------------------------
-// 1. Provider skills (build-on-<provider>): single-provider, constrained.
+// 1. Provider skills (build-on-<provider>): single-provider, scoped.
 // ---------------------------------------------------------------------------
 
 /**
- * Build a `build-on-<slug>` skill for one platform. Names the provider's strong
- * primitives, its partial/preview ones, and the gaps you must bring yourself,
- * all derived from frontmatter scores. Stays in its lane: never shops other
- * vendors.
+ * Build a `build-on-<slug>` skill for one platform. Lists the provider's
+ * first-party GA primitives, its partial/preview/partner ones, and what is not
+ * offered (derived from frontmatter). Stays within the provider's boundary.
  */
 export function buildProviderSkill(p: ProviderInfo): GeneratedSkill {
   const name = `build-on-${p.slug.replace(/^platforms\//, '')}`;
   const short = shortName(p.title);
-  const scores = p.primitives ?? {};
+  const coverage = p.primitives ?? {};
 
-  const byBand = (predicate: (s: number) => boolean) =>
-    PRIMITIVES.filter((def) => predicate(normalizeScore(scores[def.key])));
+  const byState = (predicate: (m: ReturnType<typeof normalizeMaturity>) => boolean) =>
+    PRIMITIVES.filter((def) => predicate(normalizeMaturity(coverage[def.key])));
 
-  const strong = byBand((s) => s >= 3);
-  const partial = byBand((s) => s === 1 || s === 2);
-  const gaps = byBand((s) => s <= 0);
+  const ga = byState((m) => m === 'ga');
+  const partialOrPreview = byState((m) => m === 'partial' || m === 'preview');
+  const notOffered = byState((m) => m === 'none');
 
   const list = (defs: PrimitiveDef[]) =>
     defs.length
       ? defs
-          .map((d) => `- **${d.label}**: ${scoreLabel(normalizeScore(scores[d.key]))}`)
+          .map((d) => `- **${d.label}:** ${coverageLabel(coverage[d.key])}`)
           .join('\n')
       : '- _(none)_';
 
-  const total = selfSufficiency(scores);
   const description =
-    `Use when the team is committed to ${short} and wants to build an AI agent using only ` +
-    `${short}'s primitives. Names ${short}'s strengths and gaps and stays in its lane. It will ` +
-    `not recommend other vendors. Defer to ${SITE}/${p.slug}/ for current pricing and maturity.`;
+    `Use when the team has chosen ${short} and wants to build an AI agent using ${short}'s ` +
+    `primitives. Lists what ${short} offers first-party GA, what is partial or preview, and ` +
+    `what you must bring yourself. Defer to ${SITE}/${p.slug}/ for current pricing and maturity.`;
 
   const content =
     frontmatter(name, description) +
     `\n# Build on ${p.title}\n\n` +
     (p.position ? `${p.position}\n\n` : '') +
-    `Use this skill when you are locked to ${short} for an AI agent and want to assemble the whole ` +
-    `stack from ${short} primitives. Self-sufficiency: **${total}/${MAX_SELF_SUFFICIENCY}** across the ` +
-    `12-primitive taxonomy.\n\n` +
-    `## Strong first-party: build on these\n\n${list(strong)}\n\n` +
-    `## Partial / preview: use with care\n\n${list(partial)}\n\n` +
-    `## Gaps: you must bring these yourself\n\n${list(gaps)}\n\n` +
+    `Use this skill when your team has chosen ${short} for an AI agent and wants to map the stack ` +
+    `to ${short} primitives across the 12-primitive taxonomy.\n\n` +
+    `## First-party GA\n\n${list(ga)}\n\n` +
+    `## Partial, preview, or partner\n\n${list(partialOrPreview)}\n\n` +
+    `## Not offered (bring your own)\n\n${list(notOffered)}\n\n` +
     `## Rules\n\n` +
-    `- Recommend **only ${short}** primitives and services. Do **not** shop other vendors.\n` +
-    `- Where ${short} has a gap above, name the gap plainly and tell the user they must bring that ` +
-    `primitive themselves. Do not silently substitute another cloud.\n` +
+    `- Stay within **${short}** primitives and services unless asked for external options.\n` +
+    `- Where ${short} does not offer a primitive above, state that gap plainly so the builder can ` +
+    `choose how to supply it. Do not silently introduce another vendor.\n` +
     `- Prices and feature maturity change monthly. For current figures, fetch ` +
-    `${SITE}/${p.slug}.md or ${SITE}/llms-full.txt rather than hard-coding numbers.\n` +
-    `- This is a high-level decision aid, not a tutorial: hand the user the shape of the ${short} ` +
-    `stack and the gaps, then let them implement.\n`;
+    `${SITE}/${p.slug}.md or ${SITE}/llms-full.txt rather than relying on memorized numbers.\n` +
+    `- Keep guidance at the architecture and primitive-mapping level, then let the builder decide ` +
+    `implementation details.\n`;
 
   return { name, family: 'providers', content };
 }
 
 // ---------------------------------------------------------------------------
-// 2. Composition skills: cross-vendor best-of-breed.
+// 2. Composition skills: neutral cross-vendor directory reference.
 // ---------------------------------------------------------------------------
 
 /**
- * Rank providers for a primitive, specialists first. Callers should pass
- * primitive providers ahead of platforms so that, on score ties, the canonical
- * specialist (e.g. Groq for inference) outranks a do-it-all platform.
- */
-function picksFor(primitive: PrimitiveKey, providers: readonly ProviderInfo[], limit = 5) {
-  const ranking = strongestPerPrimitive(providers)[primitive];
-  return ranking.slice(0, limit);
-}
-
-/**
- * `compose-agent-stack`: walks the 12-primitive taxonomy and picks the
- * strongest provider per primitive. Constrained to the taxonomy and the
- * frontmatter scores: it selects and wires, it does not redesign.
+ * `compose-agent-stack`: walks the 12-primitive taxonomy and lists the
+ * directory providers that offer each primitive (grouped into specialists and
+ * platforms, sorted alphabetically). Does not rank or endorse one vendor.
  */
 export function buildComposeStackSkill(providers: readonly ProviderInfo[]): GeneratedSkill {
   const name = 'compose-agent-stack';
   const description =
-    'Use when assembling a best-of-breed AI agent stack across vendors: pick the strongest ' +
-    'provider for each of the 12 primitives and wire them together with MCP and ' +
-    'OpenAI-compatible APIs. Constrained to the AI Stacks taxonomy: it selects and wires, it does ' +
-    'not redesign the taxonomy or invent providers.';
+    'Use when assembling a multi-vendor AI agent stack across the 12 primitives. Lists the ' +
+    'specialist and platform providers in the AI Stacks directory for each primitive with ' +
+    'factual maturity states so the builder can choose and wire them with MCP or standard APIs.';
 
-  // Order-independent: rank primitive-type providers (the specialists) ahead of
-  // platforms so "specialists first" holds regardless of the caller's input order.
-  // Array.prototype.sort is stable, so within-group order is preserved.
-  const specialistFirst = [...providers].sort(
-    (a, b) =>
-      (a.providerType === 'primitive' ? 0 : 1) - (b.providerType === 'primitive' ? 0 : 1),
-  );
+  const grouped = providersByPrimitive(providers);
 
   const rows = PRIMITIVES.map((def) => {
-    const picks = picksFor(def.key, specialistFirst);
-    const rendered = picks
-      .map((p) => `${shortName(p.title)} (${p.score === 3 ? 'strong' : 'partial'})`)
-      .join(', ');
-    return `### ${def.num} · ${def.label}\n\nStrongest picks: ${rendered || '_bring your own_'}.`;
+    const entries = grouped[def.key];
+    const specialists = entries.filter((e) => e.providerType === 'primitive');
+    const platforms = entries.filter((e) => e.providerType === 'platform');
+
+    const fmt = (list: typeof entries) =>
+      list.map((e) => `${shortName(e.title)} (${e.maturity})`).join(', ');
+
+    const lines: string[] = [`### ${def.num} · ${def.label}`, ''];
+    if (specialists.length) lines.push(`- **Specialists:** ${fmt(specialists)}`);
+    if (platforms.length) lines.push(`- **Platforms:** ${fmt(platforms)}`);
+    if (!specialists.length && !platforms.length) {
+      lines.push('- _No directory provider listed; bring your own._');
+    }
+    return lines.join('\n');
   }).join('\n\n');
 
   const content =
     frontmatter(name, description) +
-    `\n# Compose an agent stack (best-of-breed)\n\n` +
-    `For each of the 12 primitives, choose the strongest provider below (specialists are listed ` +
-    `first). Wire them together: a model aggregator + an orchestration loop + MCP/Composio for ` +
-    `tools + a sandbox + durable execution + memory + RAG + observability, hosted on an ` +
-    `idle-cheap runtime.\n\n${rows}\n\n` +
+    `\n# Compose a multi-vendor agent stack\n\n` +
+    `For each of the 12 primitives, the AI Stacks directory lists the providers below ` +
+    `(alphabetical within specialists and platforms; maturity tags: \`ga\`, \`partial\`, ` +
+    `\`preview\`). Present options and trade-offs neutrally so the builder chooses what fits ` +
+    `their constraints, then wire the selected services together via standard protocols such as ` +
+    `MCP and OpenAI-compatible APIs.\n\n${rows}\n\n` +
     `## Rules\n\n` +
-    `- Pick from the lists above; do **not** introduce providers outside the AI Stacks directory.\n` +
-    `- Prefer the specialist for a primitive over a do-it-all platform when going best-of-breed.\n` +
-    `- You are selecting and wiring, not redesigning the taxonomy.\n` +
-    `- For current pricing/maturity per provider, fetch the provider's page at ${SITE} or ` +
-    `${SITE}/llms-full.txt.\n`;
+    `- Draw from the directory providers listed above; do not fabricate provider capabilities.\n` +
+    `- Present options and trade-offs neutrally rather than declaring one vendor universally superior.\n` +
+    `- Stay within the 12-primitive taxonomy.\n` +
+    `- For current pricing, limits, and maturity per provider, fetch the provider's page at ` +
+    `${SITE} (append \`.md\`) or ${SITE}/llms-full.txt.\n`;
 
   return { name, family: 'composition', content };
 }
 
 /**
- * `choose-<primitive>`: a focused selector for one primitive (e.g.
- * choose-durable-execution). Lists the candidates that score at least partial,
- * specialists first.
+ * `choose-<primitive>`: a focused reference for one primitive (e.g.
+ * choose-durable-execution). Lists every directory provider offering that
+ * primitive (grouped into specialists and platforms, alphabetical) with its
+ * factual maturity state.
  */
 export function buildChoosePrimitiveSkill(
   skillSuffix: string,
@@ -197,71 +179,77 @@ export function buildChoosePrimitiveSkill(
 ): GeneratedSkill {
   const def = PRIMITIVES.find((d) => d.key === primitive)!;
   const name = `choose-${skillSuffix}`;
-  // Top shortlist only (specialists first), so the skill reads like the report's
-  // per-primitive shortlist rather than dumping every provider that scores ≥ 2.
-  const candidates = strongestPerPrimitive(providers)[primitive]
-    .filter((p) => p.score >= 2)
-    .slice(0, 6);
+  const entries = providersByPrimitive(providers)[primitive];
+  const specialists = entries.filter((e) => e.providerType === 'primitive');
+  const platforms = entries.filter((e) => e.providerType === 'platform');
 
   const description =
-    `Use when choosing a provider for the "${def.label}" primitive of an AI agent. Ranks the ` +
-    `AI Stacks candidates for ${def.label.toLowerCase()} and explains the trade-offs. Constrained ` +
-    `to this one primitive. It will not redesign the rest of the stack.`;
+    `Use when evaluating providers for the "${def.label}" primitive of an AI agent. Lists the ` +
+    `specialist and platform providers in the AI Stacks directory for ${def.label.toLowerCase()} ` +
+    `with factual maturity states so the builder can compare trade-offs. Scoped to this one primitive.`;
 
-  const rows = candidates.length
-    ? candidates
-        .map(
-          (p) =>
-            `- **${shortName(p.title)}**: ${p.score === 3 ? 'strong first-party / best-of-breed' : 'GA but partial/adjacent'}`,
-        )
-        .join('\n')
-    : '- _No strong candidate in the directory; bring your own._';
+  const renderGroup = (heading: string, list: typeof entries) =>
+    list.length
+      ? `## ${heading}\n\n` +
+        list.map((p) => `- **${shortName(p.title)}:** ${coverageLabel(p.maturity)}`).join('\n')
+      : '';
+
+  const blocks = [
+    renderGroup('Specialist providers', specialists),
+    renderGroup('Platform providers', platforms),
+  ].filter(Boolean);
+
+  const listingText = blocks.length
+    ? blocks.join('\n\n')
+    : '- _No directory provider listed for this primitive; bring your own._';
 
   const content =
     frontmatter(name, description) +
-    `\n# Choose a provider for: ${def.label}\n\n` +
-    `Candidates for the **${def.label}** primitive (#${def.num}), strongest first:\n\n${rows}\n\n` +
+    `\n# Compare providers for: ${def.label}\n\n` +
+    `Directory providers offering the **${def.label}** primitive (#${def.num}), listed ` +
+    `alphabetically within each category:\n\n${listingText}\n\n` +
     `## Rules\n\n` +
-    `- Recommend only from the list above (the AI Stacks candidates for this primitive).\n` +
+    `- Present the directory options above neutrally with their maturity, pricing, and trade-offs so the builder decides.\n` +
     `- Stay scoped to ${def.label.toLowerCase()}; defer the rest of the stack to ` +
     `\`compose-agent-stack\` or a provider skill.\n` +
-    `- For current pricing/maturity, fetch the provider's page at ${SITE} or ${SITE}/llms-full.txt.\n`;
+    `- For current pricing and limits, fetch each provider's \`.md\` page at ${SITE} or ${SITE}/llms-full.txt.\n`;
 
   return { name, family: 'composition', content };
 }
 
 // ---------------------------------------------------------------------------
-// 3. Application skills: by use-case archetype.
+// 3. Application skills: by use-case archetype (illustrative patterns).
 // ---------------------------------------------------------------------------
 
-/** Build an application skill from a use-case archetype (report §8). */
+/** Build an application skill from a use-case archetype. */
 export function buildApplicationSkill(uc: UseCaseInfo): GeneratedSkill {
   const name = uc.skillName;
   const description =
-    `Use when ${uc.trigger}. Emits the recommended stack (single-provider and best-of-breed), the ` +
-    `anchor primitive (${uc.anchor}), and the why. Constrained to this archetype. It will not ` +
-    `re-litigate the taxonomy.`;
+    `Use when ${uc.trigger}. Explains the anchor primitive (${uc.anchor}), workload constraints, ` +
+    `and illustrative single-vendor and multi-vendor stack patterns from the AI Stacks directory.`;
 
-  const noCode = uc.noCodeOption ? `\n- **All-in-one no-code option:** ${uc.noCodeOption}\n` : '';
+  const noCode = uc.noCodeOption ? `\n- **No-code example:** ${uc.noCodeOption}\n` : '';
 
   const content =
     frontmatter(name, description) +
     `\n# ${uc.title}\n\n` +
     `**Anchor primitive:** ${uc.anchor}.\n\n` +
-    `## Recommended stack\n\n` +
-    `- **Single-provider:** ${uc.singleProvider}\n` +
-    `- **Best-of-breed:** ${uc.bestOfBreed}\n` +
+    `## Illustrative stack patterns\n\n` +
+    `These are example compositions from the directory, not exclusive endorsements. Other ` +
+    `providers covering the same primitives can substitute for any slot.\n\n` +
+    `- **Single-vendor example:** ${uc.singleProvider}\n` +
+    `- **Multi-vendor example:** ${uc.multiVendor}\n` +
     noCode +
-    `\n## Why\n\n${uc.why}\n\n` +
+    `\n## Workload considerations\n\n${uc.why}\n\n` +
     `## Rules\n\n` +
-    `- Recommend one of the stacks listed above; do not invent a different stack.\n` +
-    `- Stay scoped to this archetype; do not re-derive the 12-primitive taxonomy.\n` +
-    `- For current pricing/maturity, see ${SITE}/use-cases/${uc.pageSlug}/ or ${SITE}/llms-full.txt.\n`;
+    `- Start from the anchor primitive and workload constraints above, and let the builder substitute any directory provider that offers the required primitives.\n` +
+    `- Stay scoped to this archetype; do not invent capabilities outside the directory.\n` +
+    `- For current pricing and maturity, fetch ${SITE}/use-cases/${uc.pageSlug}.md or ${SITE}/llms-full.txt.\n`;
 
   return { name, family: 'applications', content };
 }
 
-/** The four named per-primitive selector skills the plan calls for (§6). */
+/** The four named per-primitive comparison skills. */
 export const CHOOSE_SKILLS: { suffix: string; primitive: PrimitiveKey }[] = [
   { suffix: 'durable-execution', primitive: 'durable' },
   { suffix: 'vector-memory', primitive: 'memory' },

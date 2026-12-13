@@ -3,60 +3,58 @@ title: "DigitalOcean: Gradient AI Platform"
 description: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations.
 providerType: platform
 position: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, leaning on adjacent DO primitives for compute and scheduling.
-lastVerified: 2026-06-17
-pricingUrl: https://www.digitalocean.com/pricing/gradient
+lastVerified: 2026-12-11
+pricingUrl: https://www.digitalocean.com/pricing
 skill: build-on-digitalocean
 primitives:
-  model: 3
-  runtime: 1
-  tools: 2
-  durable: 1
-  sandbox: 0
-  memory: 1
-  rag: 3
-  identity: 1
-  observability: 3
-  guardrails: 3
-  deploy: 3
-  triggers: 2
+  model: ga
+  runtime: preview
+  tools: partial
+  durable: preview
+  sandbox: preview
+  memory: preview
+  rag: ga
+  identity: preview
+  observability: ga
+  guardrails: ga
+  deploy: ga
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations, plus serverless access to OpenAI/Anthropic/open models. A code-first **Agent Development Kit** (public preview) deploys existing LangGraph/PydanticAI agents as hosted services. It leans on adjacent DO primitives (App Platform, Functions, GPU Droplets) for compute and scheduling.
+**Position:** An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations, plus serverless access to OpenAI/Anthropic/open models. The earlier Gradient Agent Development Kit (`gradient-adk`) was officially deprecated in mid-2026 and replaced by **Managed Agents** (public preview), combining **Harness Runtime** (Firecracker microVM sandboxes for agent harnesses such as Claude Code, Codex CLI, LangGraph, or CrewAI) and **Action Gateway** (governed MCP/SaaS tool routing). It leans on adjacent DO primitives (App Platform, Functions, GPU Droplets) for compute and scheduling.
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
 | Model / LLM access | Serverless Inference to OpenAI (GPT, o-series), Anthropic Claude, Llama, DeepSeek, Qwen, Nemotron + embeddings/reranking; fine-tuning is self-run on GPU Droplets | GA |
-| Runtime & orchestration | Managed agents (model + instructions + KBs + functions + guardrails); agent routes for multi-agent; ADK deploys LangGraph/LangChain/PydanticAI code (A2A "coming soon") | preview |
-| Tools & integrations | Functions as callable tools; DO MCP server (manages DO resources/KBs); agent-side MCP consumption "upcoming"; S3/Dropbox/Drive/web-crawl connectors | GA / preview |
-| Durable execution | No agent-native durable engine; delegate to App Platform jobs and Functions for retries/scheduled runs | partner |
-| Secure compute / sandbox | No managed code-interpreter sandbox; isolate via GPU Droplets / App Platform containers; a Computer-Using-Agent template exists | none |
+| Runtime & orchestration | Managed agents (model + instructions + KBs + functions + guardrails) and agent routes; **Managed Agents / Harness Runtime** (public preview) hosts agent harnesses (Claude Code, Codex CLI, OpenCode, LangGraph, CrewAI) in microVMs. Older `gradient-adk` is deprecated | preview |
+| Tools & integrations | Functions as callable tools; DO MCP server (manages DO resources/KBs); **Action Gateway** (public preview) routes governed MCP and SaaS tool calls without exposing raw credentials to model context, plus Exa Web Search/Fetch; S3/Dropbox/Drive/web-crawl connectors | GA / preview |
+| Durable execution | **Harness Runtime** sandboxes (public preview) support persistent `/workspace`, session checkpointing, pause (suspends compute while retaining memory and filesystem), resume, and fork; delegate general workflows to App Platform jobs and Functions | preview |
+| Secure compute / sandbox | **Harness Runtime** (public preview): hardware-isolated Firecracker microVM sandboxes (`mars-1vcpu-1gb` up to `mars-16vcpu-32gb`) with persistent workspace, checkpointing, and pause/resume/fork | preview |
 | State & memory | KBs for retrieval; agent long-term/session memory "upcoming"; Managed Weaviate (private preview); managed Postgres/Redis/Mongo for custom memory | preview |
-| Knowledge / RAG | **Knowledge Bases**: managed RAG (ingest from S3/Dropbox/Drive/crawl, auto-embed, rerank, citations), the core strength | GA |
-| Identity, auth & secrets | No agent-specific identity; DO API tokens + team/project scoping; secrets as App Platform/Functions env vars; endpoint access keys | GA |
-| Observability & eval | Agent tracing (timeline, tokens, latency), Insights, conversation logs; Agent Evaluations across ~15 metrics (DO markets "19"); ADK ships OTel-free observability | GA |
+| Knowledge / RAG | **Knowledge Bases**: managed RAG (ingest from S3/Dropbox/Drive/crawl, auto-embed, rerank, citations) | GA |
+| Identity, auth & secrets | No general agent identity; DO API tokens + team/project scoping; secrets as App Platform/Functions env vars; endpoint access keys; **Action Gateway** (public preview) brokers tool/API credentials without exposing raw secrets in model context | GA / preview |
+| Observability & eval | Agent tracing (timeline, tokens, latency), **Insights** (GA late 2026), conversation logs; Agent Evaluations across ~15 metrics (DO markets "19") | GA |
 | Guardrails & safety | Attachable input/output guardrails: Sensitive Data (PII anonymization), Jailbreak Detection (Llama Guard 4), Content Moderation; override output when triggered | GA |
-| Deployment & scaling | Managed serverless agent endpoints; ADK deploys to App Platform; GPU Droplets / Dedicated Inference for scale | GA |
+| Deployment & scaling | Managed serverless agent endpoints; Managed Agents / Harness Runtime microVM sandboxes (public preview); App Platform; GPU Droplets / Dedicated Inference for scale | GA / preview |
 | Triggers & scheduling | No agent-native triggers; Functions cron triggers; App Platform scheduled jobs (15-min minimum) | GA |
 
 ## Cost
 
-*As of June 2026, confirmed on the Inference pricing page the Gradient URL now redirects to.* Pay-per-token, agent creation free. GPT-4o mini $0.15/$0.60; Claude Sonnet 4.6 $3/$15 (≤200K); Llama 3.3 70B $0.65/$0.65; embeddings $0.009–$0.09/1M; guardrails $0.20–$0.34/1M; dedicated GPU inference ~$2.59/hr (MI300X) and up; ADK hosting free during preview.
+*As of December 2026, confirmed on DigitalOcean's pricing and docs pages.* Serverless Inference is usage-based per 1M tokens (prepaid balance required); Bring Your Own Models (BYOM) storage $5.00/mo. **Harness Runtime** (public preview, active per-second billing): XSmall (1 vCPU/1 GB) $0.0535/hr, Small (2 vCPU/2 GB) $0.107/hr, Medium (2 vCPU/4 GB) $0.126/hr, Large (4 vCPU/8 GB) $0.252/hr, XLarge (16 vCPU/32 GB) $1.008/hr; snapshots/checkpoints $0.05/GiB-mo; public egress $0.01/GiB. Optional **Agent Droplets Plans** (public preview): Pro $50/mo ($58.82 usage value, 15% discount), Team $200/mo ($250 usage value, 20% discount). **Action Gateway** (public preview): $0.10/1,000 standard SaaS or MCP tool calls (`action_search` free); Exa Web Search $10.10/1,000; Exa Web Fetch $3.10/1,000. GPU Droplets from ~$1.91/GPU/hr committed.
 
 ## Pitfalls
 
-1. No durable execution, no untrusted-code sandbox, and conversational memory is still upcoming. This is a RAG-agent platform, not a long-running autonomous one.
-2. ADK and A2A are preview/coming-soon.
+1. Harness Runtime sandboxes and Action Gateway are in public preview, and there is still no general durable workflow engine or GA conversational memory.
+2. The earlier Gradient AI SDK and Agent Development Kit (`gradient-adk`) are officially deprecated; migrate new builds to Managed Agents (public preview) or official DO SDKs.
 3. Not all exposed models support tool calling.
-4. Agent-side MCP tool consumption is not yet GA.
+4. Agent-side MCP tool consumption via Action Gateway is in public preview, not yet GA.
 
----
 
-Building only on DigitalOcean? Install the **[`build-on-digitalocean`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-digitalocean)**
-agent skill, which constrains an agent to DigitalOcean primitives and names what you must bring yourself.
-Want to mix DigitalOcean with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on DigitalOcean? Install the [`build-on-digitalocean`](/skills/) skill to scope an agent to DigitalOcean primitives and surface gaps.
+Combining DigitalOcean with other providers? See the [per-primitive comparison](/compare/).

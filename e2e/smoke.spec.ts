@@ -17,7 +17,7 @@ test('home renders the wordmark and the coverage map', async ({ page }) => {
   // The coverage map is generated from frontmatter and is the hero of the home page.
   await expect(page.locator('table.coverage-map')).toBeVisible();
   // No severe console errors on load.
-  expect(errors.filter((e) => !/favicon|partytown/i.test(e))).toEqual([]);
+  expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
 });
 
 test('headings use the editorial serif (Newsreader)', async ({ page }) => {
@@ -28,13 +28,16 @@ test('headings use the editorial serif (Newsreader)', async ({ page }) => {
   expect(family.toLowerCase()).toContain('newsreader');
 });
 
-test('the self-sufficiency matrix shows the expected totals', async ({ page }) => {
+test('compare page shows alphabetical capability matrix with no numeric scoreboard', async ({ page }) => {
   await page.goto('/compare/');
-  const matrix = page.locator('table.ss-matrix');
+  const matrix = page.locator('table.coverage-map');
   await expect(matrix).toBeVisible();
-  // AWS tops the report at 35/36; the value must be present in the matrix.
-  await expect(matrix.locator('td.total', { hasText: /^35$/ }).first()).toBeVisible();
-  // Score cells are set in the mono family (data-as-reference).
+  // Alphabetical order: Anthropic before AWS.
+  const rows = await matrix.locator('tbody th.provider-col').allTextContents();
+  expect(rows[0]?.trim()).toBe('Anthropic');
+  expect(rows[1]?.trim()).toBe('AWS');
+  await expect(page.locator('table.ss-matrix')).toHaveCount(0);
+  // Capability cells are set in the mono family (data-as-reference).
   const cellFont = await matrix
     .locator('tbody td')
     .first()
@@ -91,10 +94,33 @@ test('the skills getting-started page documents the install command', async ({ p
   await expect(page.locator('.sl-markdown-content')).toContainText('npx aistacks install');
 });
 
-test('a provider page serves its agent-readable Markdown equivalent', async ({ page }) => {
+test('provider pages render the Official pricing link when pricingUrl is set', async ({ page }) => {
+  await page.goto('/platforms/aws/');
+  const pricingLink = page.getByRole('link', { name: 'Official pricing' });
+  await expect(pricingLink).toBeVisible();
+  await expect(pricingLink).toHaveAttribute('href', 'https://aws.amazon.com/bedrock/agentcore/pricing/');
+
+  await page.goto('/primitive-providers/mcp/');
+  await expect(page.getByRole('link', { name: 'Official pricing' })).toHaveCount(0);
+});
+
+test('provider, compare, and use-case pages serve clean agent-readable Markdown', async ({ page }) => {
   const res = await page.request.get('/platforms/aws.md');
   expect(res.ok()).toBeTruthy();
   const body = await res.text();
   expect(body).toContain('# AWS: Bedrock AgentCore');
+  expect(body).toContain('pricing_url: https://aws.amazon.com/bedrock/agentcore/pricing/');
   expect(body).not.toContain('import LastVerified'); // MDX stripped
+
+  const compareRes = await page.request.get('/compare.md');
+  expect(compareRes.ok()).toBeTruthy();
+  const compareBody = await compareRes.text();
+  expect(compareBody).toContain('| Provider |');
+  expect(compareBody).toContain('| [Anthropic]');
+
+  const ucRes = await page.request.get('/use-cases/coding-agent.md');
+  expect(ucRes.ok()).toBeTruthy();
+  const ucBody = await ucRes.text();
+  expect(ucBody).not.toContain('<LinkCard');
+  expect(ucBody).toContain('[coding-agent skill](/skills/)');
 });

@@ -1,8 +1,1 @@
-[
-  { "unit": "parseFrontmatter", "impl": "/home/timothy/Development/aistacks/cli/src/skill/frontmatter.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/parseFrontmatter.md" },
-  { "unit": "addSkills", "impl": "/home/timothy/Development/aistacks/cli/src/skill/manifest.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/addSkills.md" },
-  { "unit": "removeSkills", "impl": "/home/timothy/Development/aistacks/cli/src/skill/manifest.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/removeSkills.md" },
-  { "unit": "loadCatalog", "impl": "/home/timothy/Development/aistacks/cli/src/skill/catalog.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/loadCatalog.md" },
-  { "unit": "computeInstallPlan", "impl": "/home/timothy/Development/aistacks/cli/src/skill/plan.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/computeInstallPlan.md" },
-  { "unit": "computeUninstallPlan", "impl": "/home/timothy/Development/aistacks/cli/src/skill/plan.ts", "spec": "/home/timothy/Development/aistacks/cli/.testbotpro/specs/computeUninstallPlan.md" }
-]
+[]

@@ -1,0 +1,297 @@
+---
+/**
+ * Shared SVG schematic for FunctionalDiagram (rendered both inline and inside
+ * the click-to-zoom dialog). Accepting a unique `markerId` per render prevents
+ * duplicate SVG `<marker>` IDs across inline/modal views or multiple instances
+ * on the same page.
+ */
+interface Props {
+  markerId: string;
+  ariaLabel: string;
+}
+
+const { markerId, ariaLabel } = Astro.props;
+
+interface Node {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  n: string;
+  label: string;
+  sub?: string;
+  heart?: boolean;
+}
+
+const nodes: Node[] = [
+  { id: 'trigger', x: 36, y: 196, w: 168, h: 66, n: '12', label: 'Trigger' },
+  { id: 'deploy', x: 36, y: 300, w: 168, h: 58, n: '11', label: 'Deploy' },
+  { id: 'model', x: 360, y: 36, w: 300, h: 60, n: '1', label: 'Model · LLM' },
+  {
+    id: 'loop',
+    x: 360,
+    y: 150,
+    w: 300,
+    h: 150,
+    n: '2',
+    label: 'Runtime loop',
+    sub: 'plan → call tool → observe',
+    heart: true,
+  },
+  { id: 'durable', x: 360, y: 346, w: 300, h: 58, n: '4', label: 'Durable execution' },
+  { id: 'tools', x: 724, y: 150, w: 240, h: 58, n: '3', label: 'Tools · MCP' },
+  { id: 'sandbox', x: 724, y: 232, w: 240, h: 58, n: '5', label: 'Sandbox' },
+  { id: 'memory', x: 724, y: 322, w: 240, h: 58, n: '6', label: 'Memory' },
+  { id: 'rag', x: 724, y: 404, w: 240, h: 58, n: '7', label: 'Knowledge · RAG' },
+];
+
+// Orthogonal blueprint connectors (request flows in the direction drawn).
+const links: { d: string; label?: string; lx?: number; ly?: number; dashed?: boolean }[] = [
+  { d: 'M204 229 H360', label: 'request', lx: 232, ly: 220 }, // trigger → loop
+  { d: 'M510 150 V96' }, // loop ↔ model
+  { d: 'M660 188 H724' }, // loop → tools
+  { d: 'M818 208 V232', label: 'runs untrusted code', lx: 826, ly: 224 }, // tools → sandbox
+  { d: 'M660 240 H700 V351 H724' }, // loop → memory
+  { d: 'M660 264 H684 V433 H724' }, // loop → knowledge
+  { d: 'M510 300 V346', label: 'pause · resume', lx: 516, ly: 327, dashed: true }, // loop ↔ durable
+  { d: 'M360 270 H150 V300', label: 'where it runs', lx: 52, ly: 290 }, // loop → deploy
+];
+
+// Vertical ties anchoring each column to the cross-cutting foundation below.
+const foundationTies = [
+  { x: 120, y1: 358 }, // from Deploy
+  { x: 510, y1: 404 }, // from Durable execution
+  { x: 844, y1: 462 }, // from Knowledge · RAG
+];
+
+// Cross-cutting foundation boxes spanning x=36..964 inside the foundation frame.
+const foundationBoxes = [
+  { id: 'identity', x: 50, y: 524, w: 290, h: 62, n: '8', label: 'Identity', sub: 'auth · permissions · secrets' },
+  { id: 'observability', x: 355, y: 524, w: 290, h: 62, n: '9', label: 'Observability', sub: 'traces · evals · cost' },
+  { id: 'guardrails', x: 660, y: 524, w: 290, h: 62, n: '10', label: 'Guardrails', sub: 'policy · PII · safety' },
+];
+---
+
+<svg
+  class="fd-svg"
+  viewBox="0 0 1000 648"
+  role="img"
+  aria-label={ariaLabel}
+  preserveAspectRatio="xMidYMid meet"
+>
+  <defs>
+    <marker
+      id={markerId}
+      viewBox="0 0 10 10"
+      refX="8"
+      refY="5"
+      markerWidth="6"
+      markerHeight="6"
+      orient="auto-start-reverse"
+    >
+      <path d="M0 1 L9 5 L0 9" fill="none" stroke="var(--fd-flow)" stroke-width="1.5" />
+    </marker>
+  </defs>
+
+  {/* Connectors */}
+  <g class="fd-links" fill="none">
+    {
+      links.map((l) => (
+        <>
+          <path d={l.d} class="fd-wire-base" />
+          <path
+            d={l.d}
+            class:list={['fd-wire', { 'fd-wire-dashed': l.dashed }]}
+            marker-end={`url(#${markerId})`}
+          />
+          {l.label && (
+            <text x={l.lx} y={l.ly} class="fd-wire-label">
+              {l.label}
+            </text>
+          )}
+        </>
+      ))
+    }
+  </g>
+
+  {/* Cross-cutting foundation spanning the full diagram width (x=36..964) */}
+  <g class="fd-foundation">
+    {
+      foundationTies.map((tie) => (
+        <line x1={tie.x} y1={tie.y1} x2={tie.x} y2="492" class="fd-tie" />
+      ))
+    }
+    <rect x="36" y="492" width="928" height="108" rx="8" class="fd-foundation-frame" />
+    <text x="52" y="513" class="fd-foundation-kicker">Cross-cutting foundation</text>
+    <text x="948" y="513" text-anchor="end" class="fd-foundation-caption">
+      applies to every step above
+    </text>
+    {
+      foundationBoxes.map((box) => (
+        <g class="fd-foundation-box" data-primitive={box.n}>
+          <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="6" />
+          <circle class="fd-dot" cx={box.x + 14} cy={box.y + 16} r="3" />
+          <text x={box.x + 26} y={box.y + 20} class="fd-node-n">
+            {box.n}
+          </text>
+          <text x={box.x + box.w / 2} y={box.y + 30} text-anchor="middle" class="fd-foundation-label">
+            {box.label}
+          </text>
+          <text x={box.x + box.w / 2} y={box.y + 49} text-anchor="middle" class="fd-foundation-sub">
+            {box.sub}
+          </text>
+        </g>
+      ))
+    }
+  </g>
+
+  {/* Nodes */}
+  <g class="fd-nodes">
+    {
+      nodes.map((node) => (
+        <g class:list={['fd-node', { 'fd-node-heart': node.heart }]} data-primitive={node.n}>
+          <rect x={node.x} y={node.y} width={node.w} height={node.h} rx="6" />
+          <circle class="fd-dot" cx={node.x + 14} cy={node.y + 16} r="3" />
+          <text x={node.x + 26} y={node.y + 20} class="fd-node-n">
+            {node.n}
+          </text>
+          <text
+            x={node.x + node.w / 2}
+            y={node.sub ? node.y + node.h / 2 - 2 : node.y + node.h / 2 + 5}
+            text-anchor="middle"
+            class="fd-node-label"
+          >
+            {node.label}
+          </text>
+          {node.sub && (
+            <text
+              x={node.x + node.w / 2}
+              y={node.y + node.h / 2 + 22}
+              text-anchor="middle"
+              class="fd-node-sub"
+            >
+              {node.sub}
+            </text>
+          )}
+        </g>
+      ))
+    }
+  </g>
+</svg>
+
+<style>
+  .fd-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    --fd-flow: var(--ai-accent);
+  }
+
+  /* Nodes */
+  .fd-node rect {
+    fill: var(--ai-surface);
+    stroke: var(--ai-border-strong);
+    stroke-width: 1;
+  }
+  .fd-node-heart rect {
+    stroke: var(--ai-accent);
+    stroke-width: 1.5;
+  }
+  .fd-dot {
+    fill: var(--ai-accent);
+  }
+  .fd-node-n {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .fd-node-label {
+    fill: var(--ai-ink);
+    font-family: var(--ai-font-sans);
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .fd-node-sub {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 12.5px;
+  }
+
+  /* Wires */
+  .fd-wire-base {
+    stroke: var(--ai-border);
+    stroke-width: 1.5;
+  }
+  .fd-wire {
+    stroke: var(--fd-flow);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 7;
+    opacity: 0.95;
+    animation: fd-flow 0.9s linear infinite;
+  }
+  .fd-wire-dashed {
+    stroke-dasharray: 2 5;
+    opacity: 0.7;
+  }
+  @keyframes fd-flow {
+    to {
+      stroke-dashoffset: -10;
+    }
+  }
+  .fd-wire-label {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 11.5px;
+  }
+
+  /* Cross-cutting foundation */
+  .fd-tie {
+    stroke: var(--ai-border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+    stroke-linecap: round;
+  }
+  .fd-foundation-frame {
+    fill: var(--ai-surface-2);
+    stroke: var(--ai-border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+  .fd-foundation-kicker {
+    fill: var(--ai-accent-text);
+    font-family: var(--ai-font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fd-foundation-caption {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 11.5px;
+  }
+  .fd-foundation-box rect {
+    fill: var(--ai-surface);
+    stroke: var(--ai-border-strong);
+    stroke-width: 1;
+  }
+  .fd-foundation-label {
+    fill: var(--ai-ink);
+    font-family: var(--ai-font-sans);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .fd-foundation-sub {
+    fill: var(--ai-ink-muted);
+    font-family: var(--ai-font-mono);
+    font-size: 11.5px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fd-wire {
+      animation: none;
+    }
+  }
+</style>

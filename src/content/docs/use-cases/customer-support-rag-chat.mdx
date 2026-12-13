@@ -1,21 +1,25 @@
 ---
 title: Customer-support / RAG chat agent
-description: Recommended single-provider and best-of-breed stacks for a grounded, low-latency support agent that must not hallucinate or leak PII.
+description: Illustrative single-vendor and multi-vendor architectures for a grounded, low-latency support agent with PII and hallucination guardrails.
 ---
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-*Grounded answers over your docs, low latency, moderate volume, must not hallucinate or leak PII.*
+*Grounded answers over your docs, low latency, moderate volume, with PII and hallucination guardrails.*
 
-**Anchor primitive:** RAG + guardrails.
+**Anchor primitive:** RAG and guardrails.
 
-## Recommended stacks
+## Illustrative architectures
 
-- **Single-provider:** Google Cloud (Vertex AI Search + Gemini Flash + Agent Engine + Model Armor)
-  or Azure (Foundry + AI Search + Content Safety). Turnkey RAG, guardrails, and tracing in one bill.
-- **Best-of-breed:** **Cohere Embed/Rerank + Pinecone** for retrieval, **Anthropic/OpenAI** for
-  generation, **LlamaIndex** for ingestion, **Langfuse** for eval, **Cloudflare/Vercel** for
-  hosting, **Llama Guard** for moderation.
+These are example compositions drawn from the directory, not endorsements. Any provider covering
+the same primitives can substitute for a given slot.
+
+- **Single-vendor example:** Google Cloud (Vertex AI Search + Gemini Flash + Gemini Enterprise Agent
+  Platform / Agent Runtime + Model Armor) or Microsoft Azure (Foundry + AI Search + Content Safety)
+  bundle managed RAG, guardrails, and tracing in one account.
+- **Multi-vendor example:** **Cohere Embed/Rerank + Pinecone** (or Weaviate) for retrieval,
+  **Anthropic or OpenAI** for generation, **LlamaIndex** for document ingestion, **Langfuse** for
+  evals, **Cloudflare or Vercel** for hosting, and **Llama Guard** for moderation.
 
 ```mermaid
 flowchart LR
@@ -28,14 +32,14 @@ flowchart LR
     A --> O["Observe: Langfuse"]
 ```
 
-## Why
+## Workload considerations
 
-Support agents live or die on retrieval quality (Cohere Rerank) and trustworthiness (guardrails +
-citations). They are latency-sensitive but rarely long-running, so durability and sandboxing matter
-less.
+Support agents depend on retrieval quality (embeddings, reranking, and citations) and output safety
+(PII filtering and policy guardrails). They are latency-sensitive but rarely long-running, so
+durable execution and code sandboxes are usually secondary.
 
 <LinkCard
   title="customer-service-agent skill"
-  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/customer-service-agent"
-  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+  href="/skills/"
+  description="Install the customer-service-agent skill via npx aistacks install customer-service-agent."
 />

@@ -1,13 +1,14 @@
 ---
 title: E2B
-description: The canonical secure code sandbox, Firecracker microVMs for running AI-generated or untrusted code, framework-agnostic and open source.
+description: Open-source Firecracker microVM sandboxes for running AI-generated or untrusted code, framework-agnostic and open source.
 providerType: primitive
 owns: Secure compute & sandboxing
 position: Open-source infrastructure for running AI-generated/untrusted code in Firecracker microVM sandboxes (each gets its own kernel and KVM hardware isolation), boots in well under a second, controllable via Python/JS SDKs.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://e2b.dev/pricing
 primitives:
-  sandbox: 3
+  sandbox: ga
+  identity: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -22,26 +23,30 @@ boots in well under a second, controllable via Python/JS SDKs.
 
 ## Where it plugs in
 
-LLM/framework-agnostic: the go-to sandbox for OpenAI, Anthropic, CrewAI (which explicitly
-recommends it), smolagents, and custom loops. Code Interpreter SDK (stateful sessions, streamed
+LLM- and framework-agnostic; integrates with OpenAI, Anthropic, CrewAI (whose docs point to E2B and Modal), smolagents, and custom loops. Code Interpreter SDK (stateful sessions, streamed
 stdout/charts), Desktop Sandbox (GUI computer-use), custom templates (prebuilt MCP servers),
-pause/resume persistence (filesystem + full memory state), and an E2B MCP server.
+pause/resume persistence (filesystem + full memory state), **E2B Secrets** (egress-proxy header
+injection keeping credentials out of sandbox filesystems), **Workload Identity** (GA Nov 2026,
+short-lived signed JWT-SVID tokens for sandbox-to-backend auth on Cloud and BYOC), and an E2B MCP
+server.
 
 ## Cost
 
-*As of June 2026.* Hobby free (one-time $100 credit, 1h max session, 20 concurrent); Pro $150/mo
-(24h sessions, 100 concurrent, expandable to ~1,100). Compute ~$0.000014/s per vCPU
-(~$0.0504/vCPU-hr) + RAM $0.0000045/GiB/s; storage billed separately.
+*As of December 2026, confirmed.* Hobby free (one-time $100 credit, 1h max session, 20 concurrent,
+10 GiB free disk); Pro $150/mo (compute billed separately; 24h sessions, 100 concurrent expandable
+to 1,100, 20 GiB free disk). Compute billed per second only while running: ~$0.000014/s per vCPU
+(~$0.0504/vCPU-hr) + RAM $0.0000045/GiB/s (~$0.0162/GiB-hr); storage beyond free tier billed
+separately.
 
 ## Pitfalls
 
 - Session length plan-capped (1h Hobby / 24h Pro); default timeout is a short 5 minutes and must be
   extended (state lost on timeout unless auto-pause).
-- Concurrency caps; RAM bounded 512 MiB–8 GiB, ≤8 vCPU.
-- A sandbox primitive only, no LLM/runtime/memory/RAG/guardrails.
+- Concurrency caps; standard sandboxes are bounded at up to 8 vCPU and 8 GiB RAM (Pro can request up
+  to 32 vCPU and 32 GiB RAM via support).
+- A sandbox primitive (plus sandbox workload identity/secrets), no LLM/runtime/memory/RAG/guardrails.
 - Paused sandboxes still accrue storage cost.
 
----
 
-E2B is the portable default for the [coding-agent stack](/use-cases/coding-agent/). Compare it with
+E2B appears as a sandbox option in the [coding-agent architecture example](/use-cases/coding-agent/). Compare it with
 Modal Sandboxes and Fly Sprites in the [per-primitive comparison](/compare/#5--secure-compute--sandboxing).

@@ -1,18 +1,25 @@
 ---
 title: Indie / solo-dev fast-to-ship agent
-description: Recommended single-provider and lean best-of-breed stacks for a solo developer who needs to ship this week with near-zero idle cost.
+description: Illustrative single-vendor and lean multi-vendor architectures for a solo developer optimizing for minimal setup and low idle cost.
 ---
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-*One developer, ship this week, keep idle cost near zero, minimize moving parts.*
+*One developer or small team, minimal moving parts, and low idle cost.*
 
-**Anchor primitive:** batteries-included, idle-cheap platform.
+**Anchor primitive:** batteries-included, idle-cheap compute.
 
-## Recommended stacks
+## Illustrative architectures
 
-- **Single-provider:** **Vercel** (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) or **Supabase** (Postgres + pgvector + Edge Functions + Queues + Auth), one account, batteries included.
-- **Best-of-breed (still lean):** **Vercel AI Gateway** (one key to all models) + **AI SDK** loop + **Supabase** for memory/RAG/auth + **E2B** if it runs code + **Langfuse** free tier for traces.
+These are example compositions drawn from the directory, not endorsements. Any provider covering
+the same primitives can substitute for a given slot.
+
+- **Single-vendor example:** **Supabase** (Postgres + pgvector + Edge Functions + Queues + Auth) or
+  **Vercel** (AI SDK + AI Gateway + Fluid compute + Sandbox + Workflows) consolidate most primitives
+  under one account.
+- **Lean multi-vendor example:** **Vercel AI Gateway** (one key across models) + **AI SDK** loop +
+  **Supabase** for Postgres/pgvector memory and auth, adding **E2B** when code execution is required
+  and **Langfuse**'s free tier for traces.
 
 ```mermaid
 flowchart LR
@@ -23,14 +30,14 @@ flowchart LR
     V --> O["Langfuse (free tier)"]
 ```
 
-## Why
+## Workload considerations
 
-Solo developers optimize for time-to-ship and idle-cheap billing. Vercel's AI SDK + AI Gateway + Fluid
-compute (active-CPU billing) and Supabase's all-in-Postgres backend minimize integration work and idle
-cost; reach for E2B/Langfuse only when needed.
+Small teams typically optimize for few moving parts and usage-based billing with low idle cost.
+Active-CPU or scale-to-zero runtimes and consolidated Postgres backends reduce operational overhead,
+leaving dedicated sandboxes or observability as opt-in additions when needed.
 
 <LinkCard
   title="indie-fast-ship-agent skill"
-  href="https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/applications/indie-fast-ship-agent"
-  description="Install the constrained agent skill that emits this stack and the reasoning behind it."
+  href="/skills/"
+  description="Install the indie-fast-ship-agent skill via npx aistacks install indie-fast-ship-agent."
 />

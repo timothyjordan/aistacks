@@ -8,6 +8,7 @@
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
+import Analytics from './Analytics.astro';
 
 // Route-derived agent-readability tags: a link to this page's Markdown mirror
 // and a JSON-LD block. `starlightRoute.entry` is the content entry (id = slug).
@@ -17,6 +18,12 @@ const slug = entry?.id ?? '';
 const base = Astro.site?.href.replace(/\/$/, '') ?? 'https://aistacks.dev';
 const mdHref = slug ? `${base}/${slug}.md` : null;
 const canonical = slug ? `${base}/${slug}/` : `${base}/`;
+const ogImage = `${base}/og-image.png`;
+const ogImageAlt =
+  'AI Stacks: the agent-readable directory of cloud building blocks for AI agents';
+const headItems = route?.head ?? [];
+const hasMeta = (attr: 'name' | 'property', value: string) =>
+  headItems.some((item) => item.tag === 'meta' && item.attrs?.[attr] === value);
 const dateModified = (
   entry?.data.lastVerified ? new Date(entry.data.lastVerified) : new Date()
 ).toISOString();
@@ -57,11 +64,18 @@ const jsonLd = JSON.stringify({
 ---
 
 <Default><slot /></Default>
+{!hasMeta('property', 'og:image') && <meta property="og:image" content={ogImage} />}
+{!hasMeta('property', 'og:image:width') && <meta property="og:image:width" content="1200" />}
+{!hasMeta('property', 'og:image:height') && <meta property="og:image:height" content="630" />}
+{!hasMeta('property', 'og:image:alt') && <meta property="og:image:alt" content={ogImageAlt} />}
+{!hasMeta('name', 'twitter:card') && <meta name="twitter:card" content="summary_large_image" />}
+{!hasMeta('name', 'twitter:image') && <meta name="twitter:image" content={ogImage} />}
 {mdHref && <link rel="alternate" type="text/markdown" href={mdHref} />}
 <script type="application/ld+json" set:html={jsonLd} />
 <Font cssVariable="--font-newsreader" preload />
 <Font cssVariable="--font-plex-sans" preload />
 <Font cssVariable="--font-plex-mono" />
+<Analytics />
 
 {/* Restore the collapsed-sidebar preference before paint to avoid a flash. */}
 <script is:inline>

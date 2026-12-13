@@ -1,72 +1,75 @@
 /**
- * Structural regression test for the Claude Code plugin marketplace layout.
+ * Structural regression test for the flattened skills layout and plugin manifests.
  *
- * Oracle is the plugin-marketplace spec, NOT generate-skills.ts: for the sparse
- * `git-subdir` source to fetch only the plugin (not the whole Astro monorepo),
- * (a) the marketplace manifest must stay at the repo-root .claude-plugin/ so
- * `/plugin marketplace add timothyjordan/aistacks` resolves it, (b) the plugin
- * `source` must be a git-subdir object pointing at the `plugin/` subdir, and
- * (c) that subdir must be a self-contained plugin (its own .claude-plugin/
- * plugin.json plus skills/). This guards against regressing the relocation
- * (e.g. reverting `source` to "./" or moving skills back to the repo root).
+ * Oracle is the alignment spec: all skills live directly under skills/<name>/SKILL.md
+ * with a clean Apache-2.0 skills/LICENSE, root plugin.json, root .claude-plugin/plugin.json,
+ * and root .claude-plugin/marketplace.json pointing at "./", with no legacy plugin/
+ * or commands/ directories.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertUniqueSkillNames, buildSkillsLicenseText } from '../scripts/generate-skills.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (p: string) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 
-describe('plugin marketplace layout (git-subdir)', () => {
-  it('keeps the marketplace manifest at the repo root .claude-plugin/', () => {
+describe('flattened skills layout and plugin manifests', () => {
+  it('writes root plugin.json, .claude-plugin/plugin.json, and .claude-plugin/marketplace.json', () => {
+    expect(existsSync(join(ROOT, 'plugin.json'))).toBe(true);
+    expect(existsSync(join(ROOT, '.claude-plugin', 'plugin.json'))).toBe(true);
     expect(existsSync(join(ROOT, '.claude-plugin', 'marketplace.json'))).toBe(true);
-  });
 
-  it('exposes exactly one plugin sourced via a sparse git-subdir at plugin/', () => {
+    const rootPlugin = readJson('plugin.json');
+    const claudePlugin = readJson('.claude-plugin/plugin.json');
     const mp = readJson('.claude-plugin/marketplace.json');
-    expect(Array.isArray(mp.plugins)).toBe(true);
+
+    expect(rootPlugin.name).toBe('aistacks');
+    expect(claudePlugin.name).toBe('aistacks');
     expect(mp.plugins).toHaveLength(1);
-    const { source } = mp.plugins[0];
-    // Must be the object form, not the old relative "./" string that dragged the
-    // whole repo.
-    expect(typeof source).toBe('object');
-    expect(source).toMatchObject({
-      source: 'git-subdir',
-      url: 'timothyjordan/aistacks',
-      path: 'plugin',
-    });
+    expect(mp.plugins[0]).toMatchObject({ name: 'aistacks', source: './' });
   });
 
-  it('makes plugin/ a self-contained plugin (its own plugin.json)', () => {
-    expect(existsSync(join(ROOT, 'plugin', '.claude-plugin', 'plugin.json'))).toBe(true);
-    const plugin = readJson('plugin/.claude-plugin/plugin.json');
-    expect(plugin.name).toBe('aistacks-skills');
-    // The marketplace entry and the plugin manifest must agree on the name.
-    expect(readJson('.claude-plugin/marketplace.json').plugins[0].name).toBe(plugin.name);
-  });
-
-  it('discovers every skill under plugin/skills/<family>/<name>/SKILL.md', () => {
-    const skillsRoot = join(ROOT, 'plugin', 'skills');
-    expect(existsSync(skillsRoot)).toBe(true);
-    const skillDirs = readdirSync(skillsRoot, { withFileTypes: true })
-      .filter((f) => f.isDirectory())
-      .flatMap((family) =>
-        readdirSync(join(skillsRoot, family.name), { withFileTypes: true })
-          .filter((s) => s.isDirectory())
-          .map((s) => join(skillsRoot, family.name, s.name, 'SKILL.md')),
-      );
-    expect(skillDirs.length).toBeGreaterThan(0);
-    for (const f of skillDirs) expect(existsSync(f)).toBe(true);
-    // The marketplace description advertises the skill count; keep it honest.
+  it('discovers all 27 skills directly under skills/<name>/SKILL.md with no family nesting', () => {
+    const skillsRoot = join(ROOT, 'skills');
+    const entries = readdirSync(skillsRoot, { withFileTypes: true });
+    const skillDirs = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+    expect(skillDirs.length).toBeGreaterThanOrEqual(27);
+    for (const name of skillDirs) {
+      expect(existsSync(join(skillsRoot, name, 'SKILL.md'))).toBe(true);
+    }
+    expect(skillDirs).toContain('define-agent-stack');
     const advertised = Number(
       /(\d+) agent skills/.exec(readJson('.claude-plugin/marketplace.json').plugins[0].description)?.[1],
     );
     expect(skillDirs.length).toBe(advertised);
   });
 
-  it('leaves no stale plugin content at the repo root', () => {
-    expect(existsSync(join(ROOT, 'skills'))).toBe(false);
-    expect(existsSync(join(ROOT, '.claude-plugin', 'plugin.json'))).toBe(false);
+  it('ships a clean Apache-2.0-only skills/LICENSE without CC-BY-SA or ODbL footers', () => {
+    const text = readFileSync(join(ROOT, 'skills', 'LICENSE'), 'utf8');
+    expect(text).toContain('Apache License');
+    expect(text).toContain('Version 2.0, January 2004');
+    expect(text).toContain('Copyright 2026 Timothy Jordan and the AI Stacks contributors.');
+    expect(text).not.toMatch(/CC-BY-SA|ODbL/i);
+  });
+
+  it('leaves no legacy plugin/ or commands/ directories', () => {
+    expect(existsSync(join(ROOT, 'plugin'))).toBe(false);
+    expect(existsSync(join(ROOT, 'commands'))).toBe(false);
+  });
+
+  it('throws on duplicate skill slugs across generated and static skills (Review Focus 1)', () => {
+    expect(() => assertUniqueSkillNames(['build-on-aws', 'define-agent-stack', 'build-on-aws'])).toThrow(
+      /duplicate skill name.*build-on-aws/i,
+    );
+  });
+
+  it('strips the repo-wide multi-license footer when building skills/LICENSE', () => {
+    const rootLicense = readFileSync(join(ROOT, 'LICENSE'), 'utf8');
+    const clean = buildSkillsLicenseText(rootLicense);
+    expect(clean).toContain('Apache License');
+    expect(clean).toContain('Copyright 2026 Timothy Jordan and the AI Stacks contributors.');
+    expect(clean).not.toMatch(/CC-BY-SA|ODbL/i);
   });
 });

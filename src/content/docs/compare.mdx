@@ -1,209 +1,176 @@
 ---
 title: Compare providers
-description: The coverage map, the self-sufficiency matrix, and the strongest pick per primitive across platforms and canonical providers.
+description: An alphabetical capability matrix of 15 platforms across the 12 primitives, plus a neutral per-primitive breakdown of specialist and platform offerings.
 ---
 
 import CoverageMap from '../../components/CoverageMap.astro';
-import SelfSufficiencyMatrix from '../../components/SelfSufficiencyMatrix.astro';
 
-This page answers two questions: *if you built the entire agent on one platform, how far would it
-get you?* (the atomic comparison) and *if you are not locked in, who is best at each primitive?*
-(the mix-and-match comparison). Both tables are generated from each provider page's frontmatter, so
-they never drift from the pages themselves.
+This page maps two views of the directory: what each **platform** offers across all 12 primitives
+(the capability matrix) and which **specialist and platform providers** cover each individual
+primitive. The matrix is generated directly from provider page frontmatter and sorted
+alphabetically, with no numeric scores or rankings.
 
-## Coverage map
+## Capability matrix
 
-How far each end-to-end platform gets you across the 12 primitives:
+Factual availability and maturity across all 15 platforms (sorted A to Z):
 
 <CoverageMap type="platform" />
 
-## Atomic comparison: one provider, end-to-end
-
-The scores are an analyst heuristic (0 = not offered, 1 = preview/partner, 2 = GA but
-partial/adjacent, 3 = strong first-party GA), summed to a **self-sufficiency score out of 36**. A
-high score means "you can build the whole thing here"; it does **not** mean "best in class at any
-one primitive" (that is the per-primitive comparison below).
-
-<SelfSufficiencyMatrix type="platform" />
-
 ### Reading the matrix
 
-- **The three hyperscalers (AWS, GCP, Azure) plus Cloudflare and Snowflake can genuinely build the
-  whole agent in one place.** They cluster at 32–35. The differences are about *philosophy*, not
-  coverage: AWS is the most modular, GCP the most vertically integrated around Gemini + IAM, Azure
-  the most enterprise-identity-centric, Cloudflare the most edge-native and idle-cheap, Snowflake the
-  most data-perimeter-bound.
-- **The model labs (OpenAI, Anthropic) are deep but not self-sufficient.** Best models, agent loop,
-  hosted tools, sandboxes, and guardrails, but **neither hosts your agent process**, and both are
-  thin on identity and triggers. You always pair them with a compute/hosting layer.
-- **The PaaS/compute providers (Supabase, Modal, Fly, Render) score low on purpose.** They are the
-  substrate, not agent platforms. Their low totals hide best-in-class strength on one or two
-  primitives (Fly/Modal sandboxes, Supabase memory/RAG-in-Postgres, Render/Supabase durable plumbing).
+Platforms in this directory fall into three broad architectural shapes, reflecting different design
+goals rather than a hierarchy:
 
-```mermaid
-quadrantChart
-    title Self-sufficiency vs. specialization
-    x-axis "Specialist primitive" --> "Whole-stack platform"
-    y-axis "Lower coverage" --> "Higher coverage"
-    quadrant-1 "Do-it-all clouds"
-    quadrant-2 "Deep but partial"
-    quadrant-3 "Substrate"
-    quadrant-4 "Broad PaaS"
-    AWS: [0.9, 0.95]
-    Google Cloud: [0.88, 0.95]
-    Cloudflare: [0.82, 0.92]
-    Azure: [0.85, 0.9]
-    Snowflake: [0.8, 0.88]
-    Vercel: [0.72, 0.8]
-    Databricks: [0.78, 0.77]
-    OpenAI: [0.45, 0.7]
-    Anthropic: [0.4, 0.56]
-    DigitalOcean: [0.62, 0.64]
-    Supabase: [0.5, 0.64]
-    Hugging Face: [0.42, 0.58]
-    Modal: [0.2, 0.42]
-    Fly.io: [0.18, 0.45]
-    Render: [0.22, 0.39]
-```
+- **Broad cloud and data platforms** (AWS, Cloudflare, Databricks, Google Cloud, Microsoft Azure,
+  Snowflake) offer native services across most of the 12 primitives. They differ mainly in operating
+  model: modular independently usable services (AWS), vertical Gemini + IAM integration (Google
+  Cloud), Entra and Microsoft 365 integration (Azure), edge Durable Objects (Cloudflare), or
+  in-perimeter warehouse governance (Databricks, Snowflake).
+- **Model lab platforms** (Anthropic, OpenAI) provide models, agent loops, hosted tools, and
+  sandboxes, while leaving process hosting, scheduling, and enterprise identity layers to external
+  infrastructure (or beta runtimes).
+- **Compute and backend substrates** (DigitalOcean, Fly.io, Hugging Face, Modal, Render, Supabase,
+  Vercel) intentionally focus on a subset of primitives such as microVM sandboxes, serverless GPUs,
+  Postgres/pgvector backends, or frontend/edge runtimes, expecting teams to pair them with external
+  models or specialized services.
 
-### The honest verdict
+Choosing a single platform consolidates billing, networking, and identity under one vendor;
+combining multiple providers lets teams match each primitive to specific latency, open-source, data
+residency, or pricing constraints.
 
-No single provider is best at everything, and the highest-coverage platforms are rarely best-in-class
-at any individual primitive. A whole-stack hyperscaler buys you **governance, one bill, and one
-identity model**; a best-of-breed assembly buys you **the best memory, the fastest inference, the
-deepest observability**.
+## Providers by primitive
 
-## Per-primitive comparison (mix-and-match)
-
-If you are not locked to one provider, pick the best supplier for each primitive and wire them
-together (MCP and OpenAI-compatible APIs make this practical).
+For each primitive, providers below are listed **Specialists** first, then **Platforms**, sorted
+alphabetically within each group, noting what each offers and where its architecture focuses.
 
 ### 1 · Model / LLM access
 
-| Choice | Best for |
-|---|---|
-| **OpenAI / Anthropic** | Frontier reasoning, hosted tools, agent-native APIs |
-| **Groq** | Lowest latency (300–1,000+ tok/s) for open models |
-| **Together AI** | Widest open-model catalog + fine-tuning at scale |
-| **Mistral** | EU data residency, open-weight + commercial, OCR |
-| **Cohere** | Enterprise RAG (Command + best-in-class Embed/Rerank) |
-| **AI Gateway (Vercel) / Inference Providers (HF) / OpenRouter** | One key, many providers, failover, no lock-in |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Cohere** *(specialist)* | Command A generative family, Embed 5, and Rerank 5 tuned for enterprise RAG and tool use; North for in-VPC deployment |
+| **Groq** *(specialist)* | Low-latency open-weight inference (300 to 1,000+ tok/s) on LPU hardware; OpenAI-compatible API with built-in browser search, Python code execution, and remote MCP tools |
+| **Mistral** *(specialist)* | Mistral Large 4 (1M context), Small 4, OCR 4, first-party fine-tuning, and EU data residency |
+| **Together AI** *(specialist)* | Serverless and dedicated inference for 200+ open-weight models plus LoRA, full, DPO, and RL fine-tuning |
+| **Anthropic** *(platform)* | Claude 5.x (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; up to 1M context), prompt caching, structured outputs; no customer fine-tuning |
+| **Hugging Face** *(platform)* | Inference Providers router across 200+ models and ~20 partner clouds; dedicated Endpoints and fine-tuning |
+| **Hyperscaler model catalogs** *(platforms)* | AWS Bedrock, Google Cloud Vertex AI (Gemini and Model Garden), and Microsoft Azure Foundry model catalogs with cloud IAM billing and regional data residency |
+| **OpenAI** *(platform)* | GPT-6 family (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`), multimodal, and Realtime audio via Responses API |
+| **Vercel AI Gateway** *(platform)* | Single OpenAI/Anthropic-compatible key routing across hundreds of models with failover and zero token markup |
 
 ### 2 · Agent runtime & orchestration
 
-| Choice | Best for |
-|---|---|
-| **LangGraph** | Graph control, durable state, the de facto OSS standard |
-| **OpenAI Agents SDK** | Simplest loop + handoffs, model-lab native |
-| **CrewAI** | Declarative role-based multi-agent teams |
-| **LlamaIndex Workflows** | Document/RAG-centric agent workflows |
-| **Hyperscaler runtimes (AgentCore/Agent Engine/Foundry)** | Managed hosting + the loop together |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **CrewAI** *(specialist)* | Opinionated Python framework for role-based multi-agent Crews and event-driven Flows, plus hosted CrewAI AMP |
+| **LangChain / LangGraph** *(specialist)* | Open-source graph runtime with checkpointers and HITL interrupts, plus managed LangSmith Deployment |
+| **LlamaIndex** *(specialist)* | Document-centric Workflows 1.0 / AgentWorkflow with context serialization |
+| **Cloudflare Agents SDK / Vercel AI SDK** *(platforms)* | Durable-Object-backed agent runtimes (Cloudflare) and TypeScript/JS `ToolLoopAgent` (Vercel) |
+| **Hyperscaler runtimes** *(platforms)* | AWS AgentCore Runtime/Harness, Google Cloud Gemini Enterprise Agent Platform (ADK + Agent Runtime), and Azure Foundry Agent Service combine hosting and loop execution |
+| **Model lab SDKs** *(platforms)* | OpenAI Agents SDK (Python/TS loop and handoffs) and Claude Agent SDK / Managed Agents (beta) |
 
 ### 3 · Tools & integrations
 
-| Choice | Best for |
-|---|---|
-| **MCP** | The portable protocol: write a tool once, use everywhere |
-| **Composio** | 1,000+ authenticated SaaS connectors, per-user OAuth handled |
-| **Workato** | Enterprise iPaaS: deep business-system connectors (SAP/Oracle/Workday) + recipes as skills |
-| **AgentCore Gateway (AWS)** | Turning existing APIs/Lambdas into MCP tools with governance |
-| **OpenAI connectors** | Quick Gmail/Drive/Calendar/Teams via OAuth |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Composio** *(specialist)* | 2,000+ authenticated SaaS toolkits with managed per-user OAuth and token refresh via SDKs or MCP |
+| **Model Context Protocol (MCP)** *(protocol)* | Open, vendor-neutral JSON-RPC protocol for exposing tools, resources, and prompts across hosts |
+| **Workato** *(specialist)* | Enterprise iPaaS with 1,000+ connectors (SAP, Oracle, Workday, Salesforce) exposed as governed MCP servers, skills, and recipes |
+| **Platform gateways & connectors** *(platforms)* | AWS AgentCore Gateway (APIs/Lambda to MCP), Azure Logic Apps as MCP, OpenAI OAuth connectors, and Databricks managed OAuth MCP |
 
 ### 4 · Long-running / durable execution
 
-| Choice | Best for |
-|---|---|
-| **Temporal** | The gold standard: language-agnostic, battle-tested, HITL |
-| **Cloudflare Workflows** | Edge-native durable execution, minutes-to-weeks |
-| **Vercel Workflows** | JS/TS/Python durable runs that pause for months |
-| **LangGraph checkpointers** | Durability tied to your agent graph |
-| **Render Workflows** | Simple durable tasks on a PaaS (beta) |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **LangGraph checkpointers** *(specialist)* | Graph-level state persistence and resume-after-failure tied to LangGraph nodes |
+| **Temporal** *(specialist)* | Open-source (MIT) and managed Cloud workflow engine with deterministic event-history replay and multi-language SDKs |
+| **AWS Step Functions / AgentCore Runtime** *(platform)* | Up to 8-hour serverless microVM sessions (14-day EC2-backed instances) plus Step Functions wait-for-callback HITL |
+| **Cloudflare Workflows** *(platform)* | Edge-native durable execution with persisted step state, retries, and `waitForEvent` pauses |
+| **Fly.io Sprites.dev** *(platform)* | VM-level copy-on-write checkpoints (~300 ms) and idle hibernation |
+| **Render Workflows** *(platform)* | Durable TS/Python tasks and Flows on a PaaS |
+| **Supabase Queues (`pgmq`)** *(platform)* | Postgres-native durable queues with visibility-timeout redelivery |
+| **Vercel Workflows** *(platform)* | Resumable JS/TS/Python workflows (`use workflow`/`use step`) that pause across minutes to months |
 
 ### 5 · Secure compute & sandboxing
 
-| Choice | Best for |
-|---|---|
-| **E2B** | The canonical sandbox: Firecracker microVMs, fast, OSS, framework-agnostic |
-| **Modal Sandboxes** | Sandbox + GPU + serverless compute in one |
-| **Fly.io Sprites** | Stateful checkpoint/restore sandboxes, scale-to-zero |
-| **Vercel / Cloudflare Sandboxes** | If you are already on that platform |
-| **OpenAI / Anthropic Code Interpreter** | Zero-setup if you only need Python execution |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **E2B** *(specialist)* | Open-source Firecracker microVMs (isolated kernel per sandbox), Python/JS SDKs, templates, and pause/resume |
+| **LangSmith Sandboxes** *(specialist)* | Isolated microVM code execution (GA across Cloud, BYOC, and self-hosted) paired with LangChain/LangGraph |
+| **Cloudflare Sandboxes** *(platform)* | Isolated per-agent containers with terminal, filesystem, snapshots, and Dynamic Workers V8 isolates |
+| **Fly.io Machines & Sprites.dev** *(platform)* | Hardware-isolated Firecracker micro-VMs and persistent stateful Linux sandboxes with L3/DNS egress rules |
+| **Hyperscaler sandboxes** *(platforms)* | AWS AgentCore Code Interpreter & Browser, Azure Foundry Code Interpreter & Browser Automation, and Google Cloud Code Execution sandbox & Computer Use |
+| **Modal Sandboxes** *(platform)* | Isolated Linux containers via Python SDK with optional GPU attachment, snapshots, and tunnels |
+| **Model lab sandboxes** *(platforms)* | OpenAI Code Interpreter (~20-min sessions) and Anthropic server-side code execution / Managed Agents sandboxes |
+| **Vercel Sandbox** *(platform)* | Ephemeral microVMs (1 to 32 vCPU, up to 64 GB RAM) with snapshots and exposed ports |
 
 ### 6 · State & memory
 
-| Choice | Best for |
-|---|---|
-| **Pinecone** | Managed serverless vectors at scale, zero ops |
-| **Weaviate** | Open-source/hybrid search + native per-tenant isolation |
-| **Mem0** | Drop-in long-term conversational memory (extract + recall) |
-| **Supabase (pgvector)** | Vectors next to relational data in one Postgres |
-| **Hyperscaler memory (AgentCore/Memory Bank)** | If you want it inside your cloud's governance |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Mem0** *(specialist)* | Dedicated conversational memory layer (OSS + Cloud) that extracts, stores, and retrieves per-user facts |
+| **Pinecone** *(specialist)* | Managed serverless vector database with namespaced multitenancy, hybrid search, and integrated inference |
+| **Weaviate** *(specialist)* | Open-source and cloud vector database with BM25F hybrid search and native per-tenant shard isolation |
+| **Platform memory stores** *(platforms)* | AWS AgentCore Memory, Google Cloud Memory Bank, Cloudflare Durable Objects (embedded SQLite + Vectorize), and Supabase Postgres (`pgvector`) |
 
 ### 7 · Knowledge / RAG
 
-| Choice | Best for |
-|---|---|
-| **LlamaIndex (+ LlamaParse)** | Best document parsing/ingestion + retrieval framework |
-| **Cohere Embed + Rerank** | Best-in-class retrieval quality components |
-| **Pinecone Assistant / Weaviate generative** | Managed RAG with citations |
-| **Cloudflare AI Search / Bedrock Knowledge Bases / Vertex AI Search** | Turnkey managed RAG inside a platform |
-| **Snowflake Cortex Search / Databricks Vector Search** | RAG over governed warehouse data |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Cohere Embed 5 & Rerank 5** *(specialist)* | Multimodal embeddings (Embed 5) and reranking (Rerank 5, 32k context) designed to pair with any vector database |
+| **LlamaIndex (+ LlamaParse)** *(specialist)* | Document ingestion/OCR across 130+ formats, structured extraction, and managed LlamaCloud indexes |
+| **Pinecone Assistant / Weaviate generative** *(specialists)* | Managed RAG endpoints with citations layered over each vendor's vector store |
+| **Cloud managed RAG** *(platforms)* | AWS Bedrock Knowledge Bases, Azure AI Search / File Search, Cloudflare AI Search, DigitalOcean Knowledge Bases, and Google Vertex AI Search |
+| **Warehouse-native RAG** *(platforms)* | Databricks AI Search (formerly Vector Search) / Genie Spaces and Snowflake Cortex Search / Cortex Analyst over governed warehouse data |
 
 ### 8 · Identity, auth & secrets
 
-| Choice | Best for |
-|---|---|
-| **AWS AgentCore Identity** | Dedicated agent/workload identity across IdPs |
-| **Azure Entra per-agent identity** | Enterprise SSO + per-agent identity + OBO |
-| **Databricks / Snowflake On-Behalf-Of** | Tools run with the *user's* exact data permissions |
-| **Composio** | Per-end-user OAuth/token lifecycle for tools |
-| **Supabase Auth + RLS / Vault** | App-level auth + row-scoped permissions + secrets |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Composio** *(specialist)* | Per-end-user OAuth and token-refresh lifecycle for third-party SaaS tool calls |
+| **E2B Workload Identity & Secrets** *(specialist)* | Short-lived JWT-SVID workload identity and egress-proxy secret injection keeping credentials out of sandbox filesystems |
+| **AWS AgentCore Identity** *(platform)* | Dedicated agent/workload identity integrating with Cognito, Okta, Entra, and Auth0 plus Secrets Manager |
+| **Azure Entra per-agent identity** *(platform)* | Per-agent Microsoft Entra identities, managed identities, Azure RBAC, and On-Behalf-Of flows |
+| **Databricks / Snowflake On-Behalf-Of** *(platforms)* | Tools execute inside the warehouse perimeter using the requesting user's exact RBAC and row/column policies |
+| **Google Cloud Agent Identity** *(platform)* | Cloud IAM identities with IAM Conditions for session-scoped access plus Secret Manager |
+| **Supabase Auth + RLS / Vault** *(platform)* | Application auth, Postgres Row Level Security, and encrypted SQL Vault secrets |
 
 ### 9 · Observability, eval & tracing
 
-| Choice | Best for |
-|---|---|
-| **Langfuse** | Best-of-breed OSS observability + evals, works with everything |
-| **Arize Phoenix** | Strong OSS tracing/eval (esp. with LlamaIndex) |
-| **LangSmith** | Tightest integration if you use LangGraph |
-| **Hyperscaler tracing (MLflow 3, App Insights, CloudWatch, Cloud Trace)** | If you want it inside your cloud |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Langfuse** *(specialist)* | Open-source (MIT) and Cloud tracing, cost/latency analytics, prompt management, datasets, and online/offline evals |
+| **LangSmith** *(specialist)* | Tracing, datasets, and evaluations tightly integrated with LangChain and LangGraph |
+| **Platform tracing & evals** *(platforms)* | AWS AgentCore Observability + Evaluations, Azure App Insights + evaluators, Databricks MLflow 3, Google Cloud Trace + Agent Evaluation, OpenAI Traces (hosted Evals retired in favor of Promptfoo), and Snowflake Cortex Agent evaluations |
 
 ### 10 · Guardrails & safety
 
-| Choice | Best for |
-|---|---|
-| **GCP Model Armor / Azure AI Content Safety** | Strongest standalone prompt-injection + PII + content |
-| **Bedrock Guardrails + AgentCore Policy** | Content filtering + deterministic tool authorization |
-| **OpenAI Guardrails (OSS) / Llama Guard / ShieldGemma** | Portable, model-agnostic moderation you self-host |
-| **Mistral Moderation (input-only)** | Quick EU-resident moderation |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Mistral Moderation** *(specialist)* | Input moderation endpoint with EU data residency |
+| **AWS Bedrock Guardrails + AgentCore Policy** *(platform)* | Content filtering, PII, contextual grounding, plus deterministic Cedar/NL pre-execution tool authorization |
+| **Azure AI Content Safety** *(platform)* | Content filters and prompt-injection/jailbreak checks (including cross-prompt XPIA) on I/O and memory writes |
+| **Cloudflare AI Gateway Guardrails** *(platform)* | Llama Guard 3 8B moderation and DLP profiles at the gateway layer |
+| **Google Cloud Model Armor** *(platform)* | Standalone prompt-injection, jailbreak, and DLP/PII inspection alongside Gemini content filters |
+| **OpenAI Guardrails & Moderation** *(platform)* | Open-source guardrails library (moderation, PII, jailbreak, hallucination) plus free Moderation API |
 
 ### 11 · Deployment, scaling & networking
 
-| Choice | Best for |
-|---|---|
-| **Cloudflare Workers** | Edge, near-zero cold start, idle-free hibernation |
-| **Modal** | Serverless GPU, scale-to-zero, per-second billing |
-| **Vercel Fluid compute** | Active-CPU billing ideal for idle-heavy agents |
-| **Fly.io Machines** | Global low-latency VMs, scale-to-zero |
-| **Render / hyperscaler runtimes** | Simple PaaS hosting / managed agent runtimes |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Cloudflare Workers** *(platform)* | Global edge V8 isolates, near-zero cold starts, and idle-free Durable Object hibernation |
+| **Fly.io Machines** *(platform)* | Global anycast Firecracker VMs with autostop/autostart scale-to-zero and per-second billing |
+| **Managed agent runtimes** *(platforms)* | AWS AgentCore Runtime, Azure Foundry endpoints, Databricks Apps, Google Agent Runtime, and Snowflake Snowpark Container Services |
+| **Modal** *(platform)* | Serverless Python functions and GPU autoscaling (scale-to-zero, per-second billing) |
+| **Render** *(platform)* | Git-driven PaaS web services, background workers, private networking, and managed Postgres |
+| **Vercel Fluid compute** *(platform)* | Serverless functions with instance reuse and Active-CPU billing (CPU pauses during I/O waits) |
 
 ### 12 · Triggers, events & scheduling
 
-| Choice | Best for |
-|---|---|
-| **Cloudflare** (Cron Triggers + Queues + per-agent scheduling) | Most complete first-party trigger set |
-| **Supabase** (pg_cron + Queues + Webhooks + Realtime) | Event-driven agents anchored in Postgres |
-| **AWS EventBridge / Azure Functions+Logic Apps** | Enterprise event buses + connectors |
-| **Composio Triggers / Workato** | Fire agents on SaaS/enterprise events (new email, commit, CDC on a record) |
-| **Temporal Schedules** | Cron tied to durable workflows |
+| Provider | Offering and distinguishing traits |
+| :--- | :--- |
+| **Composio Triggers** *(specialist)* | Webhook triggers fired by external SaaS events |
+| **Temporal Schedules** *(specialist)* | Cron and interval schedules tied directly to durable Temporal workflows |
+| **Workato** *(specialist)* | Polling, real-time webhook, scheduled, and change-data-capture triggers across enterprise systems |
+| **Cloud event buses & schedulers** *(platforms)* | AWS EventBridge/SQS, Azure Functions/Logic Apps, Cloudflare Cron/Queues/per-agent scheduling, Databricks Lakeflow Jobs, Google Cloud Scheduler/Eventarc, Hugging Face Jobs, Modal Cron/Period, Render Cron/Webhooks, Snowflake Tasks, Supabase `pg_cron`/Queues/Realtime, and Vercel Cron/Queues |
 
-### The mix-and-match takeaway
-
-A strong vendor-neutral assembly that recurs in practice: **a model aggregator** (route across
-OpenAI/Anthropic/Groq) + **LangGraph or the OpenAI Agents SDK** for the loop + **MCP/Composio** for
-tools + **E2B** for the sandbox + **Temporal** for durability + **Pinecone/Weaviate + Mem0** for
-memory + **Cohere/LlamaIndex** for RAG + **Langfuse** for observability, hosted on
-**Cloudflare/Vercel/Modal**. You trade one bill and one identity model for best-in-class on every axis.
-
-See the [use-case stacks](/use-cases/customer-support-rag-chat/) for these pieces assembled into six
-concrete recommendations.
+Explore how these pieces fit common workloads in [Use-case architectures](/use-cases/), or document your own stack choices in `AGENTS.md` with the [Install the skills](/skills/) guide.

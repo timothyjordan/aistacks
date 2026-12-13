@@ -1,12 +1,18 @@
 ---
 /**
- * CoverageMap: the report's §3 coverage map, generated from page frontmatter.
- * Rows are providers of the given `type`, columns are the 12 primitives, cells
- * are ● / ◐ / ○ derived from each page's `primitives` scores. Change a score on
- * a provider page and this table updates everywhere it is used.
+ * CoverageMap: alphabetical capability matrix generated from page frontmatter.
+ * Rows are providers of the given `type`, sorted A to Z. Columns are the 12
+ * primitives. Cells display factual availability/maturity symbols (● / ◐ / ○)
+ * with no numeric scores or rankings.
  */
 import { getCollection } from 'astro:content';
-import { PRIMITIVES, scoreSymbol, scoreLabel, rankBySelfSufficiency } from '../lib/scoring';
+import {
+  PRIMITIVES,
+  coverageSymbol,
+  coverageLabel,
+  sortAlphabetically,
+  shortName,
+} from '../lib/taxonomy';
 
 interface Props {
   /** Which provider set to render. Defaults to platforms. */
@@ -15,11 +21,11 @@ interface Props {
 const { type = 'platform' } = Astro.props;
 
 const entries = await getCollection('docs', (e) => e.data.providerType === type);
-const providers = rankBySelfSufficiency(
+const providers = sortAlphabetically(
   entries.map((e) => ({
     slug: e.id,
     title: e.data.title,
-    shortName: e.data.title.split(': ')[0],
+    shortName: shortName(e.data.title),
     href: `/${e.id}/`,
     primitives: e.data.primitives ?? {},
   })),
@@ -42,12 +48,13 @@ const providers = rankBySelfSufficiency(
               <a href={provider.href}>{provider.shortName}</a>
             </th>
             {PRIMITIVES.map((p) => {
-              const score = provider.primitives[p.key];
-              const symbol = scoreSymbol(score);
+              const maturity = provider.primitives[p.key];
+              const symbol = coverageSymbol(maturity);
+              const label = coverageLabel(maturity);
               return (
-                <td data-symbol={symbol} title={`${p.label}: ${scoreLabel(score)}`}>
+                <td data-symbol={symbol} title={`${p.label}: ${label}`}>
                   <span aria-hidden="true">{symbol}</span>
-                  <span class="sr-only">{scoreLabel(score)}</span>
+                  <span class="sr-only">{label}</span>
                 </td>
               );
             })}
@@ -58,8 +65,8 @@ const providers = rankBySelfSufficiency(
   </table>
 </div>
 <p class="coverage-legend">
-  <strong>●</strong> strong first-party · <strong>◐</strong> partial / preview / adjacent ·
-  <strong>○</strong> not offered (bring your own)
+  <strong>●</strong> first-party GA · <strong>◐</strong> partial, preview, or partner ·
+  <strong>○</strong> not offered (bring your own) · sorted alphabetically
 </p>
 
 <style>

@@ -3,22 +3,22 @@ title: "Supabase: Postgres / pgvector / Edge Functions"
 description: "An open-source Postgres backend-as-a-service where the whole agent backend lives inside Postgres plus Deno Edge Functions: pgvector for RAG, Queues and Cron for durable jobs, Auth and Vault for identity."
 providerType: platform
 position: An open-source Postgres backend-as-a-service where the whole agent backend lives inside Postgres plus Deno Edge Functions; not an LLM provider and no agent-loop framework or untrusted-code sandbox.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://supabase.com/pricing
 skill: build-on-supabase
 primitives:
-  model: 1
-  runtime: 0
-  tools: 2
-  durable: 3
-  sandbox: 0
-  memory: 3
-  rag: 3
-  identity: 3
-  observability: 2
-  guardrails: 0
-  deploy: 3
-  triggers: 3
+  model: preview
+  runtime: none
+  tools: partial
+  durable: ga
+  sandbox: none
+  memory: ga
+  rag: ga
+  identity: ga
+  observability: partial
+  guardrails: none
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -33,20 +33,20 @@ import LastVerified from '../../../components/LastVerified.astro';
 |---|---|:--:|
 | Model / LLM access | No hosted LLM catalog. Built-in `gte-small` embedding model (384-dim, English, 512-token); open LLM inference is self-hosted (Ollama/Llamafile); real generation = call external APIs | preview |
 | Runtime & orchestration | **None native.** Edge Functions (Deno/TS) are where you run your own orchestration or a third-party framework | none |
-| Tools & integrations | Tools = your Edge Function / Postgres function code; pg_net for outbound HTTP. No hosted tool catalog or MCP product | GA |
+| Tools & integrations | Tools = your Edge Function / Postgres function code; pg_net for outbound HTTP; official **Supabase MCP Server** (scoped access, elicitations) for coding agents and custom authenticated MCP servers hosted on Edge Functions. No hosted third-party tool catalog | GA |
 | Durable execution | **Supabase Queues** (pgmq): durable Postgres-native queue, guaranteed delivery, visibility-timeout redelivery + pg_cron + Edge Function background tasks. No built-in HITL/checkpointing primitive | GA |
 | Secure compute / sandbox | **None**: Edge Functions run your trusted code in a Deno isolate, not positioned for arbitrary model-generated code | none |
 | State & memory | Postgres is the durable store for thread state + long-term memory; **pgvector** (HNSW/IVFFlat) for semantic memory alongside relational data | GA |
-| Knowledge / RAG | pgvector + an **Automatic Embeddings** pipeline (triggers + pgmq + pg_cron + pg_net + Edge Functions keep embeddings in sync). No turnkey knowledge-base product | GA |
+| Knowledge / RAG | pgvector + an **Automatic Embeddings** pipeline (triggers + pgmq + pg_cron + pg_net + Edge Functions keep embeddings in sync); **Vector Buckets** (alpha, S3-backed vector storage). No turnkey knowledge-base product | GA |
 | Identity, auth & secrets | **Supabase Auth** (JWT, OTP/magic-link/social/SSO/MFA) + **Row Level Security** for scoped per-row permissions; **Vault** (libsodium) for encrypted secrets via SQL | GA |
-| Observability & eval | Logflare Logs & Analytics across all services; per-invocation function logs; Metrics API + Log Drains/OTel export. No agent-specific eval/trace tooling | GA |
+| Observability & eval | Logflare Logs & Analytics across all services plus **Connected Logs** (cross-service trace IDs); per-invocation function logs; Metrics API + Log Drains/OTel export. No agent-specific eval tooling | GA |
 | Guardrails & safety | **None**: only RLS authorization + whatever you implement | none |
 | Deployment & scaling | Managed Postgres (hourly compute Micro→16XL) + globally distributed Edge Functions (auto-scale). DB compute is a fixed size you pick (auto-scale compute is Enterprise-only) | GA |
 | Triggers & scheduling | **Supabase Cron** (pg_cron, every-second to yearly), Queues (pgmq), Database Webhooks/triggers + pg_net, Realtime over WebSockets | GA |
 
 ## Cost
 
-*As of June 2026, confirmed.* Per-project subscription + usage. Free $0 (500K Edge Function invocations, 500 MB DB); Pro $25/mo (incl. $10 compute credit + 2M invocations, then $2/1M; 8 GB disk then $0.125/GB); Team $599/mo; compute instances ~$10 (Micro) to $3,730/mo (16XL). pgvector/Queues/Cron/Auth/Vault have no separate charge (they run in your Postgres compute).
+*As of December 2026, confirmed.* Per-project subscription + usage. Free $0 (500K Edge Function invocations, 500 MB DB); Pro $25/mo (incl. $10 compute credit + 2M invocations, then $2/1M; 8 GB disk then $0.125/GB); Team $599/mo; compute instances ~$10 (Micro) to $3,730/mo (16XL). pgvector/Queues/Cron/Auth/Vault have no separate charge (they run in your Postgres compute).
 
 ## Pitfalls
 
@@ -55,8 +55,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 3. DB compute doesn't auto-scale on Pro/Team. Spikes need manual resizing.
 4. Vault decrypted-view grants plaintext to anyone with the SQL privilege. RLS/role hygiene is essential.
 
----
 
-Building only on Supabase? Install the **[`build-on-supabase`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-supabase)**
-agent skill, which constrains an agent to Supabase primitives and names what you must bring yourself.
-Want to mix Supabase with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Supabase? Install the [`build-on-supabase`](/skills/) skill to scope an agent to Supabase primitives and surface gaps.
+Combining Supabase with other providers? See the [per-primitive comparison](/compare/).

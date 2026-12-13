@@ -1,0 +1,7 @@
+{
+  "name": "aistacks",
+  "version": "0.1.0",
+  "description": "27 scoped agent skills and a guided stack composer mapping AI agent stacks across cloud and specialist providers.",
+  "homepage": "https://aistacks.dev",
+  "repository": "https://github.com/timothyjordan/aistacks"
+}

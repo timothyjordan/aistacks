@@ -3,29 +3,29 @@ title: "Modal: serverless GPU compute"
 description: A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, and Sandboxes for running untrusted/LLM-generated code.
 providerType: platform
 position: A Python-native serverless cloud for compute-heavy work, centered on Functions, GPU compute, and Sandboxes for untrusted/LLM-generated code; infrastructure, not an agent framework.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://modal.com/pricing
 skill: build-on-modal
 primitives:
-  model: 1
-  runtime: 0
-  tools: 0
-  durable: 1
-  sandbox: 3
-  memory: 1
-  rag: 0
-  identity: 2
-  observability: 1
-  guardrails: 0
-  deploy: 3
-  triggers: 3
+  model: preview
+  runtime: none
+  tools: none
+  durable: preview
+  sandbox: ga
+  memory: preview
+  rag: none
+  identity: partial
+  observability: preview
+  guardrails: none
+  deploy: ga
+  triggers: ga
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, and (the standout for agents) **Sandboxes**: secure isolated containers for running untrusted/LLM-generated code, with optional GPU, filesystem snapshots, and tunnels. **Modal is infrastructure, not an agent framework**: no managed runtime, model catalog, vector store, RAG, or guardrails. OpenAI adopted Modal Sandboxes as an execution environment for the Agents SDK (April 2026).
+**Position:** A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, and **Sandboxes**: secure isolated containers for running untrusted/LLM-generated code, with optional GPU, filesystem snapshots, and tunnels. **Modal is infrastructure, not an agent framework**: no managed runtime, model catalog, vector store, RAG, or guardrails. OpenAI adopted Modal Sandboxes as an execution environment for the Agents SDK (April 2026).
 
 ## Offering against the 12 primitives
 
@@ -35,18 +35,18 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Runtime & orchestration | **None native**: run your own agent code in Functions/Sandboxes. (OpenAI Agents SDK uses Modal Sandboxes as an execution env, but the framework is external) | none |
 | Tools & integrations | No hosted tool catalog or managed MCP; implement tools in your Functions/Sandboxes; MCP servers can be self-hosted as web endpoints | none |
 | Durable execution | Function retries (fixed/exponential), auto-reschedule of crashed containers, timeouts (Sandboxes up to 24h). **No durable workflow engine or HITL pause** | GA (partial) |
-| Secure compute / sandbox | **Modal Sandboxes**: isolated Linux containers via `modal.Sandbox.create`, arbitrary deps, optional GPU, filesystem snapshots, tunnels, Filesystem API (beta), Modal's strongest agent primitive | GA |
+| Secure compute / sandbox | **Modal Sandboxes**: isolated Linux containers via `modal.Sandbox.create`, arbitrary deps, optional GPU, filesystem and Exit Snapshots (beta), tunnels, path-based Filesystem API (GA, Aug 2026) | GA |
 | State & memory | Dicts (KV) + Queues for cross-container state; Volumes ($0.09/GiB-mo, 1 TiB free). General-purpose, **no managed session/agent memory** | GA (partial) |
 | Knowledge / RAG | **None**: run your own embedding model + vector DB on Modal compute | none |
 | Identity, auth & secrets | **Modal Secrets** injected as env vars; Workspaces/Environments segregate deployments; Proxy Auth Tokens gate web endpoints. No agent-specific scoped identity | GA |
 | Observability & eval | Dashboard logs, run history, utilization; Datadog integration. No native tracing/agent-eval/cost-attribution | GA (partial) |
 | Guardrails & safety | **None**: sandbox isolation gives operational safety, not model-output moderation | none |
-| Deployment & scaling | **Core strength**: serverless Functions via decorators, sub-second cold starts, autoscale to 20,000+ GPUs, scale-to-zero, per-second billing; web endpoints | GA |
+| Deployment & scaling | Serverless Functions via decorators, sub-second cold starts, autoscale to 20,000+ GPUs, scale-to-zero, per-second billing; web endpoints | GA |
 | Triggers & scheduling | `modal.Period` (interval) and `modal.Cron` (cron + timezone); web endpoints as webhook receivers; Queues as job queues. No managed event bus | GA |
 
 ## Cost
 
-*As of June 2026, confirmed.* Per-second compute, scale-to-zero. GPU/sec: H100 $0.001097, B200 $0.001736, A100-80GB $0.000694, L4 $0.000222, T4 $0.000164; CPU $0.0000131/core/s; memory $0.00000222/GiB/s; Volumes $0.09/GiB-mo. Plans: Starter $0 + $30 credit; Team $250/mo + $100 credit. Multipliers: regional ~1.5–1.75×, non-preemptible ~3×.
+*As of December 2026, confirmed.* Per-second compute, scale-to-zero. GPU/sec: B300 $0.002497, B200 $0.002081, H200 $0.001386, H100 $0.001192, A100 80 GB $0.000747, L4 $0.000206, T4 $0.000150; CPU $0.0000131/core/s; memory $0.00000222/GiB/s; Volumes $0.09/GiB-mo (1 TiB free). Plans: Starter $0 + $30 credit; Team $250/mo + $100 credit. Multipliers: regional ~1.15 to 1.75x, non-preemptible 3x (CPU/memory).
 
 ## Pitfalls
 
@@ -56,8 +56,6 @@ import LastVerified from '../../../components/LastVerified.astro';
 4. Scheduled functions can't be paused (only removed via redeploy).
 5. No durable workflow engine.
 
----
 
-Building only on Modal? Install the **[`build-on-modal`](https://github.com/timothyjordan/aistacks/tree/main/plugin/skills/providers/build-on-modal)**
-agent skill, which constrains an agent to Modal primitives and names what you must bring yourself.
-Want to mix Modal with best-of-breed pieces? See the [per-primitive comparison](/compare/).
+Building on Modal? Install the [`build-on-modal`](/skills/) skill to scope an agent to Modal primitives and surface gaps.
+Combining Modal with other providers? See the [per-primitive comparison](/compare/).

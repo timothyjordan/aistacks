@@ -4,14 +4,16 @@ description: A Paris-based provider of open-weight and commercial models via La 
 providerType: primitive
 owns: Model / LLM access (open + frontier, EU data residency)
 position: A Paris-based provider of open-weight and commercial models via La Plateforme, with first-party fine-tuning and an Agents API that wraps its models with built-in connectors, persistent Conversations, and multi-agent handoffs, all with EU data residency.
-lastVerified: 2026-06-17
+lastVerified: 2026-12-11
 pricingUrl: https://mistral.ai/pricing
 primitives:
-  model: 3
-  runtime: 2
-  tools: 2
-  rag: 2
-  guardrails: 1
+  model: ga
+  runtime: partial
+  tools: partial
+  durable: preview
+  rag: partial
+  observability: preview
+  guardrails: preview
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
@@ -20,31 +22,35 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 **Owns:** Model / LLM access (open + frontier, EU data residency) (primitive #1).
 
-A Paris-based provider of open-weight and commercial models via **La Plateforme** (AI Studio), with
-first-party fine-tuning and an **Agents API** that wraps its models with built-in connectors (code
-execution, web search, image gen, Document RAG, MCP), persistent **Conversations**, and multi-agent
-handoffs, all with EU data residency.
+A Paris-based provider of open-weight and commercial models via **La Plateforme** (**Mistral
+Studio**), with first-party fine-tuning, an **Agents API** wrapping its models with built-in
+connectors (code execution, web search, image gen, Document RAG, MCP), persistent **Conversations**,
+multi-agent handoffs, and **Managed Agents** (public preview durable runtime), all with EU data
+residency.
 
 ## Where it plugs in
 
-REST API for the full catalog (Mistral Large 3, Medium 3.5, Small 4, Ministral, Codestral, Voxtral
-TTS, OCR 3, Embed, Moderation); Agents API as a hosted loop, or use models inside any external
-framework.
+REST API for the full catalog (Mistral Large 4 with 1M context, Medium 3.5, Small 4 with 256k
+context, Ministral 3, Codestral, Voxtral TTS, OCR 4 / OCR 3, Embed, Moderation); Agents API or
+Managed Agents SDK (`mistralai-agents`, public preview) as a hosted or self-hosted loop, or use
+models inside any external framework.
 
 ## Cost
 
-*As of June 2026, confirmed.* Per-token. Medium 3.5 $1.5/$7.5; Large 3 $0.5/$1.5; Small 4 $0.1/$0.3;
-Codestral $0.3/$0.9; Embed $0.1/M; OCR 3 $2/1k pages; Moderation $0.1/M. Agent connectors: web
-search $30/1k, code exec $30/1k, image gen $100/1k.
+*As of December 2026.* Per-token (Batch API 50% off; prompt caching ~10% of input rate where
+supported). Large 4 $0.70/$2.10 ($0.07 cached input); Medium 3.5 $1.50/$7.50; Small 4 $0.15/$0.60;
+OCR 4 $4/1k pages (OCR 3 $2/1k pages); Codestral $0.30/$0.90; Embed $0.10/M; Moderation $0.10/M.
+Check `docs.mistral.ai/inference/pricing/` for current agent connector and regional/priority tier
+surcharges.
 
 ## Pitfalls
 
-- Custom Guardrails moderate **inputs only** (output moderation is your job).
-- Agent connectors carry per-use surcharges on top of tokens.
-- Many 2024–2025 model versions are being deprecated through mid-2026.
-- Context capped ~128k.
-- Observability suite (Campaigns/Judges/Datasets) is beta.
+- Custom Guardrails remain **input-only and block-only** (output moderation is your job).
+- Agent connectors and regional/priority inference zones can add surcharges on top of base tokens.
+- Frequent model deprecations: Mistral Large 3 (`mistral-large-2512`) was deprecated October 31,
+  2026 (retiring April 30, 2027) in favor of Mistral Large 4.
+- Managed Agents (durable execution and sandboxes) are public preview, and the Observability suite
+  (Campaigns, LLM Judges, Datasets) remains in beta (`mistral.beta.observability`).
 
----
 
 Compare Mistral with the other model providers in the [per-primitive comparison](/compare/).

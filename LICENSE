@@ -206,8 +206,8 @@
 Copyright 2026 Timothy Jordan and the AI Stacks contributors.
 
 This Apache-2.0 license covers the project's CODE (src/ components and libraries,
-scripts/, and configuration). The directory CONTENT and DATA are licensed
-separately: the structured dataset (data/ and page frontmatter) under the Open
-Database License v1.0 (ODbL-1.0), and the written content (src/content/ prose and
-generated skills/) under CC-BY-SA-4.0. See LICENSE-content and the LICENSES/
-directory for the full texts.
+scripts/, cli/, and configuration) and AGENT SKILLS (skills/, static-skills/, and
+skills/LICENSE). The directory CONTENT and DATA are licensed separately: the
+structured dataset (data/ and page frontmatter) under the Open Database License
+v1.0 (ODbL-1.0), and the written content (src/content/ prose) under CC-BY-SA-4.0.
+See LICENSE-content and the LICENSES/ directory for the full texts.

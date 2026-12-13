@@ -1,6 +1,6 @@
 ---
 name: Propose a provider
-about: Suggest a new platform or canonical primitive provider for the directory
+about: Suggest a new platform or specialist primitive provider for the directory
 title: "Provider: <name>"
 labels: provider-proposal
 ---
@@ -12,20 +12,20 @@ labels: provider-proposal
 
 ## Fit gate (pick one)
 
-- [ ] **Platform**: a credible end-to-end agent platform (scores across most of the 12 primitives)
-- [ ] **Primitive provider**: the reference implementation of one (or two) primitive(s)
-- [ ] **Reject**: not commensurate with peers (explain why)
+- [ ] **Platform:** a multi-primitive cloud or agent platform (documents all 12 primitives)
+- [ ] **Primitive provider:** a focused provider addressing one or two primitives
+- [ ] **Reject:** outside the scope of agent infrastructure (explain why)
 
 ## Primitives it addresses
 
-Which of the 12 primitives does it offer, and how strong is each (0–3)? Anchor each claim to a
-primary doc.
+Which of the 12 primitives does it offer, and at what factual maturity (`ga`, `partial`, `preview`,
+or `none`)? Anchor each claim to primary documentation.
 
-| Primitive | Score (0–3) | Evidence (primary source) |
+| Primitive | Maturity (`ga` / `partial` / `preview` / `none`) | Evidence (primary source) |
 |---|:--:|---|
 | | | |
 
-## Why it belongs
+## Summary and trade-offs
 
-A few sentences on its distinctive position, plus any claims you could **not** confirm from a
-primary source.
+A few neutral, factual sentences describing what the provider offers, its architecture, and any
+claims you could **not** confirm from a primary source.

@@ -4,31 +4,53 @@
 // (www. to apex) and agent-readable Markdown content negotiation.
 import {
   apexRedirectLocation,
-  resolveAssetPath,
+  acceptsMarkdown,
+  appendVary,
   canonicalLinkHeader,
 } from './routing.js';
 
 // Serve a static asset with agent-readable Markdown support: content-negotiate
-// to the .md mirror when the client asks for text/markdown, and attach a
-// canonical Link header to any 200 .md response.
+// to the .md mirror when the client asks for text/markdown (falling back to
+// HTML if no .md mirror exists), attach Vary: Accept on negotiable pages, and
+// attach a canonical Link header to any 200 .md response.
 async function serveAsset(url, request, env) {
-  const servedPath = resolveAssetPath(url.pathname, request.headers.get('Accept'));
-  const assetRequest =
-    servedPath === url.pathname
-      ? request
-      : new Request(new URL(servedPath + url.search, url), request);
+  const isReadMethod = request.method === 'GET' || request.method === 'HEAD';
+  const wantsMarkdown = isReadMethod && acceptsMarkdown(request.headers.get('Accept'));
+  const trimmedPath = url.pathname.replace(/\/+$/, '');
+  const isPage = url.pathname.endsWith('/') && trimmedPath.length > 0;
+  let servedPath = url.pathname;
+  let response;
 
-  const response = await env.ASSETS.fetch(assetRequest);
-
-  if (response.status === 200) {
-    const link = canonicalLinkHeader(servedPath, url);
-    if (link) {
-      const withCanonical = new Response(response.body, response);
-      withCanonical.headers.set('Link', link);
-      return withCanonical;
+  if (wantsMarkdown && isPage) {
+    const mdPath = `${trimmedPath}.md`;
+    const mdUrl = new URL(url.href);
+    mdUrl.pathname = mdPath;
+    const mdRequest = new Request(mdUrl, request);
+    const mdResponse = await env.ASSETS.fetch(mdRequest);
+    if (mdResponse.status === 404) {
+      await mdResponse.body?.cancel();
+      response = await env.ASSETS.fetch(request);
+    } else {
+      servedPath = mdPath;
+      response = mdResponse;
     }
+  } else {
+    response = await env.ASSETS.fetch(request);
   }
-  return response;
+
+  const canonicalLink = response.status === 200 ? canonicalLinkHeader(servedPath, url) : null;
+  const needsVary = isPage;
+
+  if (!canonicalLink && !needsVary) return response;
+
+  const out = new Response(response.body, response);
+  if (canonicalLink) {
+    out.headers.set('Link', canonicalLink);
+  }
+  if (needsVary) {
+    appendVary(out.headers, 'Accept');
+  }
+  return out;
 }
 
 export default {

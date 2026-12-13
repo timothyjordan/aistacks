@@ -1,0 +1,28 @@
+---
+/**
+ * Standard Google Analytics 4 (gtag.js) snippet.
+ * Inert unless PUBLIC_GA_ID is set to a valid GA4 measurement ID (G-...).
+ * Shared by both the landing layout (src/layouts/Landing.astro) and the
+ * Starlight docs head (src/components/Head.astro).
+ */
+import {
+  normalizeGaId,
+  buildGtagScriptSrc,
+  buildGtagInlineScript,
+} from '../lib/analytics.ts';
+
+interface Props {
+  gaId?: string;
+}
+
+const gaId = normalizeGaId(Astro.props.gaId ?? import.meta.env.PUBLIC_GA_ID);
+---
+
+{
+  gaId && (
+    <>
+      <script is:inline async src={buildGtagScriptSrc(gaId)}></script>
+      <script is:inline set:html={buildGtagInlineScript(gaId)} />
+    </>
+  )
+}

@@ -1,48 +1,98 @@
 ---
 /**
- * LastVerified: shows the date a provider page was last checked against primary
- * docs, and a "may be out of date" banner once it crosses the staleness
- * threshold. Reads `lastVerified` from the page's own frontmatter by default.
- * Freshness is evaluated at build time.
+ * LastVerified: displays the date a provider page was last verified against
+ * primary docs, a staleness note past 90 days, and a direct link to the
+ * provider's official pricing page when `pricingUrl` is set in frontmatter.
  */
 const STALE_DAYS = 90;
 
 interface Props {
   /** Override the page's frontmatter date if needed. */
   date?: Date;
+  /** Override the page's frontmatter pricingUrl if needed. */
+  pricingUrl?: string;
 }
 
 // Prefer the explicit prop. Fall back to the Starlight route's frontmatter when
 // rendered inside a page, but guard it: llms-full.txt and other non-Starlight
 // renderers have no `starlightRoute` and accessing it throws.
 let frontmatterDate: Date | undefined;
+let frontmatterPricingUrl: string | undefined;
 try {
   frontmatterDate = Astro.locals.starlightRoute?.entry?.data?.lastVerified as Date | undefined;
+  frontmatterPricingUrl = Astro.locals.starlightRoute?.entry?.data?.pricingUrl as string | undefined;
 } catch {
   frontmatterDate = undefined;
+  frontmatterPricingUrl = undefined;
 }
 const date = Astro.props.date ?? frontmatterDate;
+const pricingUrl = Astro.props.pricingUrl ?? frontmatterPricingUrl;
 
 let iso = '';
 let stale = false;
-let ageDays = 0;
 if (date) {
   const d = date instanceof Date ? date : new Date(date);
   iso = d.toISOString().slice(0, 10);
-  ageDays = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  const ageDays = Math.floor((Date.now() - d.getTime()) / 86_400_000);
   stale = ageDays > STALE_DAYS;
 }
 ---
 
 {
-  date && (
-    <p class:list={['last-verified', { stale }]}>
-      {stale ? '⚠ ' : '✓ '}
-      Last verified: <time datetime={iso}>{iso}</time>
-      {stale && <span class="stale-note">, over {STALE_DAYS} days old; may be out of date.</span>}
+  (date || pricingUrl) && (
+    <p class:list={['last-verified', { stale }]} data-stale-days={STALE_DAYS}>
+      {date && (
+        <>
+          <span class="last-verified-icon" aria-hidden="true">{stale ? '⚠' : '✓'}</span>{' '}
+          Last verified: <time datetime={iso}>{iso}</time>
+          {stale && (
+            <span class="stale-note">, over {STALE_DAYS} days old; may be out of date.</span>
+          )}
+        </>
+      )}
+      {date && pricingUrl && ' · '}
+      {pricingUrl && (
+        <a href={pricingUrl} rel="noopener noreferrer">
+          Official pricing
+        </a>
+      )}
     </p>
   )
 }
+
+<script>
+  /**
+   * Progressive enhancement: static builds evaluate staleness at build time, so
+   * re-check `<time datetime>` against `Date.now()` in the browser and apply
+   * the stale state once a page ages past the 90-day threshold.
+   */
+  function refreshLastVerifiedStaleness() {
+    const now = Date.now();
+    for (const el of document.querySelectorAll<HTMLElement>('p.last-verified')) {
+      const time = el.querySelector<HTMLTimeElement>('time[datetime]');
+      const raw = time?.getAttribute('datetime');
+      if (!time || !raw) continue;
+      const verifiedMs = Date.parse(raw);
+      if (!Number.isFinite(verifiedMs)) continue;
+      const staleDays = Number(el.dataset.staleDays) || 90;
+      const ageDays = Math.floor((now - verifiedMs) / 86_400_000);
+      if (ageDays <= staleDays) continue;
+
+      el.classList.add('stale');
+      const icon = el.querySelector<HTMLElement>('.last-verified-icon');
+      if (icon) icon.textContent = '⚠';
+      if (!el.querySelector('.stale-note')) {
+        const note = document.createElement('span');
+        note.className = 'stale-note';
+        note.textContent = `, over ${staleDays} days old; may be out of date.`;
+        time.insertAdjacentElement('afterend', note);
+      }
+    }
+  }
+
+  refreshLastVerifiedStaleness();
+  document.addEventListener('astro:page-load', refreshLastVerifiedStaleness);
+</script>
 
 <style>
   .last-verified {
@@ -54,7 +104,7 @@ if (date) {
     color: var(--sl-color-orange-high, #bc4c00);
     font-weight: 600;
   }
-  .stale-note {
+  .last-verified :global(.stale-note) {
     font-weight: 400;
   }
 </style>

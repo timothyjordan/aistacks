@@ -1,135 +1,35 @@
 /**
  * `aistacks stack` command logic. Thin IO around the pure block module in
- * agents-md.ts: read the project's AGENTS.md, apply a stack definition (from a
- * file or stdin) by upserting our owned block, and report what changed.
+ * agents-md.ts: apply a stack definition (from a file or stdin) to the Tier 3
+ * canonical stack document (`.agents/references/agent-stack.md`) and Tier 1
+ * pointer block (`AGENTS.md`), or read the active stack back.
  */
-import { randomBytes } from 'node:crypto';
-import {
-  chmodSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readlinkSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-import { nodeFs, type SkillFs } from '../skill/fsFacade.js';
+import { stackFs, nodeStackFs, type StackFs } from './fs.js';
 import {
-  upsertBlock,
-  inspectStackBlock,
-  isUpToDate,
+  BEGIN_PREFIX,
   findBlock,
+  inspectStackBlock,
+  isPointerUpToDate,
+  isUpToDate,
   normalizeStackObject,
+  upsertBlock,
+  upsertPointerBlock,
+  upsertStackDocument,
   type Stack,
+  type StackBlockInspection,
 } from './agents-md.js';
 
+export const DEFAULT_STACK_REL_PATH = '.agents/references/agent-stack.md';
+
+export { stackFs, nodeStackFs, type StackFs };
+
 export interface StackDeps {
-  fs: SkillFs;
+  fs: StackFs;
   cwd: string;
   readStdin: () => Promise<string>;
   log: (msg: string) => void;
-}
-
-const MAX_SYMLINK_DEPTH = 40;
-
-/**
- * If `p` is a symlink (including a dangling symlink), resolve it to its target
- * path so updates write to the linked file while preserving the symlink itself.
- */
-function resolveSymlinkTarget(p: string): string {
-  try {
-    if (!lstatSync(p).isSymbolicLink()) return p;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return p;
-    throw err;
-  }
-  try {
-    return realpathSync(p);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-    let current = p;
-    const seen = new Set<string>();
-    for (let depth = 0; depth < MAX_SYMLINK_DEPTH; depth++) {
-      if (seen.has(current)) {
-        throw new Error(`Symlink loop detected at ${p}`);
-      }
-      seen.add(current);
-      let st;
-      try {
-        st = lstatSync(current);
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return current;
-        throw e;
-      }
-      if (!st.isSymbolicLink()) return current;
-      const linkTarget = readlinkSync(current);
-      current = isAbsolute(linkTarget) ? linkTarget : resolve(dirname(current), linkTarget);
-    }
-    throw new Error(`Too many levels of symbolic links at ${p}`);
-  }
-}
-
-/**
- * Atomically write `content` to `p` via temp-file + rename in the destination
- * directory. When `p` is a symlink (e.g. `AGENTS.md -> CLAUDE.md`), writes to
- * the resolved target path so the symlink is preserved. Note that atomic rename
- * replaces the destination with a new inode (breaking hard links, if any).
- */
-function writeFileAtomicPreservingSymlink(p: string, content: string): void {
-  const dest = resolveSymlinkTarget(p);
-  const dir = dirname(dest);
-  mkdirSync(dir, { recursive: true });
-
-  let mode: number | undefined;
-  try {
-    mode = statSync(dest).mode & 0o777;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-  }
-
-  const tmp = join(dir, `.${basename(dest)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
-  try {
-    if (mode !== undefined) {
-      writeFileSync(tmp, content, { encoding: 'utf8', mode: 0o600 });
-      // Apply exact permission bits via chmodSync so process.umask() does not mask them.
-      chmodSync(tmp, mode);
-    } else {
-      writeFileSync(tmp, content, 'utf8');
-    }
-    renameSync(tmp, dest);
-  } catch (err) {
-    try {
-      rmSync(tmp, { force: true });
-    } catch {
-      // Ignore cleanup failures after the primary error.
-    }
-    throw err;
-  }
-}
-
-/**
- * Filesystem adapter for `aistacks stack`: atomic, symlink-preserving writes
- * and strict read errors (returns null only on ENOENT).
- */
-export function stackFs(): SkillFs {
-  const base = nodeFs();
-  return {
-    ...base,
-    readText: (p) => {
-      try {
-        return readFileSync(p, 'utf8');
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-        throw err;
-      }
-    },
-    writeText: writeFileAtomicPreservingSymlink,
-  };
 }
 
 export function defaultStackDeps(): StackDeps {
@@ -147,15 +47,59 @@ export function defaultStackDeps(): StackDeps {
 }
 
 export interface StackApplyOptions {
-  file?: string;
   from?: string;
+  stackFile?: string;
+  agentsFile?: string;
+  file?: string;
+  inline?: boolean;
+  noAgentsMd?: boolean;
   check?: boolean;
   output?: 'text' | 'json';
 }
 
-function resolveAgentsFile(file: string | undefined, cwd: string): string {
-  const f = file ?? 'AGENTS.md';
-  return isAbsolute(f) ? f : join(cwd, f);
+export interface StackShowOptions {
+  stackFile?: string;
+  agentsFile?: string;
+  file?: string;
+  inline?: boolean;
+  output?: 'text' | 'json';
+}
+
+type ChangeStatus = 'up-to-date' | 'created' | 'added' | 'updated';
+type OverallApplyStatus = ChangeStatus | 'would-change';
+
+interface PlannedWrite {
+  kind: 'stackFile' | 'agentsFile';
+  path: string;
+  label: string;
+  existed: boolean;
+  status: ChangeStatus;
+  after: string | null;
+}
+
+class StackTargetError extends Error {
+  readonly path: string;
+  constructor(path: string, message: string) {
+    super(message);
+    this.path = path;
+  }
+}
+
+function resolveFromCwd(p: string, cwd: string): string {
+  return isAbsolute(p) ? normalize(p) : join(cwd, p);
+}
+
+function resolveTargets(
+  opts: { stackFile?: string; agentsFile?: string; file?: string },
+  cwd: string,
+): { agentsFile: string; stackFile: string; stackRelPath: string } {
+  const agentsFile = resolveFromCwd(opts.agentsFile ?? opts.file ?? 'AGENTS.md', cwd);
+  const stackFile =
+    opts.stackFile !== undefined
+      ? resolveFromCwd(opts.stackFile, cwd)
+      : join(dirname(agentsFile), DEFAULT_STACK_REL_PATH);
+  const stackRelPath = relative(dirname(agentsFile), stackFile).replace(/\\/g, '/');
+  return { agentsFile, stackFile, stackRelPath };
 }
 
 function emitError(
@@ -180,22 +124,128 @@ export function parseStackInput(text: string): Stack {
   return normalizeStackObject(data);
 }
 
+function readOptionalTarget(fs: StackFs, path: string): string {
+  try {
+    return fs.readText(path) ?? '';
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new StackTargetError(path, `Could not read ${path}: ${msg}`);
+  }
+}
+
+function planTarget(
+  fs: StackFs,
+  kind: 'stackFile' | 'agentsFile',
+  path: string,
+  label: string,
+  checkUpToDate: (content: string) => boolean,
+  renderNext: (content: string) => string,
+): PlannedWrite {
+  const before = readOptionalTarget(fs, path);
+  try {
+    if (checkUpToDate(before)) {
+      return { kind, path, label, existed: true, status: 'up-to-date', after: null };
+    }
+    const existed = findBlock(before) !== null;
+    const after = renderNext(before);
+    const status: ChangeStatus = existed ? 'updated' : before.trim() === '' ? 'created' : 'added';
+    return { kind, path, label, existed, status, after };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new StackTargetError(path, msg);
+  }
+}
+
+function overallStatus(plans: PlannedWrite[], isCheck: boolean): OverallApplyStatus {
+  const changed = plans.filter((p) => p.status !== 'up-to-date');
+  if (changed.length === 0) return 'up-to-date';
+  if (isCheck) return 'would-change';
+  if (changed.some((p) => p.status === 'updated')) return 'updated';
+  if (changed.some((p) => p.status === 'added')) return 'added';
+  return 'created';
+}
+
+function perFileJsonStatus(plan: PlannedWrite, isCheck: boolean): string {
+  if (plan.status === 'up-to-date') return 'up-to-date';
+  return isCheck ? `would-${plan.status}` : plan.status;
+}
+
+function formatApplyJson(plans: PlannedWrite[], isCheck: boolean): string {
+  const payload: Record<string, unknown> = {
+    status: overallStatus(plans, isCheck),
+  };
+  for (const plan of plans) {
+    payload[plan.kind] = {
+      path: plan.path,
+      status: perFileJsonStatus(plan, isCheck),
+    };
+  }
+  return JSON.stringify(payload, null, 2);
+}
+
+function logApplyText(plans: PlannedWrite[], isCheck: boolean, log: (msg: string) => void): void {
+  for (const plan of plans) {
+    if (plan.status === 'up-to-date') {
+      log(`= up to date  ${plan.path}`);
+      continue;
+    }
+    if (isCheck) {
+      const verb = plan.status === 'updated' ? 'update' : plan.status === 'created' ? 'create' : 'add';
+      log(`~ would ${verb} ${plan.label} in ${plan.path}`);
+    } else {
+      log(`${plan.existed ? '~' : '+'} ${plan.status} ${plan.label} in ${plan.path}`);
+    }
+  }
+}
+
 export async function runStackApply(
   opts: StackApplyOptions,
   deps: StackDeps = defaultStackDeps(),
 ): Promise<number> {
   const { fs, cwd, readStdin, log } = deps;
+
+  if (opts.inline && opts.noAgentsMd) {
+    return emitError(
+      opts.output,
+      log,
+      'Conflicting flags: cannot combine --inline and --no-agents-md.',
+    );
+  }
+
+  const { agentsFile, stackFile, stackRelPath } = resolveTargets(opts, cwd);
+  const writeStack = !opts.inline;
+  const writeAgents = !opts.noAgentsMd;
+
+  if (writeStack && writeAgents && stackFile === agentsFile) {
+    return emitError(
+      opts.output,
+      log,
+      `Cannot use the same file for --stack-file and --agents-file (${stackFile}); pass --inline to write directly to AGENTS.md.`,
+      stackFile,
+    );
+  }
+
   let raw: string | null;
   if (opts.from !== undefined) {
-    const inputPath = resolveInput(opts.from, cwd);
+    const inputPath = resolveFromCwd(opts.from, cwd);
     try {
       raw = fs.readText(inputPath);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      return emitError(opts.output, log, `Could not read stack definition file ${inputPath}: ${msg}`, inputPath);
+      return emitError(
+        opts.output,
+        log,
+        `Could not read stack definition file ${inputPath}: ${msg}`,
+        inputPath,
+      );
     }
     if (raw === null) {
-      return emitError(opts.output, log, `Could not read stack definition file: ${inputPath}`, inputPath);
+      return emitError(
+        opts.output,
+        log,
+        `Could not read stack definition file: ${inputPath}`,
+        inputPath,
+      );
     }
     if (raw.trim() === '') {
       return emitError(opts.output, log, `Stack definition file is empty: ${inputPath}`, inputPath);
@@ -219,80 +269,179 @@ export async function runStackApply(
     return emitError(opts.output, log, msg);
   }
 
-  const target = resolveAgentsFile(opts.file, cwd);
-  let before: string;
+  // Evaluate all active target files before writing anything so --check and
+  // validation/fence errors never leave partial edits across files.
+  const plans: PlannedWrite[] = [];
   try {
-    before = fs.readText(target) ?? '';
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return emitError(opts.output, log, `Could not read ${target}: ${msg}`, target);
-  }
-  const existed = findBlock(before) != null;
-
-  let after: string;
-  try {
-    if (isUpToDate(before, stack)) {
-      if (opts.output === 'json') log(JSON.stringify({ status: 'up-to-date', file: target }, null, 2));
-      else log(`= up to date  ${target}`);
-      return 0;
+    if (writeStack) {
+      plans.push(
+        planTarget(
+          fs,
+          'stackFile',
+          stackFile,
+          'the agent-stack document',
+          (before) => isUpToDate(before, stack),
+          (before) => upsertStackDocument(before, stack),
+        ),
+      );
     }
-    after = upsertBlock(before, stack);
+    if (writeAgents) {
+      if (opts.inline) {
+        plans.push(
+          planTarget(
+            fs,
+            'agentsFile',
+            agentsFile,
+            'the agent-stack block',
+            (before) => isUpToDate(before, stack),
+            (before) => upsertBlock(before, stack),
+          ),
+        );
+      } else {
+        plans.push(
+          planTarget(
+            fs,
+            'agentsFile',
+            agentsFile,
+            'the agent-stack pointer',
+            (before) => isPointerUpToDate(before, stack, stackRelPath),
+            (before) => upsertPointerBlock(before, stack, stackRelPath),
+          ),
+        );
+      }
+    }
   } catch (err) {
+    if (err instanceof StackTargetError) {
+      return emitError(opts.output, log, err.message, err.path);
+    }
     const msg = err instanceof Error ? err.message : String(err);
-    return emitError(opts.output, log, msg, target);
+    return emitError(opts.output, log, msg);
   }
 
-  const status = existed ? 'updated' : before.trim() === '' ? 'created' : 'added';
+  const hasDrift = plans.some((p) => p.status !== 'up-to-date');
 
   if (opts.check) {
-    const verb = status === 'updated' ? 'update' : status === 'created' ? 'create' : 'add';
-    if (opts.output === 'json') log(JSON.stringify({ status: `would-${status}`, file: target }, null, 2));
-    else log(`~ would ${verb} the agent-stack block in ${target}`);
-    return 1; // drift
+    if (opts.output === 'json') log(formatApplyJson(plans, true));
+    else logApplyText(plans, true, log);
+    return hasDrift ? 1 : 0;
   }
 
-  try {
-    fs.writeText(target, after);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return emitError(opts.output, log, `Could not write ${target}: ${msg}`, target);
+  for (const plan of plans) {
+    if (plan.after === null) continue;
+    try {
+      fs.writeText(plan.path, plan.after);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return emitError(opts.output, log, `Could not write ${plan.path}: ${msg}`, plan.path);
+    }
   }
-  if (opts.output === 'json') log(JSON.stringify({ status, file: target }, null, 2));
-  else log(`${existed ? '~' : '+'} ${status} the agent-stack block in ${target}`);
+
+  if (opts.output === 'json') log(formatApplyJson(plans, false));
+  else logApplyText(plans, false, log);
   return 0;
 }
 
-export interface StackShowOptions {
-  file?: string;
-  output?: 'text' | 'json';
+function formatInspectError(
+  target: string,
+  inspected: Extract<StackBlockInspection, { kind: 'invalid' }>,
+): string {
+  return inspected.reason === 'header'
+    ? `Agent-stack block in ${target} has an invalid YAML header: ${inspected.error}`
+    : `Agent-stack block in ${target} is malformed: ${inspected.error}`;
+}
+
+function isTier1PointerBlock(content: string, inspected: StackBlockInspection): boolean {
+  if (inspected.kind !== 'invalid' || inspected.reason !== 'header') return false;
+  const span = findBlock(content);
+  if (!span) return false;
+  const block = content.slice(span.start, span.end);
+  return (
+    block.startsWith(`${BEGIN_PREFIX}: managed by aistacks; edit `) &&
+    block.includes('- **Details:** Read ') &&
+    !block.includes('```yaml aistacks-stack')
+  );
+}
+
+function printStack(stack: Stack, output: 'text' | 'json' | undefined, log: (msg: string) => void): void {
+  log(
+    output === 'json'
+      ? JSON.stringify(stack, null, 2)
+      : stringifyYaml(stack, { lineWidth: 0 }).trimEnd(),
+  );
+}
+
+function inspectTarget(
+  fs: StackFs,
+  path: string,
+): { content: string; inspected: StackBlockInspection } {
+  const content = readOptionalTarget(fs, path);
+  return { content, inspected: inspectStackBlock(content) };
 }
 
 export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultStackDeps()): number {
   const { fs, cwd, log } = deps;
-  const target = resolveAgentsFile(opts.file, cwd);
-  let content: string;
-  try {
-    content = fs.readText(target) ?? '';
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return emitError(opts.output, log, `Could not read ${target}: ${msg}`, target);
-  }
-  const inspected = inspectStackBlock(content);
-  if (inspected.kind === 'none') {
-    return emitError(opts.output, log, `No agent-stack block found in ${target}.`, target);
-  }
-  if (inspected.kind === 'invalid') {
-    const msg =
-      inspected.reason === 'header'
-        ? `Agent-stack block in ${target} has an invalid YAML header: ${inspected.error}`
-        : `Agent-stack block in ${target} is malformed: ${inspected.error}`;
-    return emitError(opts.output, log, msg, target);
-  }
-  const { stack } = inspected;
-  log(opts.output === 'json' ? JSON.stringify(stack, null, 2) : stringifyYaml(stack, { lineWidth: 0 }).trimEnd());
-  return 0;
-}
+  const { agentsFile, stackFile } = resolveTargets(opts, cwd);
 
-function resolveInput(from: string, cwd: string): string {
-  return isAbsolute(from) ? from : join(cwd, from);
+  try {
+    if (opts.inline) {
+      const { inspected } = inspectTarget(fs, agentsFile);
+      if (inspected.kind === 'none') {
+        return emitError(opts.output, log, `No agent-stack block found in ${agentsFile}.`, agentsFile);
+      }
+      if (inspected.kind === 'invalid') {
+        return emitError(opts.output, log, formatInspectError(agentsFile, inspected), agentsFile);
+      }
+      printStack(inspected.stack, opts.output, log);
+      return 0;
+    }
+
+    const tier3 = inspectTarget(fs, stackFile);
+    if (tier3.inspected.kind === 'ok') {
+      printStack(tier3.inspected.stack, opts.output, log);
+      return 0;
+    }
+    if (tier3.inspected.kind === 'invalid') {
+      return emitError(
+        opts.output,
+        log,
+        formatInspectError(stackFile, tier3.inspected),
+        stackFile,
+      );
+    }
+
+    const tier1 = inspectTarget(fs, agentsFile);
+    if (tier1.inspected.kind === 'ok') {
+      printStack(tier1.inspected.stack, opts.output, log);
+      return 0;
+    }
+    if (tier1.inspected.kind === 'invalid') {
+      if (isTier1PointerBlock(tier1.content, tier1.inspected)) {
+        return emitError(
+          opts.output,
+          log,
+          `No agent-stack block found in ${stackFile} or inline in ${agentsFile} (found Tier 1 pointer in ${agentsFile}, but ${stackFile} is missing or empty).`,
+          stackFile,
+        );
+      }
+      return emitError(
+        opts.output,
+        log,
+        formatInspectError(agentsFile, tier1.inspected),
+        agentsFile,
+      );
+    }
+
+    return emitError(
+      opts.output,
+      log,
+      `No agent-stack block found in ${stackFile} or ${agentsFile}.`,
+      stackFile,
+    );
+  } catch (err) {
+    if (err instanceof StackTargetError) {
+      return emitError(opts.output, log, err.message, err.path);
+    }
+    const msg = err instanceof Error ? err.message : String(err);
+    return emitError(opts.output, log, msg);
+  }
 }

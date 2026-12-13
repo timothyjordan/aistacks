@@ -5,6 +5,7 @@ import {
   resolveNpxInvocation,
   runSkillShim,
   DEFAULT_SKILL_SOURCE,
+  SKILLS_CLI_PACKAGE,
   type SkillShimAction,
 } from '../src/skill-shim.js';
 
@@ -18,7 +19,7 @@ describe('skill shim delegation to npx skills', () => {
       extraArgs: ['--full-depth'],
     });
     expect(args).toEqual([
-      'skills', 'add', DEFAULT_SKILL_SOURCE,
+      SKILLS_CLI_PACKAGE, 'add', DEFAULT_SKILL_SOURCE,
       '--skill', 'build-on-aws',
       '--skill', 'define-agent-stack',
       '--global', '--copy',
@@ -28,9 +29,11 @@ describe('skill shim delegation to npx skills', () => {
   });
 
   it('supports --source override and --all / --list flags on install', () => {
-    expect(buildSkillsArgs('install', [], { source: './local-repo' })).toEqual(['skills', 'add', './local-repo']);
+    expect(buildSkillsArgs('install', [], { source: './local-repo' })).toEqual([
+      SKILLS_CLI_PACKAGE, 'add', './local-repo',
+    ]);
     expect(buildSkillsArgs('install', [], { all: true, list: true })).toEqual([
-      'skills', 'add', DEFAULT_SKILL_SOURCE, '--all', '--list',
+      SKILLS_CLI_PACKAGE, 'add', DEFAULT_SKILL_SOURCE, '--all', '--list',
     ]);
   });
 
@@ -44,13 +47,15 @@ describe('skill shim delegation to npx skills', () => {
     expect(errors.join('\n')).toMatch(/--source/i);
   });
 
-  it('treats --local as a project-scope no-op and rejects --global + --local conflict', () => {
+  it('handles --local (forwards --project on update, omits --global on install/uninstall) and rejects --global + --local conflict', () => {
     expect(buildSkillsArgs('install', ['build-on-aws'], { local: true })).toEqual([
-      'skills', 'add', DEFAULT_SKILL_SOURCE, '--skill', 'build-on-aws',
+      SKILLS_CLI_PACKAGE, 'add', DEFAULT_SKILL_SOURCE, '--skill', 'build-on-aws',
     ]);
-    expect(buildSkillsArgs('update', [], { local: true, yes: true })).toEqual(['skills', 'update', '--yes']);
+    expect(buildSkillsArgs('update', [], { local: true, yes: true })).toEqual([
+      SKILLS_CLI_PACKAGE, 'update', '--project', '--yes',
+    ]);
     expect(buildSkillsArgs('uninstall', ['build-on-aws'], { local: true })).toEqual([
-      'skills', 'remove', '--skill', 'build-on-aws',
+      SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws',
     ]);
 
     expect(() => buildSkillsArgs('install', [], { global: true, local: true })).toThrow(/--global.*--local/i);
@@ -69,34 +74,53 @@ describe('skill shim delegation to npx skills', () => {
   });
 
   it('maps update to npx skills update and forwards pass-through args', () => {
-    expect(buildSkillsArgs('update', [], { yes: true })).toEqual(['skills', 'update', '--yes']);
+    expect(buildSkillsArgs('update', [], { yes: true })).toEqual([SKILLS_CLI_PACKAGE, 'update', '--yes']);
     expect(
       buildSkillsArgs('update', [], { global: true, agent: ['claude-code'], extraArgs: ['--verbose'] }),
-    ).toEqual(['skills', 'update', '--global', '--agent', 'claude-code', '--verbose']);
+    ).toEqual([SKILLS_CLI_PACKAGE, 'update', '--global', '--agent', 'claude-code', '--verbose']);
   });
 
   it('maps uninstall with named skills to npx skills remove --skill ... and bare uninstall to interactive remove', () => {
     expect(buildSkillsArgs('uninstall', ['build-on-aws'], { global: true })).toEqual([
-      'skills', 'remove', '--skill', 'build-on-aws', '--global',
+      SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '--global',
     ]);
-    expect(buildSkillsArgs('uninstall', [], {})).toEqual(['skills', 'remove']);
+    expect(buildSkillsArgs('uninstall', [], {})).toEqual([SKILLS_CLI_PACKAGE, 'remove']);
     expect(
       buildSkillsArgs('uninstall', ['build-on-aws'], {
         agent: ['cursor'],
         yes: true,
         extraArgs: ['--dry'],
       }),
-    ).toEqual(['skills', 'remove', '--skill', 'build-on-aws', '--agent', 'cursor', '--yes', '--dry']);
+    ).toEqual([SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '--agent', 'cursor', '--yes', '--dry']);
   });
 
-  it('rejects uninstall --all without spawning npx skills remove (Review Focus 5)', () => {
+  it('rejects uninstall --all and wildcard * targets without spawning npx skills remove (Review Focus 5)', () => {
     expect(() => buildSkillsArgs('uninstall', [], { all: true })).toThrow(/--all/i);
     expect(() => buildSkillsArgs('uninstall', [], { extraArgs: ['--all'] })).toThrow(/--all/i);
+    expect(() => buildSkillsArgs('uninstall', ['*'], {})).toThrow(/wildcard|--all/i);
+    expect(() => buildSkillsArgs('uninstall', [], { extraArgs: ['-s', '*'] })).toThrow(/wildcard|--all/i);
+    expect(() => buildSkillsArgs('uninstall', [], { extraArgs: ['--skill=*'] })).toThrow(/wildcard|--all/i);
+    expect(() => buildSkillsArgs('uninstall', [], { extraArgs: ['-s=*'] })).toThrow(/wildcard|--all/i);
+    expect(() => buildSkillsArgs('uninstall', [], { extraArgs: ['--yes', '*'] })).toThrow(/wildcard|--all/i);
 
-    for (const opts of [{ all: true }, { extraArgs: ['--all'] }]) {
+    // Named skill with `-a '*'` (all agents for one named skill) must still be allowed.
+    expect(buildSkillsArgs('uninstall', ['build-on-aws'], { extraArgs: ['-a', '*'] })).toEqual([
+      SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '-a', '*',
+    ]);
+
+    const blockedCases: Array<[string[], Parameters<typeof runSkillShim>[2]]> = [
+      [[], { all: true }],
+      [[], { extraArgs: ['--all'] }],
+      [['*'], {}],
+      [[], { extraArgs: ['-s', '*'] }],
+      [[], { extraArgs: ['--skill', '*'] }],
+      [[], { extraArgs: ['--skill=*'] }],
+    ];
+
+    for (const [skills, opts] of blockedCases) {
       const spawn = vi.fn();
       const errors: string[] = [];
-      const code = runSkillShim('uninstall', [], opts, { spawn, error: (m) => errors.push(m) });
+      const code = runSkillShim('uninstall', skills, opts, { spawn, error: (m) => errors.push(m) });
       expect(code).toBe(1);
       expect(spawn).not.toHaveBeenCalled();
       expect(errors.join('\n')).toMatch(/--all.*other repositories|npx skills remove/i);
@@ -129,7 +153,9 @@ describe('skill shim delegation to npx skills', () => {
         });
         expect(code, `${action} with ${testCase.label}`).toBe(1);
         expect(spawn, `${action} with ${testCase.label}`).not.toHaveBeenCalled();
-        expect(errors.join('\n'), `${action} with ${testCase.label}`).toContain('npx skills add --help');
+        expect(errors.join('\n'), `${action} with ${testCase.label}`).toContain(
+          `npx ${SKILLS_CLI_PACKAGE} add --help`,
+        );
       }
     }
   });
@@ -142,7 +168,7 @@ describe('skill shim delegation to npx skills', () => {
       error: (m) => errors.push(m),
     });
     expect(code).toBe(1);
-    expect(errors.join('\n')).toContain('npx skills add timothyjordan/aistacks');
+    expect(errors.join('\n')).toContain(`npx ${SKILLS_CLI_PACKAGE} add timothyjordan/aistacks`);
 
     const otherErrors: string[] = [];
     const eacces = Object.assign(new Error('spawn npx EACCES'), { code: 'EACCES' });
@@ -160,7 +186,7 @@ describe('skill shim delegation to npx skills', () => {
   });
 
   it('resolves POSIX and Windows npx invocations without hitting Node 22 EINVAL or DEP0190', () => {
-    const args = ['skills', 'add', DEFAULT_SKILL_SOURCE, '--yes'];
+    const args = [SKILLS_CLI_PACKAGE, 'add', DEFAULT_SKILL_SOURCE, '--yes'];
 
     expect(resolveNpxInvocation('darwin', args)).toEqual({ cmd: 'npx', args });
     expect(resolveNpxInvocation('linux', args)).toEqual({ cmd: 'npx', args });
@@ -197,23 +223,25 @@ describe('skill shim delegation to npx skills', () => {
       args: [nodeBundledNpxCli, ...args],
     });
 
-    // Windows branch 2: cmd.exe /d /s /c fallback with verbatim quoting when npx-cli.js is absent
-    expect(
-      resolveNpxInvocation(
-        'win32',
-        ['skills', 'add', './my repo', '--skill', 'a&b%1'],
-        {},
-        winExecPath,
-        () => false,
-      ),
-    ).toEqual({
-      cmd: 'cmd.exe',
-      args: ['/d', '/s', '/c', '"npx.cmd skills add ^"./my repo^" --skill a^&b^%1"'],
-      windowsVerbatimArguments: true,
-    });
+    // Windows branch 2: cmd.exe /d /s /c fallback with BatBadBut double-escaping for npx.cmd
+    const batchFallback = resolveNpxInvocation(
+      'win32',
+      [SKILLS_CLI_PACKAGE, 'add', './my repo', '--skill', 'a&b%1'],
+      {},
+      winExecPath,
+      () => false,
+    );
+    expect(batchFallback.cmd).toBe('cmd.exe');
+    expect(batchFallback.windowsVerbatimArguments).toBe(true);
+    expect(batchFallback.args.slice(0, 3)).toEqual(['/d', '/s', '/c']);
+    expect(batchFallback.args[3]).toBe(
+      `"npx.cmd ${[SKILLS_CLI_PACKAGE, 'add', './my repo', '--skill', 'a&b%1'].map(quoteWin32CmdArg).join(' ')}"`,
+    );
 
-    expect(quoteWin32CmdArg('plain-arg')).toBe('plain-arg');
-    expect(quoteWin32CmdArg('')).toBe('^"^"');
-    expect(quoteWin32CmdArg('say "hi"')).toBe('^"say \\^"hi\\^"^"');
+    // Every argument is always wrapped in quotes and cmd metacharacters are double-escaped for .cmd targets.
+    expect(quoteWin32CmdArg('plain-arg')).toBe('^^^"plain-arg^^^"');
+    expect(quoteWin32CmdArg('')).toBe('^^^"^^^"');
+    expect(quoteWin32CmdArg('a&b%1')).toBe('^^^"a^^^&b^^^%1^^^"');
+    expect(quoteWin32CmdArg('say "hi"')).toBe('^^^"say^^^ \\^^^"hi\\^^^"^^^"');
   });
 });

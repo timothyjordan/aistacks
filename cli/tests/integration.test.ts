@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SKILLS_CLI_PACKAGE } from '../src/skill-shim.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cliRoot = resolve(here, '..');
@@ -135,7 +136,7 @@ describe('CLI end-to-end integration via bin/aistacks.mjs', () => {
 
     expect(readNpxCalls()).toEqual([
       [
-        'skills',
+        SKILLS_CLI_PACKAGE,
         'add',
         'timothyjordan/aistacks',
         '--skill',
@@ -149,9 +150,9 @@ describe('CLI end-to-end integration via bin/aistacks.mjs', () => {
         '--yes',
         '--full-depth',
       ],
-      ['skills', 'add', './local-pack'],
-      ['skills', 'update', '--yes'],
-      ['skills', 'remove', '--skill', 'build-on-aws', '--global'],
+      [SKILLS_CLI_PACKAGE, 'add', './local-pack'],
+      [SKILLS_CLI_PACKAGE, 'update', '--yes'],
+      [SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '--global'],
     ]);
 
     const rFail = runCli(['install', 'build-on-aws'], { FAKE_NPX_EXIT_CODE: '3' });
@@ -164,11 +165,14 @@ describe('CLI end-to-end integration via bin/aistacks.mjs', () => {
     const rAll = runCli(['uninstall', '--all']);
     expect(rAll.status).toBe(1);
     expect(rAll.stderr).toMatch(/npx skills remove/i);
+    const rStar = runCli(['uninstall', '*']);
+    expect(rStar.status).toBe(1);
+    expect(rStar.stderr).toMatch(/npx skills remove/i);
     expect(readNpxCalls()).toEqual([]);
 
     const rNoNpx = runCli(['install'], { PATH: emptyDir });
     expect(rNoNpx.status).toBe(1);
-    expect(rNoNpx.stderr).toContain('npx skills add timothyjordan/aistacks');
+    expect(rNoNpx.stderr).toContain(`npx ${SKILLS_CLI_PACKAGE} add timothyjordan/aistacks`);
     expect(rNoNpx.stderr).not.toContain('at runSkillShim');
   });
 

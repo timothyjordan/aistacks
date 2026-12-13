@@ -369,9 +369,14 @@ describe('runStackShow', () => {
     expect(mLogs.join('\n')).toContain('openai');
     expect(mLogs.join('\n')).not.toContain('anthropic');
 
-    // Without --inline, Tier 3 takes precedence when both files contain stack blocks.
+    // Without --inline, a full inline block in AGENTS.md still takes precedence over a stale Tier 3 file,
+    // while explicitly passing --stack-file reads Tier 3 directly.
     mLogs.length = 0;
     expect(runStackShow({}, mDeps)).toBe(0);
+    expect(mLogs.join('\n')).toContain('openai');
+
+    mLogs.length = 0;
+    expect(runStackShow({ stackFile: '.agents/references/agent-stack.md' }, mDeps)).toBe(0);
     expect(mLogs.join('\n')).toContain('anthropic');
   });
 
@@ -645,5 +650,22 @@ describe('hardening: CLI I/O, JSON errors, and symlink-preserving atomic writes'
 
     expect(statSync(agentsPath()).mode & 0o777).toBe(0o664);
     expect(statSync(stackDocPath()).mode & 0o777).toBe(0o664);
+  });
+
+  it('prefers newly applied --inline AGENTS.md over a stale Tier 3 file in stack show', async () => {
+    writeFileSync(join(dir, 'stack-a.yaml'), STACK_A);
+    writeFileSync(join(dir, 'stack-b.yaml'), STACK_B);
+
+    // 1. Default Three-Tier apply writes STACK_A (anthropic) to Tier 3 + pointer in AGENTS.md.
+    expect(await runStackApply({ from: 'stack-a.yaml' }, realDeps())).toBe(0);
+    // 2. Subsequent --inline apply writes STACK_B (openai) directly into AGENTS.md.
+    expect(await runStackApply({ from: 'stack-b.yaml', inline: true }, realDeps())).toBe(0);
+
+    // 3. Default stack show (without --inline) must read STACK_B, not stale Tier 3 STACK_A.
+    logs.length = 0;
+    expect(runStackShow({ output: 'json' }, realDeps())).toBe(0);
+    const shown = JSON.parse(logs[0]!);
+    expect(shown.primitives.model.provider).toBe('openai');
+    expect(shown.primitives.model.choice).toBe('GPT-5.5');
   });
 });

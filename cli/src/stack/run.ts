@@ -395,6 +395,12 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
       return 0;
     }
 
+    const tier1 = inspectTarget(fs, agentsFile);
+    if (opts.stackFile === undefined && tier1.inspected.kind === 'ok') {
+      printStack(tier1.inspected.stack, opts.output, log);
+      return 0;
+    }
+
     const tier3 = inspectTarget(fs, stackFile);
     if (tier3.inspected.kind === 'ok') {
       printStack(tier3.inspected.stack, opts.output, log);
@@ -409,7 +415,6 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
       );
     }
 
-    const tier1 = inspectTarget(fs, agentsFile);
     if (tier1.inspected.kind === 'ok') {
       printStack(tier1.inspected.stack, opts.output, log);
       return 0;

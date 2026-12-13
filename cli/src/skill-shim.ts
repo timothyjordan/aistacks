@@ -3,6 +3,9 @@ import { existsSync } from 'node:fs';
 import { win32 as win32Path } from 'node:path';
 
 export const DEFAULT_SKILL_SOURCE = 'timothyjordan/aistacks';
+export const SKILLS_CLI_PACKAGE = 'skills@^1.10.1';
+
+const WIN32_CMD_META_RE = /([()\][%!^"`<>&|;, *?])/g;
 
 export type SkillShimAction = 'install' | 'update' | 'uninstall';
 
@@ -46,13 +49,20 @@ export interface NpxInvocation {
   windowsVerbatimArguments?: boolean;
 }
 
-/** Escape a single argument for `cmd.exe /d /s /c "..."` on Windows without triggering DEP0190. */
+/**
+ * Escape a single argument for `cmd.exe /d /s /c "npx.cmd ..."` on Windows,
+ * matching cross-spawn's double-escape for `.cmd` batch targets (BatBadBut safe).
+ */
 export function quoteWin32CmdArg(arg: string): string {
-  let escaped = arg;
-  if (escaped === '' || /[\s"]/.test(escaped)) {
-    escaped = `"${escaped.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1')}"`;
-  }
-  return escaped.replace(/[()%!^"<>&|]/g, '^$&');
+  // Double backslashes preceding double quotes or end of string (non-backtracking).
+  let escaped = arg
+    .replace(/(?=(\\+?)?)\1"/g, '$1$1\\"')
+    .replace(/(?=(\\+?)?)\1$/, '$1$1');
+  escaped = `"${escaped}"`;
+  // Escape cmd.exe metacharacters twice because the target is a `.cmd` batch file.
+  escaped = escaped.replace(WIN32_CMD_META_RE, '^$1');
+  escaped = escaped.replace(WIN32_CMD_META_RE, '^$1');
+  return escaped;
 }
 
 /**
@@ -86,7 +96,7 @@ export function resolveNpxInvocation(
     }
   }
 
-  const cmdline = ['npx.cmd', ...args].map(quoteWin32CmdArg).join(' ');
+  const cmdline = ['npx.cmd', ...args.map(quoteWin32CmdArg)].join(' ');
   return {
     cmd: 'cmd.exe',
     args: ['/d', '/s', '/c', `"${cmdline}"`],
@@ -135,23 +145,42 @@ function hasAllFlag(opts: SkillShimOptions): boolean {
   return (opts.extraArgs ?? []).some((arg) => arg === '--all' || arg.startsWith('--all='));
 }
 
+function hasWildcardUninstallTarget(skills: readonly string[], opts: SkillShimOptions): boolean {
+  if (skills.some((s) => s.trim() === '*')) return true;
+  const extra = opts.extraArgs ?? [];
+  for (let i = 0; i < extra.length; i++) {
+    const arg = extra[i]!;
+    if (arg === '--skill=*' || arg === '-s=*' || arg === '-s*') return true;
+    if ((arg === '--skill' || arg === '-s') && extra[i + 1]?.trim() === '*') return true;
+    if (arg.trim() === '*') {
+      const prev = i > 0 ? extra[i - 1] : undefined;
+      if (prev !== '-a' && prev !== '--agent') return true;
+    }
+  }
+  return false;
+}
+
 /** Validate shim options before constructing `npx skills` arguments or spawning a child process. */
-export function validateSkillShimOptions(action: SkillShimAction, opts: SkillShimOptions): string | null {
+export function validateSkillShimOptions(
+  action: SkillShimAction,
+  opts: SkillShimOptions,
+  skills: readonly string[] = [],
+): string | null {
   if (opts.global && opts.local) {
     return 'Conflicting flags: cannot combine --global and --local.';
   }
 
   const removed = detectRemovedFlag(opts);
   if (removed) {
-    return `Flag ${removed} was removed on "aistacks ${action}" when delegating skill management to npx skills. Run "npx skills add --help" for supported options.`;
+    return `Flag ${removed} was removed on "aistacks ${action}" when delegating skill management to npx skills. Run "npx ${SKILLS_CLI_PACKAGE} add --help" for supported options.`;
   }
 
   if (action === 'install' && opts.source !== undefined && opts.source.trim() === '') {
     return 'Flag --source requires a non-empty repository or path.';
   }
 
-  if (action === 'uninstall' && hasAllFlag(opts)) {
-    return 'Refusing to run "aistacks uninstall --all" because it could remove skills installed from other repositories. Name specific skills or run "npx skills remove" directly.';
+  if (action === 'uninstall' && (hasAllFlag(opts) || hasWildcardUninstallTarget(skills, opts))) {
+    return 'Refusing to run wildcard or "--all" uninstall because it could remove skills installed from other repositories. Name specific skills or run "npx skills remove" directly.';
   }
 
   return null;
@@ -163,23 +192,24 @@ export function buildSkillsArgs(
   skills: string[],
   opts: SkillShimOptions,
 ): string[] {
-  const validationError = validateSkillShimOptions(action, opts);
+  const validationError = validateSkillShimOptions(action, opts, skills);
   if (validationError) {
     throw new Error(validationError);
   }
 
   const args: string[] =
     action === 'install'
-      ? ['skills', 'add', opts.source ?? DEFAULT_SKILL_SOURCE]
+      ? [SKILLS_CLI_PACKAGE, 'add', opts.source ?? DEFAULT_SKILL_SOURCE]
       : action === 'update'
-        ? ['skills', 'update']
-        : ['skills', 'remove'];
+        ? [SKILLS_CLI_PACKAGE, 'update']
+        : [SKILLS_CLI_PACKAGE, 'remove'];
 
   for (const skill of skills) {
     args.push('--skill', skill);
   }
 
   if (opts.global) args.push('--global');
+  if (action === 'update' && opts.local) args.push('--project');
   if (action === 'install' && opts.copy) args.push('--copy');
 
   for (const agent of opts.agent ?? []) {
@@ -202,7 +232,7 @@ export function runSkillShim(
   deps: SkillShimDeps = {},
 ): number {
   const error = deps.error ?? ((msg: string) => console.error(msg));
-  const validationError = validateSkillShimOptions(action, opts);
+  const validationError = validateSkillShimOptions(action, opts, skills);
   if (validationError) {
     error(validationError);
     return 1;

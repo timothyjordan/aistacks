@@ -42,10 +42,11 @@ Or run `npx skills` directly against the flat `skills/` directory and root plugi
 npx skills add timothyjordan/aistacks
 ```
 
-`aistacks install`, `update`, and `uninstall` pass skill selection, scope (`--local` by default or
-`-g`/`--global`), `--copy`, `-a`/`--agent`, `--all` (`install` only), `-y`/`--yes`, `--list`, and
-trailing flags through to `npx skills` (and reject `uninstall --all` for safety). See
-[`cli/README.md`](./cli/README.md) for the full flags.
+`aistacks install`, `update`, and `uninstall` delegate to `npx skills` with scope (`-g`/`--global`,
+or `--local` which omits `--global` and forwards `--project` on `update`), `-a`/`--agent`,
+`-y`/`--yes`, and `install`-only flags (`--source`, `--copy`, `--all`, `--list`), while rejecting
+`uninstall --all` and wildcard `*` targets for safety. See [`cli/README.md`](./cli/README.md) for
+the full flags.
 
 ## Compose your stack
 

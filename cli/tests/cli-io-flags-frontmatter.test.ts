@@ -17,7 +17,7 @@ import {
   skillShimOptsFrom,
   splitSkillsAndExtraArgs,
 } from '../src/program.ts';
-import type { SkillShimAction, SkillShimOptions } from '../src/skill-shim.ts';
+import { SKILLS_CLI_PACKAGE, type SkillShimAction, type SkillShimOptions } from '../src/skill-shim.ts';
 import type { StackApplyOptions, StackShowOptions } from '../src/stack/run.ts';
 import { VERSION } from '../src/version.ts';
 
@@ -162,7 +162,7 @@ describe('CLI I/O, flags, program wiring, and entrypoint', () => {
       ['uninstall', '--dry-run'],
     ]) {
       await expect(makeProg().parseAsync(['node', 'aistacks', ...badArgs])).rejects.toThrow(
-        /npx skills add --help/,
+        `npx ${SKILLS_CLI_PACKAGE} add --help`,
       );
     }
 
@@ -313,7 +313,7 @@ describe('CLI I/O, flags, program wiring, and entrypoint', () => {
 
       const removedFlag = runCli(['install', '--link']);
       expect(removedFlag.status).toBe(1);
-      expect(removedFlag.stderr).toContain('npx skills add --help');
+      expect(removedFlag.stderr).toContain(`npx ${SKILLS_CLI_PACKAGE} add --help`);
 
       const uninstallAll = runCli(['uninstall', '--all']);
       expect(uninstallAll.status).toBe(1);

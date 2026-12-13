@@ -75,7 +75,7 @@ export function splitSkillsAndExtraArgs(
 function addSharedSkillScopeFlags(cmd: Command): Command {
   return cmd
     .option('-g, --global', 'act on the user-global skills directory')
-    .option('--local', 'act on the current project (default scope)')
+    .option('--local', 'omit --global (forwards --project on update; interactive install without -y may still prompt for scope)')
     .option(
       '-a, --agent <name>',
       'restrict to one agent (repeatable)',
@@ -91,6 +91,7 @@ export function skillShimOptsFrom(
   action: SkillShimAction,
   opts: SkillCliOpts,
   extraArgs: string[] = [],
+  skills: readonly string[] = [],
 ): SkillShimOptions {
   const shimOpts: SkillShimOptions = {
     ...(opts.source !== undefined ? { source: opts.source } : {}),
@@ -103,7 +104,7 @@ export function skillShimOptsFrom(
     ...(opts.list ? { list: true } : {}),
     extraArgs,
   };
-  const validationError = validateSkillShimOptions(action, shimOpts);
+  const validationError = validateSkillShimOptions(action, shimOpts, skills);
   if (validationError) {
     throw new Error(validationError);
   }
@@ -117,7 +118,7 @@ export function createProgram(handlers: ProgramHandlers = {}): Command {
     opts: SkillCliOpts,
   ) => {
     const { skills, extraArgs } = splitSkillsAndExtraArgs(rawArgs, action !== 'update');
-    const shimOpts = skillShimOptsFrom(action, opts, extraArgs);
+    const shimOpts = skillShimOptsFrom(action, opts, extraArgs, skills);
     if (handlers.onSkill) {
       const code = await handlers.onSkill(action, skills, shimOpts);
       if (code !== 0) process.exitCode = code;

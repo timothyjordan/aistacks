@@ -38,18 +38,19 @@ npx aistacks install --list
 npx aistacks uninstall build-on-aws
 ```
 
-For safety, `aistacks uninstall --all` is rejected without running `npx skills remove` so it cannot
-remove skills installed from other repositories. Name specific skills or run `npx skills remove`
-directly. Legacy custom-installer flags (`--link`, `--force`, `--check`, `--dry-run`, and
-`-o`/`--output`) were removed on skill commands; run `npx skills add --help` for full upstream
-options.
+For safety, `aistacks uninstall --all` and wildcard targets (`*`) are rejected without running
+`npx skills remove` so it cannot remove skills installed from other repositories. Name specific
+skills or run `npx skills remove` directly. Legacy custom-installer flags (`--link`, `--force`,
+`--check`, `--dry-run`, and `-o`/`--output`) were removed on skill commands; run
+`npx skills add --help` for full upstream options.
 
 ### Flags
 
 | Flag | Commands | Effect |
 |---|---|---|
 | `--source <repo>` | `install` | Skill source repository or local path (default: `timothyjordan/aistacks`) |
-| `-g`, `--global` / `--local` | `install`, `update`, `uninstall` | Act on the user-global skills directory or the current project (default) |
+| `-g`, `--global` | `install`, `update`, `uninstall` | Act on the user-global skills directory |
+| `--local` | `install`, `update`, `uninstall` | Omit `-g`/`--global` (forwards `--project` on `update`; interactive `install` without `-y` may still prompt for scope) |
 | `--copy` | `install` | Copy skill files instead of symlinking |
 | `-a`, `--agent <name>` | `install`, `update`, `uninstall` | Restrict to specific agents (repeatable), e.g. `--agent claude-code --agent cursor` |
 | `--all` | `install` | Install all skills into all detected agents |

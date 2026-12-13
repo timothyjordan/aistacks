@@ -8,9 +8,9 @@ import {
   type PathCtx,
 } from './registry.js';
 import { isSkillNamed, isOwnedSkill } from './frontmatter.js';
-import { readManifest } from './manifest.js';
+import { manifestPath, readManifest } from './manifest.js';
 import type { CatalogSkill, Family } from './catalog.js';
-import type { SkillFs } from './fsFacade.js';
+import { assertLocalContainment, isPathInside, isSafeSkillName, type SkillFs } from './fsFacade.js';
 
 export type SkillMode = 'copy' | 'link';
 export type SkillScope = 'global' | 'local';
@@ -139,13 +139,20 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
   const groups = groupBySkillsDir(agents, scope, ctx);
   const entries: PlanEntry[] = [];
 
+  if (scope === 'local') {
+    for (const g of groups) assertLocalContainment(fs, ctx.cwd, g.dir);
+    if (mode === 'link') assertLocalContainment(fs, ctx.cwd, sharedSkillsDir(ctx, scope));
+  }
+
   for (const skill of skills) {
+    if (!isSafeSkillName(skill.name)) continue;
     const sourceText = fs.readText(skill.path) ?? '';
 
     if (mode === 'copy') {
       for (const g of groups) {
         const skillDir = join(g.dir, skill.name);
         const skillFile = join(skillDir, SKILL_FILENAME);
+        if (!isPathInside(skillDir, g.dir) || !isPathInside(skillFile, skillDir)) continue;
         const { status, reason } = classifyWrite(fs, skillDir, skillFile, skill.name, isOurs, sourceText, force);
         entries.push({
           skill: skill.name,
@@ -166,6 +173,7 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
     const sharedDir = sharedSkillsDir(ctx, scope);
     const sharedSkillDir = join(sharedDir, skill.name);
     const sharedSkillFile = join(sharedSkillDir, SKILL_FILENAME);
+    if (!isPathInside(sharedSkillDir, sharedDir) || !isPathInside(sharedSkillFile, sharedSkillDir)) continue;
     const shared = classifyWrite(fs, sharedSkillDir, sharedSkillFile, skill.name, isOurs, sourceText, force);
     entries.push({
       skill: skill.name,
@@ -194,6 +202,7 @@ export function computeInstallPlan(input: InstallPlanInput): PlanEntry[] {
         continue;
       }
       const skillDir = join(g.dir, skill.name);
+      if (!isPathInside(skillDir, g.dir)) continue;
       const { status, reason } = classifyLink(fs, skillDir, sharedSkillDir, skill.name, isOurs, force);
       entries.push({
         skill: skill.name,
@@ -238,18 +247,26 @@ export function computeUninstallPlan(input: UninstallPlanInput): PlanEntry[] {
   const entries: PlanEntry[] = [];
   const seen = new Set<string>();
   for (const dir of dirs) {
+    if (scope === 'local') {
+      assertLocalContainment(fs, ctx.cwd, dir);
+      assertLocalContainment(fs, ctx.cwd, manifestPath(dir));
+    }
     const manifest = readManifest(fs, dir);
     if (!manifest) continue;
     for (const ms of manifest.skills) {
+      if (!isSafeSkillName(ms.name)) continue;
       if (onlySkills && !onlySkills.has(ms.name)) continue;
       const skillDir = join(dir, ms.name);
+      if (!isPathInside(skillDir, dir)) continue;
+      const skillFile = join(skillDir, SKILL_FILENAME);
+      if (!isPathInside(skillFile, skillDir)) continue;
       if (seen.has(skillDir)) continue;
       seen.add(skillDir);
 
       const kind = fs.lstatKind(skillDir);
       if (kind === 'none') continue;
       if (kind === 'symlink') {
-        const linked = fs.readText(join(skillDir, SKILL_FILENAME));
+        const linked = fs.readText(skillFile);
         if (linked !== null && isSkillNamed(linked, ms.name)) {
           entries.push({
             skill: ms.name,
@@ -264,7 +281,7 @@ export function computeUninstallPlan(input: UninstallPlanInput): PlanEntry[] {
         }
         continue;
       }
-      const existing = fs.readText(join(skillDir, SKILL_FILENAME));
+      const existing = fs.readText(skillFile);
       if (existing !== null && isSkillNamed(existing, ms.name)) {
         entries.push({
           skill: ms.name,

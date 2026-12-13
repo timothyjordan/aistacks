@@ -1,8 +1,15 @@
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
-import { AGENT_REGISTRY, agentByName, sharedSkillsDir, type AgentEntry, type PathCtx } from './registry.js';
+import {
+  AGENT_REGISTRY,
+  agentByName,
+  commandsDirFor,
+  sharedSkillsDir,
+  type AgentEntry,
+  type PathCtx,
+} from './registry.js';
 import { detectAgents, defaultAgents } from './detect.js';
-import { nodeFs, type SkillFs } from './fsFacade.js';
+import { assertLocalContainment, LocalContainmentError, nodeFs, type SkillFs } from './fsFacade.js';
 import {
   computeInstallPlan,
   computeUninstallPlan,
@@ -16,7 +23,9 @@ import { loadCatalog, type CatalogSkill } from './catalog.js';
 import { resolveSkillsRoot, resolveCommandsRoot } from './source.js';
 import { loadCommands, computeCommandPlan, applyCommand, planCommandUninstall } from './commands.js';
 import {
+  MANIFEST_DIR,
   addSkills,
+  manifestPath,
   readManifest,
   removeManifest,
   removeSkills,
@@ -107,7 +116,19 @@ function resolveSkillsFromNames(names: string[], catalog: CatalogSkill[]): Catal
   });
 }
 
-function applyEntry(entry: PlanEntry, fs: SkillFs): void {
+function applyEntry(entry: PlanEntry, fs: SkillFs, localCwd?: string): void {
+  if (localCwd) {
+    if (entry.op === 'write') {
+      // entry.path is <skillsDir>/<skill>/SKILL.md; assert on <skillsDir> so a leaf
+      // per-skill symlink can be safely unlinked (not followed) when replacing with a copy.
+      assertLocalContainment(fs, localCwd, dirname(dirname(entry.path)));
+    } else if (entry.op === 'symlink') {
+      assertLocalContainment(fs, localCwd, dirname(entry.path));
+      if (entry.linkTarget) assertLocalContainment(fs, localCwd, dirname(entry.linkTarget));
+    } else if (entry.op === 'remove') {
+      assertLocalContainment(fs, localCwd, dirname(entry.path));
+    }
+  }
   if (entry.op === 'write') {
     const parent = dirname(entry.path);
     if (fs.lstatKind(parent) === 'symlink') fs.rm(parent); // convert a shared symlink into a real copy
@@ -117,6 +138,38 @@ function applyEntry(entry: PlanEntry, fs: SkillFs): void {
   } else if (entry.op === 'remove') {
     fs.rm(entry.path);
   }
+}
+
+function assertLocalDirsSafe(
+  fs: SkillFs,
+  ctx: PathCtx,
+  skillDirs: Iterable<string>,
+  cmdDirs: Iterable<string> = [],
+): void {
+  for (const dir of skillDirs) {
+    assertLocalContainment(fs, ctx.cwd, dir);
+    assertLocalContainment(fs, ctx.cwd, join(dir, MANIFEST_DIR));
+    assertLocalContainment(fs, ctx.cwd, manifestPath(dir));
+  }
+  for (const dir of cmdDirs) {
+    assertLocalContainment(fs, ctx.cwd, dir);
+  }
+}
+
+function handleContainmentError(
+  err: LocalContainmentError,
+  action: SkillAction,
+  scope: SkillScope,
+  mode: SkillMode,
+  opts: SkillRunOptions,
+  log: (msg: string) => void,
+): SkillRunResult {
+  if (opts.output === 'json') {
+    log(JSON.stringify({ action, scope, mode, error: err.message, plan: [], applied: [] }, null, 2));
+  } else {
+    log(`Error: ${err.message}`);
+  }
+  return base(action, scope, mode, [], [], false, false, 1);
 }
 
 function statusGlyph(s: PlanEntry['status']): string {
@@ -162,9 +215,14 @@ function updateManifests(
   dirs: string[],
   mode: SkillMode,
   skills: CatalogSkill[],
+  localCwd?: string,
 ): void {
   const records: ManifestSkill[] = skills.map((s) => ({ name: s.name, family: s.family }));
   for (const dir of dirs) {
+    if (localCwd) {
+      assertLocalContainment(fs, localCwd, join(dir, MANIFEST_DIR));
+      assertLocalContainment(fs, localCwd, manifestPath(dir));
+    }
     const next = addSkills(readManifest(fs, dir), VERSION, mode, records);
     writeManifest(fs, dir, next);
   }
@@ -174,41 +232,61 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
   const action = opts.action ?? 'install';
   const scope = resolveScope(opts);
   const { ctx, fs, picker, catalog, log } = deps;
+  const localCwd = scope === 'local' ? ctx.cwd : undefined;
 
   if (action === 'uninstall') {
     const agents = opts.agent?.length ? resolveAgentsFromNames(opts.agent) : undefined;
     const skills = opts.skills?.length ? opts.skills : undefined;
-    const plan = computeUninstallPlan({ scope, ctx, fs, agents, skills });
-    // Only remove our slash commands on a full (unfiltered) uninstall.
-    const cmdRemovals = skills
-      ? []
-      : planCommandUninstall(
-          agents ?? AGENT_REGISTRY,
-          scope,
-          ctx,
-          fs,
-          loadCommands(fs, deps.commandsRoot ?? resolveCommandsRoot(ctx.env)).map((c) => c.name),
-        );
-    if (opts.output === 'json') log(JSON.stringify({ action, scope, plan, commands: cmdRemovals }, null, 2));
-    if (plan.length === 0 && cmdRemovals.length === 0) {
-      if (opts.output !== 'json') log('Nothing to uninstall.');
-      return base(action, scope, 'copy', plan, [], false, false, 0);
+    try {
+      if (scope === 'local') {
+        const targetAgents = agents ?? AGENT_REGISTRY;
+        const skillDirs = new Set<string>(targetAgents.map((a) => skillsDirFor(a, scope, ctx)));
+        skillDirs.add(sharedSkillsDir(ctx, scope));
+        const cmdDirs = targetAgents
+          .map((a) => commandsDirFor(a, scope, ctx))
+          .filter((d): d is string => Boolean(d));
+        assertLocalDirsSafe(fs, ctx, skillDirs, cmdDirs);
+      }
+      const plan = computeUninstallPlan({ scope, ctx, fs, agents, skills });
+      // Only remove our slash commands on a full (unfiltered) uninstall.
+      const cmdRemovals = skills
+        ? []
+        : planCommandUninstall(
+            agents ?? AGENT_REGISTRY,
+            scope,
+            ctx,
+            fs,
+            loadCommands(fs, deps.commandsRoot ?? resolveCommandsRoot(ctx.env)).map((c) => c.name),
+          );
+      if (opts.output === 'json') log(JSON.stringify({ action, scope, plan, commands: cmdRemovals }, null, 2));
+      if (plan.length === 0 && cmdRemovals.length === 0) {
+        if (opts.output !== 'json') log('Nothing to uninstall.');
+        return base(action, scope, 'copy', plan, [], false, false, 0);
+      }
+      if (opts.output !== 'json') {
+        log('Will remove these AI Stacks skills:');
+        renderPlan(plan, log);
+        for (const c of cmdRemovals) log(`  - remove ${c.label}: ${c.path} (/${c.command})`);
+      }
+      if (opts.check) return base(action, scope, 'copy', plan, [], true, false, 0);
+      const total = plan.length + cmdRemovals.length;
+      if (deps.interactive && !opts.yes && !(await picker.confirm(`Remove ${total} install(s)?`))) {
+        return base(action, scope, 'copy', plan, [], true, true, 0);
+      }
+      for (const e of plan) applyEntry(e, fs, localCwd);
+      for (const c of cmdRemovals) {
+        if (localCwd) assertLocalContainment(fs, localCwd, dirname(c.path));
+        fs.rm(c.path);
+      }
+      pruneManifests(fs, scope, ctx, agents, plan);
+      if (opts.output !== 'json') log(`Removed ${total} install(s).`);
+      return base(action, scope, 'copy', plan, plan, true, false, 0);
+    } catch (err) {
+      if (err instanceof LocalContainmentError) {
+        return handleContainmentError(err, action, scope, 'copy', opts, log);
+      }
+      throw err;
     }
-    if (opts.output !== 'json') {
-      log('Will remove these AI Stacks skills:');
-      renderPlan(plan, log);
-      for (const c of cmdRemovals) log(`  - remove ${c.label}: ${c.path} (/${c.command})`);
-    }
-    if (opts.check) return base(action, scope, 'copy', plan, [], true, false, 0);
-    const total = plan.length + cmdRemovals.length;
-    if (deps.interactive && !opts.yes && !(await picker.confirm(`Remove ${total} install(s)?`))) {
-      return base(action, scope, 'copy', plan, [], true, true, 0);
-    }
-    for (const e of plan) applyEntry(e, fs);
-    for (const c of cmdRemovals) fs.rm(c.path);
-    pruneManifests(fs, scope, ctx, agents, plan);
-    if (opts.output !== 'json') log(`Removed ${total} install(s).`);
-    return base(action, scope, 'copy', plan, plan, true, false, 0);
   }
 
   // install / update
@@ -250,8 +328,23 @@ export async function runSkill(opts: SkillRunOptions, deps: SkillRunDeps): Promi
     agents = defaultAgents(ctx, fs);
   }
 
-  const plan = computeInstallPlan({ agents, mode, scope, ctx, fs, skills, force: opts.force ?? false });
-  return finishInstall(plan, action, scope, mode, agents, skills, opts, deps);
+  try {
+    if (scope === 'local') {
+      const skillDirs = new Set<string>(agents.map((a) => skillsDirFor(a, scope, ctx)));
+      if (mode === 'link') skillDirs.add(sharedSkillsDir(ctx, scope));
+      const cmdDirs = agents
+        .map((a) => commandsDirFor(a, scope, ctx))
+        .filter((d): d is string => Boolean(d));
+      assertLocalDirsSafe(fs, ctx, skillDirs, cmdDirs);
+    }
+    const plan = computeInstallPlan({ agents, mode, scope, ctx, fs, skills, force: opts.force ?? false });
+    return await finishInstall(plan, action, scope, mode, agents, skills, opts, deps);
+  } catch (err) {
+    if (err instanceof LocalContainmentError) {
+      return handleContainmentError(err, action, scope, mode, opts, log);
+    }
+    throw err;
+  }
 }
 
 async function finishInstall(
@@ -318,11 +411,12 @@ async function finishInstall(
     if (!ok) return base(action, scope, mode, plan, [], drift, true, 0);
   }
 
-  for (const e of actionable) applyEntry(e, fs);
-  for (const c of cmdActionable) applyCommand(c, fs);
+  const localCwd = scope === 'local' ? deps.ctx.cwd : undefined;
+  for (const e of actionable) applyEntry(e, fs, localCwd);
+  for (const c of cmdActionable) applyCommand(c, fs, localCwd);
   // Record every requested skill (whether created or already up to date) in the
   // manifest so uninstall finds them all.
-  updateManifests(fs, manifestTargets(agents, mode, scope, deps.ctx), mode, skills);
+  updateManifests(fs, manifestTargets(agents, mode, scope, deps.ctx), mode, skills, localCwd);
 
   if (opts.output !== 'json') {
     const cmdNote = cmdActionable.length ? `, ${cmdActionable.length} command(s)` : '';
@@ -344,6 +438,11 @@ function pruneManifests(
   dirs.add(sharedSkillsDir(ctx, scope));
   const removedNames = removed.map((e) => e.skill);
   for (const dir of dirs) {
+    if (scope === 'local') {
+      assertLocalContainment(fs, ctx.cwd, dir);
+      assertLocalContainment(fs, ctx.cwd, join(dir, MANIFEST_DIR));
+      assertLocalContainment(fs, ctx.cwd, manifestPath(dir));
+    }
     const manifest = readManifest(fs, dir);
     if (!manifest) continue;
     const next = removeSkills(manifest, removedNames);

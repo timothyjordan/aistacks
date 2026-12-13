@@ -5,8 +5,8 @@
  * into each supporting agent's commands dir, marked with an ownership sentinel so
  * we recognize our files and never overwrite or remove a user's command.
  */
-import { join } from 'node:path';
-import type { SkillFs } from './fsFacade.js';
+import { dirname, join } from 'node:path';
+import { assertLocalContainment, isPathInside, isSafeSkillName, type SkillFs } from './fsFacade.js';
 import { commandsDirFor, type AgentEntry, type PathCtx } from './registry.js';
 import type { SkillScope } from './plan.js';
 
@@ -48,7 +48,7 @@ export function withMarker(content: string): string {
 export function loadCommands(fs: SkillFs, root: string): BundledCommand[] {
   return fs
     .listDir(root)
-    .filter((n) => n.endsWith('.md'))
+    .filter((n) => n.endsWith('.md') && isSafeSkillName(n.replace(/\.md$/, '')) && isPathInside(join(root, n), root))
     .sort()
     .map((n) => {
       const raw = fs.readText(join(root, n)) ?? '';
@@ -74,8 +74,11 @@ export function computeCommandPlan(input: CommandPlanInput): CommandPlanEntry[] 
   for (const a of agents) {
     const dir = commandsDirFor(a, scope, ctx);
     if (!dir) continue; // agent has no slash-command convention
+    if (scope === 'local') assertLocalContainment(fs, ctx.cwd, dir);
     for (const cmd of commands) {
+      if (!isSafeSkillName(cmd.name)) continue;
       const path = join(dir, `${cmd.name}.md`);
+      if (!isPathInside(path, dir)) continue;
       const content = withMarker(cmd.content);
       const existing = fs.readText(path);
       let status: CommandStatus;
@@ -94,8 +97,9 @@ export function computeCommandPlan(input: CommandPlanInput): CommandPlanEntry[] 
 }
 
 /** Apply one planned command write. Blocked / up-to-date entries are no-ops. */
-export function applyCommand(entry: CommandPlanEntry, fs: SkillFs): void {
+export function applyCommand(entry: CommandPlanEntry, fs: SkillFs, localCwd?: string): void {
   if (entry.status === 'create' || entry.status === 'update') {
+    if (localCwd) assertLocalContainment(fs, localCwd, dirname(entry.path));
     fs.writeText(entry.path, entry.content);
   }
 }
@@ -112,8 +116,11 @@ export function planCommandUninstall(
   for (const a of agents) {
     const dir = commandsDirFor(a, scope, ctx);
     if (!dir) continue;
+    if (scope === 'local') assertLocalContainment(fs, ctx.cwd, dir);
     for (const name of commandNames) {
+      if (!isSafeSkillName(name)) continue;
       const path = join(dir, `${name}.md`);
+      if (!isPathInside(path, dir)) continue;
       const existing = fs.readText(path);
       if (existing != null && isOurs(existing)) {
         plan.push({ agent: a.name, label: a.label, command: name, path, status: 'update', content: '' });

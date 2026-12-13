@@ -1,7 +1,9 @@
 import { join } from 'node:path';
-import type { SkillFs } from './fsFacade.js';
+import { isSafeSkillName, isPathInside, type SkillFs } from './fsFacade.js';
 import type { Family } from './catalog.js';
 import type { SkillMode } from './plan.js';
+
+export { isSafeSkillName, isPathInside };
 
 // A per-skills-directory manifest recording which skills aistacks installed and
 // in which mode. It lets uninstall find OUR installs precisely. It is written to
@@ -35,17 +37,31 @@ function normalizeSkills(skills: ManifestSkill[]): ManifestSkill[] {
   return [...byName.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
-/** Read the manifest, or null when absent / unparseable. */
+/** Read the manifest, or null when absent / unparseable. Invalid skill entries are dropped. */
 export function readManifest(fs: SkillFs, skillsDir: string): Manifest | null {
   const text = fs.readText(manifestPath(skillsDir));
   if (text === null) return null;
   try {
     const data = JSON.parse(text) as Partial<Manifest>;
     if (!data || typeof data !== 'object' || !Array.isArray(data.skills)) return null;
+    const validSkills: ManifestSkill[] = [];
+    for (const entry of data.skills as unknown[]) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        isSafeSkillName((entry as { name?: unknown }).name) &&
+        typeof (entry as { family?: unknown }).family === 'string'
+      ) {
+        validSkills.push({
+          name: (entry as { name: string }).name,
+          family: (entry as { family: Family }).family,
+        });
+      }
+    }
     return {
       version: typeof data.version === 'string' ? data.version : '0.0.0',
       mode: data.mode === 'link' ? 'link' : 'copy',
-      skills: normalizeSkills(data.skills as ManifestSkill[]),
+      skills: normalizeSkills(validSkills),
     };
   } catch {
     return null;

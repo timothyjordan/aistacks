@@ -136,6 +136,7 @@ describe('CLI end-to-end integration via bin/aistacks.mjs', () => {
 
     expect(readNpxCalls()).toEqual([
       [
+        '--yes',
         SKILLS_CLI_PACKAGE,
         'add',
         'timothyjordan/aistacks',
@@ -151,7 +152,7 @@ describe('CLI end-to-end integration via bin/aistacks.mjs', () => {
         '--full-depth',
       ],
       [SKILLS_CLI_PACKAGE, 'add', './local-pack'],
-      [SKILLS_CLI_PACKAGE, 'update', '--yes'],
+      ['--yes', SKILLS_CLI_PACKAGE, 'update', '--yes'],
       [SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '--global'],
     ]);
 

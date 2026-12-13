@@ -197,12 +197,14 @@ export function buildSkillsArgs(
     throw new Error(validationError);
   }
 
-  const args: string[] =
-    action === 'install'
+  const args: string[] = [
+    ...(opts.yes ? ['--yes'] : []),
+    ...(action === 'install'
       ? [SKILLS_CLI_PACKAGE, 'add', opts.source ?? DEFAULT_SKILL_SOURCE]
       : action === 'update'
         ? [SKILLS_CLI_PACKAGE, 'update']
-        : [SKILLS_CLI_PACKAGE, 'remove'];
+        : [SKILLS_CLI_PACKAGE, 'remove']),
+  ];
 
   for (const skill of skills) {
     args.push('--skill', skill);

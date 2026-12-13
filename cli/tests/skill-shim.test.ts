@@ -19,6 +19,7 @@ describe('skill shim delegation to npx skills', () => {
       extraArgs: ['--full-depth'],
     });
     expect(args).toEqual([
+      '--yes',
       SKILLS_CLI_PACKAGE, 'add', DEFAULT_SKILL_SOURCE,
       '--skill', 'build-on-aws',
       '--skill', 'define-agent-stack',
@@ -52,7 +53,7 @@ describe('skill shim delegation to npx skills', () => {
       SKILLS_CLI_PACKAGE, 'add', DEFAULT_SKILL_SOURCE, '--skill', 'build-on-aws',
     ]);
     expect(buildSkillsArgs('update', [], { local: true, yes: true })).toEqual([
-      SKILLS_CLI_PACKAGE, 'update', '--project', '--yes',
+      '--yes', SKILLS_CLI_PACKAGE, 'update', '--project', '--yes',
     ]);
     expect(buildSkillsArgs('uninstall', ['build-on-aws'], { local: true })).toEqual([
       SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws',
@@ -74,7 +75,7 @@ describe('skill shim delegation to npx skills', () => {
   });
 
   it('maps update to npx skills update and forwards pass-through args', () => {
-    expect(buildSkillsArgs('update', [], { yes: true })).toEqual([SKILLS_CLI_PACKAGE, 'update', '--yes']);
+    expect(buildSkillsArgs('update', [], { yes: true })).toEqual(['--yes', SKILLS_CLI_PACKAGE, 'update', '--yes']);
     expect(
       buildSkillsArgs('update', [], { global: true, agent: ['claude-code'], extraArgs: ['--verbose'] }),
     ).toEqual([SKILLS_CLI_PACKAGE, 'update', '--global', '--agent', 'claude-code', '--verbose']);
@@ -91,7 +92,7 @@ describe('skill shim delegation to npx skills', () => {
         yes: true,
         extraArgs: ['--dry'],
       }),
-    ).toEqual([SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '--agent', 'cursor', '--yes', '--dry']);
+    ).toEqual(['--yes', SKILLS_CLI_PACKAGE, 'remove', '--skill', 'build-on-aws', '--agent', 'cursor', '--yes', '--dry']);
   });
 
   it('rejects uninstall --all and wildcard * targets without spawning npx skills remove (Review Focus 5)', () => {

@@ -2,14 +2,21 @@ import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import {
   findBlock,
+  findReporigFence,
   renderBlock,
+  renderPointerBlock,
   parseStack,
   inspectStackBlock,
   upsertBlock,
+  upsertPointerBlock,
+  upsertStackDocument,
   isUpToDate,
+  isPointerUpToDate,
   normalizeStackObject,
   BEGIN_PREFIX,
   END_MARKER,
+  REPORIG_START,
+  REPORIG_END,
   PRIMITIVES,
   PRIMITIVE_KEYS,
   type Stack,
@@ -472,5 +479,307 @@ describe('hardening: CRLF preservation', () => {
     expect(updated.replace(/\r\n/g, '')).not.toContain('\n');
     expect(isUpToDate(updated, next)).toBe(true);
     expect(parseStack(updated)).toEqual(next);
+  });
+});
+
+// --- Three-Tier pointer block and reporig coexistence ------------------------
+describe('Three-Tier pointer block and reporig coexistence', () => {
+  const sampleStack: Stack = {
+    version: 1,
+    archetype: 'coding-agent',
+    strategy: 'multi-vendor',
+    primitives: {
+      model: { provider: 'anthropic', choice: 'Claude' },
+      sandbox: { provider: 'e2b', choice: 'E2B' },
+      triggers: { provider: 'none', why: 'IDE only' },
+    },
+    build: ['Wire the loop.'],
+  };
+  const relPath = '.agents/references/agent-stack.md';
+
+  it('renders a compact 6-line Tier 1 pointer with counts and no em dashes', () => {
+    const out = renderPointerBlock(sampleStack, relPath);
+    expect(out.split('\n')).toHaveLength(6);
+    expect(out).toContain('<!-- aistacks:stack:begin');
+    expect(out).toContain('<!-- aistacks:stack:end -->');
+    expect(out).toContain('multi-vendor (coding-agent); 2 of 12 primitives selected, 1 skipped.');
+    expect(out).toContain(relPath);
+    expect(out).not.toContain('—');
+    expect(out).not.toMatch(/\S - \S/);
+    expect(findBlock(out)).toEqual({ start: 0, end: out.length });
+  });
+
+  it('omits absent or empty strategy and archetype cleanly in the summary line', () => {
+    const minimal: Stack = { version: 1, primitives: { model: { provider: 'anthropic' } } };
+    expect(renderPointerBlock(minimal, relPath)).toContain(
+      '- **Summary:** 1 of 12 primitives selected, 0 skipped.',
+    );
+
+    const strategyOnly: Stack = {
+      version: 1,
+      strategy: 'best-of-breed',
+      primitives: { model: { provider: 'anthropic' } },
+    };
+    expect(renderPointerBlock(strategyOnly, relPath)).toContain(
+      '- **Summary:** best-of-breed; 1 of 12 primitives selected, 0 skipped.',
+    );
+
+    const archetypeOnly: Stack = {
+      version: 1,
+      archetype: 'coding-agent',
+      primitives: { model: { provider: 'anthropic' } },
+    };
+    expect(renderPointerBlock(archetypeOnly, relPath)).toContain(
+      '- **Summary:** (coding-agent); 1 of 12 primitives selected, 0 skipped.',
+    );
+
+    const emptyMeta: Stack = {
+      version: 1,
+      strategy: '',
+      archetype: '   ',
+      primitives: { model: { provider: 'anthropic' } },
+    };
+    expect(renderPointerBlock(emptyMeta, relPath)).toContain(
+      '- **Summary:** 1 of 12 primitives selected, 0 skipped.',
+    );
+  });
+
+  it('counts total as at least PRIMITIVES.length and expands for extra non-canonical keys', () => {
+    const primitives: Stack['primitives'] = {};
+    for (const p of PRIMITIVES) {
+      primitives[p.key] = { provider: 'anthropic' };
+    }
+    primitives.extra = { provider: 'custom' };
+    const out = renderPointerBlock({ version: 1, primitives }, relPath);
+    expect(out).toContain('- **Summary:** 13 of 13 primitives selected, 0 skipped.');
+  });
+
+  it('normalizes Windows backslash stack paths to POSIX forward slashes and guards comment framing', () => {
+    const out = renderPointerBlock(sampleStack, '.agents\\references\\agent-stack.md');
+    expect(out).toContain(relPath);
+    expect(out).not.toContain('\\');
+    expect(() => renderPointerBlock(sampleStack, 'bad --> path.md')).toThrow(/-->/);
+    expect(() => renderPointerBlock(sampleStack, `${BEGIN_PREFIX} -->`)).toThrow(/block markers/i);
+  });
+
+  it('findReporigFence ignores markers inside backtick/tilde code fences and inline prose', () => {
+    const fencedOnly = [
+      '# AGENTS.md',
+      '',
+      '```markdown',
+      REPORIG_START,
+      '## Fake rules',
+      REPORIG_END,
+      '```',
+      '',
+      '~~~markdown',
+      REPORIG_START,
+      REPORIG_END,
+      '~~~',
+      '',
+      `Mentioning \`${REPORIG_START}\` and \`${REPORIG_END}\` inline does not count.`,
+      '',
+    ].join('\n');
+    expect(findReporigFence(fencedOnly)).toBeNull();
+
+    const withRealFence = `${fencedOnly}\n${REPORIG_START}\n## Real rules\n${REPORIG_END}\n`;
+    const fence = findReporigFence(withRealFence);
+    expect(fence).not.toBeNull();
+    expect(withRealFence.slice(fence!.start, fence!.end)).toBe(
+      `${REPORIG_START}\n## Real rules\n${REPORIG_END}`,
+    );
+
+    const out = upsertPointerBlock(withRealFence, sampleStack, relPath);
+    expect(out.indexOf(END_MARKER)).toBeLessThan(out.lastIndexOf(REPORIG_START));
+    expect(out).toContain(`${REPORIG_START}\n## Real rules\n${REPORIG_END}`);
+    expect(isPointerUpToDate(out, sampleStack, relPath)).toBe(true);
+  });
+
+  it('inserts the pointer block above <!-- reporig:start --> and leaves the reporig fence byte-identical', () => {
+    const reporigDoc =
+      '# AGENTS.md\n\n## This project\n\nNotes.\n\n<!-- reporig:start -->\n## Workflow rules\n<!-- reporig:end -->\n';
+    const after = upsertPointerBlock(reporigDoc, sampleStack, relPath);
+    expect(after.indexOf('<!-- aistacks:stack:end -->')).toBeLessThan(
+      after.indexOf('<!-- reporig:start -->'),
+    );
+    expect(after).toContain('<!-- reporig:start -->\n## Workflow rules\n<!-- reporig:end -->');
+    expect(after).toContain(`Notes.\n\n${renderPointerBlock(sampleStack, relPath)}\n\n<!-- reporig:start -->`);
+    expect(isPointerUpToDate(after, sampleStack, relPath)).toBe(true);
+    expect(upsertPointerBlock(after, sampleStack, relPath)).toBe(after);
+  });
+
+  it('normalizes separators around insertion immediately before <!-- reporig:start -->', () => {
+    const tightDoc = '# AGENTS.md\n<!-- reporig:start -->\nrules\n<!-- reporig:end -->\n';
+    const afterTight = upsertPointerBlock(tightDoc, sampleStack, relPath);
+    expect(afterTight).toBe(
+      `# AGENTS.md\n\n${renderPointerBlock(sampleStack, relPath)}\n\n<!-- reporig:start -->\nrules\n<!-- reporig:end -->\n`,
+    );
+
+    const fenceAtTop = '<!-- reporig:start -->\nrules\n<!-- reporig:end -->\n';
+    const afterTop = upsertPointerBlock(fenceAtTop, sampleStack, relPath);
+    expect(afterTop).toBe(
+      `${renderPointerBlock(sampleStack, relPath)}\n\n<!-- reporig:start -->\nrules\n<!-- reporig:end -->\n`,
+    );
+    expect(upsertPointerBlock(afterTop, sampleStack, relPath)).toBe(afterTop);
+  });
+
+  it('shrinks a legacy inline aistacks block outside reporig fence in place', () => {
+    const legacy = `# AGENTS.md\n\n${renderBlock(sampleStack)}\n\n<!-- reporig:start -->\nrules\n<!-- reporig:end -->\n`;
+    const after = upsertPointerBlock(legacy, sampleStack, relPath);
+    expect(after).not.toContain('```yaml aistacks-stack');
+    expect(after).toContain(relPath);
+    expect(after).toContain('<!-- reporig:start -->\nrules\n<!-- reporig:end -->');
+    expect(isPointerUpToDate(legacy, sampleStack, relPath)).toBe(false);
+    expect(isPointerUpToDate(after, sampleStack, relPath)).toBe(true);
+  });
+
+  it('throws if an existing aistacks block sits inside the reporig fence', () => {
+    const badInline = `<!-- reporig:start -->\n${renderBlock(sampleStack)}\n<!-- reporig:end -->\n`;
+    expect(() => upsertPointerBlock(badInline, sampleStack, relPath)).toThrow(/inside.*reporig/i);
+
+    const badPointer = `<!-- reporig:start -->\n${renderPointerBlock(sampleStack, relPath)}\n<!-- reporig:end -->\n`;
+    expect(isPointerUpToDate(badPointer, sampleStack, relPath)).toBe(false);
+    expect(() => upsertPointerBlock(badPointer, sampleStack, relPath)).toThrow(/inside.*reporig/i);
+  });
+
+  it('throws on malformed, unclosed, reversed, or duplicate reporig fence without mutating content (Review Focus 2)', () => {
+    const cases = [
+      '# AGENTS.md\n\n<!-- reporig:start -->\nrules\n',
+      '# AGENTS.md\n\n<!-- reporig:end -->\n',
+      '<!-- reporig:end -->\n<!-- reporig:start -->\n',
+      '<!-- reporig:start -->\n<!-- reporig:start -->\n<!-- reporig:end -->\n',
+      '<!-- reporig:start -->\n<!-- reporig:end -->\n<!-- reporig:end -->\n',
+    ];
+    for (const doc of cases) {
+      expect(() => findReporigFence(doc)).toThrow(/malformed reporig fence/i);
+      expect(() => upsertPointerBlock(doc, sampleStack, relPath)).toThrow(/malformed reporig fence/i);
+      expect(isPointerUpToDate(doc, sampleStack, relPath)).toBe(false);
+    }
+  });
+
+  it('creates # AGENTS.md when empty, appends when no reporig fence exists, and preserves framing guards', () => {
+    const created = upsertPointerBlock('', sampleStack, relPath);
+    expect(created.startsWith(`# AGENTS.md\n\n${BEGIN_PREFIX}`)).toBe(true);
+    expect(isPointerUpToDate(created, sampleStack, relPath)).toBe(true);
+
+    const plain = '# AGENTS.md\n\nCustom notes.\n';
+    const appended = upsertPointerBlock(plain, sampleStack, relPath);
+    expect(appended.startsWith(plain)).toBe(true);
+    expect(isPointerUpToDate(appended, sampleStack, relPath)).toBe(true);
+    expect(upsertPointerBlock(appended, sampleStack, relPath)).toBe(appended);
+
+    expect(() => upsertPointerBlock(`# AGENTS.md\n\n${BEGIN_PREFIX} -->\nstray`, sampleStack, relPath)).toThrow(
+      /unclosed/i,
+    );
+    expect(() => upsertPointerBlock('# AGENTS.md\n\n```\nunclosed', sampleStack, relPath)).toThrow(
+      /unbalanced code fence/i,
+    );
+  });
+
+  it('upserts Tier 3 stack document with # Agent stack heading when empty and is idempotent', () => {
+    const first = upsertStackDocument('', sampleStack);
+    expect(first.startsWith('# Agent stack\n\n<!-- aistacks:stack:begin')).toBe(true);
+    expect(parseStack(first)).toEqual(sampleStack);
+    expect(isUpToDate(first, sampleStack)).toBe(true);
+    expect(upsertStackDocument(first, sampleStack)).toBe(first);
+
+    const withNotes = `# Custom Header\n\nKeep these notes.\n\n${renderBlock(sampleStack)}\n\n## Footer\n- keep\n`;
+    const next: Stack = { version: 1, primitives: { model: { provider: 'openai' } } };
+    const updated = upsertStackDocument(withNotes, next);
+    expect(updated.startsWith('# Custom Header\n\nKeep these notes.\n\n')).toBe(true);
+    expect(updated.endsWith('\n\n## Footer\n- keep\n')).toBe(true);
+    expect(parseStack(updated)).toEqual(next);
+    expect(isUpToDate(updated, next)).toBe(true);
+
+    expect(() => upsertStackDocument(`# Agent stack\n\n${BEGIN_PREFIX} -->\nstray`, sampleStack)).toThrow(
+      /unclosed/i,
+    );
+  });
+
+  it('preserves CRLF line endings in upsertPointerBlock, isPointerUpToDate, and upsertStackDocument', () => {
+    const crlfWithReporig =
+      '# AGENTS.md\r\n\r\nWindows notes.\r\n\r\n<!-- reporig:start -->\r\n## Rules\r\n<!-- reporig:end -->\r\n';
+    const ptrOut = upsertPointerBlock(crlfWithReporig, sampleStack, relPath);
+    expect(ptrOut.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(ptrOut).toContain('<!-- reporig:start -->\r\n## Rules\r\n<!-- reporig:end -->');
+    expect(ptrOut.indexOf(END_MARKER)).toBeLessThan(ptrOut.indexOf(REPORIG_START));
+    expect(isPointerUpToDate(ptrOut, sampleStack, relPath)).toBe(true);
+    expect(upsertPointerBlock(ptrOut, sampleStack, relPath)).toBe(ptrOut);
+
+    const next: Stack = { version: 1, primitives: { model: { provider: 'openai', choice: 'GPT' } } };
+    const ptrUpdated = upsertPointerBlock(ptrOut, next, relPath);
+    expect(ptrUpdated.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(isPointerUpToDate(ptrUpdated, next, relPath)).toBe(true);
+
+    const crlfPlain = '# AGENTS.md\r\n\r\nPlain CRLF.\r\n';
+    const ptrPlainOut = upsertPointerBlock(crlfPlain, sampleStack, relPath);
+    expect(ptrPlainOut.startsWith(crlfPlain)).toBe(true);
+    expect(ptrPlainOut.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(isPointerUpToDate(ptrPlainOut, sampleStack, relPath)).toBe(true);
+
+    const crlfTier3 = `# Agent stack\r\n\r\nUser notes.\r\n\r\n${renderBlock(sampleStack).replace(/\n/g, '\r\n')}\r\n`;
+    const tier3Out = upsertStackDocument(crlfTier3, next);
+    expect(tier3Out.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(isUpToDate(tier3Out, next)).toBe(true);
+    expect(parseStack(tier3Out)).toEqual(next);
+    expect(upsertStackDocument(tier3Out, next)).toBe(tier3Out);
+  });
+
+  it('property: pointer block and Tier 3 stack document round-trip and converge under reporig fences', () => {
+    const safeToken = fc.stringMatching(/^[a-z0-9][a-z0-9_-]{0,14}$/);
+    const choiceArb = fc.record(
+      {
+        provider: fc.oneof(safeToken, fc.constant('none')),
+        choice: fc.option(safeToken, { nil: undefined }),
+        maturity: fc.option(fc.constantFrom('GA', 'preview', 'partner'), { nil: undefined }),
+      },
+      { requiredKeys: ['provider'] },
+    );
+    const stackArb = fc
+      .uniqueArray(fc.constantFrom(...PRIMITIVE_KEYS), { minLength: 1, maxLength: 6 })
+      .chain((keys) =>
+        fc.tuple(...keys.map(() => choiceArb)).map((choices) => {
+          const primitives: Stack['primitives'] = {};
+          keys.forEach((k, i) => {
+            primitives[k] = choices[i]!;
+          });
+          return primitives;
+        }),
+      )
+      .chain((primitives) =>
+        fc.record({
+          version: fc.constant(1),
+          archetype: fc.option(safeToken, { nil: undefined }),
+          strategy: fc.option(safeToken, { nil: undefined }),
+          primitives: fc.constant(primitives),
+        }),
+      );
+    const headerNoteArb = fc.stringMatching(/^[A-Za-z0-9 .,#\n]{0,40}$/);
+
+    fc.assert(
+      fc.property(headerNoteArb, stackArb, fc.boolean(), (header, s, hasReporig) => {
+        const ptr = renderPointerBlock(s, relPath);
+        expect(ptr.split('\n')).toHaveLength(6);
+        expect(ptr).not.toContain('—');
+        expect(ptr).not.toMatch(/\S - \S/);
+
+        const doc = hasReporig
+          ? `${header}\n\n${REPORIG_START}\n## Managed\n${REPORIG_END}\n`
+          : header;
+        const afterPtr = upsertPointerBlock(doc, s, relPath);
+        expect(isPointerUpToDate(afterPtr, s, relPath)).toBe(true);
+        expect(upsertPointerBlock(afterPtr, s, relPath)).toBe(afterPtr);
+        if (hasReporig) {
+          expect(afterPtr.indexOf(END_MARKER)).toBeLessThan(afterPtr.indexOf(REPORIG_START));
+          expect(afterPtr).toContain(`${REPORIG_START}\n## Managed\n${REPORIG_END}`);
+        }
+
+        const tier3 = upsertStackDocument(header, s);
+        expect(parseStack(tier3)).toEqual(s);
+        expect(isUpToDate(tier3, s)).toBe(true);
+        expect(upsertStackDocument(tier3, s)).toBe(tier3);
+      }),
+      { seed: SEED, numRuns: RUNS },
+    );
   });
 });

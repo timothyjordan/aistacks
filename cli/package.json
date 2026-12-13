@@ -1,7 +1,7 @@
 {
   "name": "aistacks",
   "version": "0.1.0",
-  "description": "Install the AI Stacks agent skills into your coding agents.",
+  "description": "Install AI Stacks skills via npx skills and manage project agent stacks.",
   "type": "module",
   "bin": {
     "aistacks": "./bin/aistacks.mjs"
@@ -12,19 +12,15 @@
   "files": [
     "bin",
     "dist",
-    "skills",
-    "commands",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "bundle-skills": "node scripts/bundle-skills.mjs",
-    "build": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "dev": "tsx src/cli.ts",
-    "pretest": "node scripts/bundle-skills.mjs",
     "test": "vitest run",
-    "prepack": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json"
+    "prepack": "tsc -p tsconfig.json"
   },
   "keywords": [
     "ai",
@@ -44,12 +40,10 @@
   "author": "Timothy Jordan",
   "dependencies": {
     "commander": "^15.0.0",
-    "prompts": "^2.4.2",
     "yaml": "^2.9.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/prompts": "^2.4.9",
     "fast-check": "^4.8.0",
     "tsx": "^4.22.4",
     "typescript": "^5.7.0",

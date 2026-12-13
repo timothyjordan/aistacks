@@ -1,37 +1,50 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { NAME, VERSION } from './version.js';
-import type { SkillAction, SkillRunOptions } from './skill/run.js';
+import {
+  validateSkillShimOptions,
+  type SkillShimAction,
+  type SkillShimOptions,
+} from './skill-shim.js';
+import type { StackApplyOptions, StackShowOptions } from './stack/run.js';
 
 export interface SkillCliOpts {
+  source?: string;
   global?: boolean;
   local?: boolean;
-  link?: boolean;
   copy?: boolean;
   agent: string[];
   all?: boolean;
-  check?: boolean;
-  dryRun?: boolean;
-  force?: boolean;
   yes?: boolean;
-  output?: string;
+  list?: boolean;
 }
 
 export interface StackApplyCliOpts {
   from?: string;
+  stackFile?: string;
+  agentsFile?: string;
   file?: string;
+  inline?: boolean;
+  agentsMd?: boolean;
   check?: boolean;
   output?: string;
 }
 
 export interface StackShowCliOpts {
+  stackFile?: string;
+  agentsFile?: string;
   file?: string;
+  inline?: boolean;
   output?: string;
 }
 
 export interface ProgramHandlers {
-  onSkill?: (opts: SkillRunOptions) => Promise<number>;
-  onStackApply?: (opts: { from?: string; file?: string; check?: boolean; output: 'text' | 'json' }) => Promise<number>;
-  onStackShow?: (opts: { file?: string; output: 'text' | 'json' }) => Promise<number> | number;
+  onSkill?: (
+    action: SkillShimAction,
+    skills: string[],
+    opts: SkillShimOptions,
+  ) => Promise<number> | number;
+  onStackApply?: (opts: StackApplyOptions) => Promise<number>;
+  onStackShow?: (opts: StackShowOptions) => Promise<number> | number;
 }
 
 /** Validate `-o, --output` accepts only `text` or `json`. */
@@ -41,101 +54,143 @@ export function parseOutputFormat(raw?: string): 'text' | 'json' {
   throw new Error(`Invalid --output format "${raw}". Expected "text" or "json".`);
 }
 
-/** Flags shared by install / uninstall / update (all drive the skill installer). */
-function addSkillFlags(cmd: Command): Command {
-  return cmd
-    .option('--global', 'act on the home dir (default)')
-    .option('--local', 'act on the current project instead of the home dir')
-    .option('--link', 'symlink mode: one shared copy in .agents/skills, linked from each agent')
-    .option('--copy', 'copy mode: a SKILL.md per agent (default)')
-    .option('--agent <name>', 'restrict to one agent (repeatable)', (v: string, acc: string[]) => [...acc, v], [])
-    .option('--all', 'select every skill (and detected agents) without prompting')
-    .option('--check', 'report drift without writing (exit 1 on drift)')
-    .option('--dry-run', 'alias for --check')
-    .option('--force', 'overwrite foreign/unowned files or symlinks at target paths')
-    .option('-y, --yes', 'apply without prompting')
-    .option('-o, --output <format>', 'text | json', 'text');
-}
-
-export function skillRunOptsFrom(
-  action: SkillAction,
-  skills: string[],
-  opts: SkillCliOpts,
-): SkillRunOptions {
-  if (opts.global && opts.local) {
-    throw new Error('Conflicting flags: cannot combine --global and --local.');
+/** Split positional skill names from trailing pass-through flags/arguments. */
+export function splitSkillsAndExtraArgs(
+  rawArgs: readonly string[],
+  allowSkills: boolean,
+): { skills: string[]; extraArgs: string[] } {
+  if (!allowSkills) {
+    return { skills: [], extraArgs: [...rawArgs] };
   }
-  if (opts.copy && opts.link) {
-    throw new Error('Conflicting flags: cannot combine --copy and --link.');
+  const firstFlagIdx = rawArgs.findIndex((arg) => arg.startsWith('-'));
+  if (firstFlagIdx === -1) {
+    return { skills: [...rawArgs], extraArgs: [] };
   }
-  const output = parseOutputFormat(opts.output);
   return {
-    action,
-    global: opts.global,
-    local: opts.local,
-    link: opts.link,
-    copy: opts.copy,
-    agent: opts.agent,
-    skills,
-    all: opts.all,
-    check: opts.check || opts.dryRun,
-    force: opts.force,
-    yes: opts.yes,
-    output,
+    skills: rawArgs.slice(0, firstFlagIdx),
+    extraArgs: rawArgs.slice(firstFlagIdx),
   };
 }
 
+function addSharedSkillScopeFlags(cmd: Command): Command {
+  return cmd
+    .option('-g, --global', 'act on the user-global skills directory')
+    .option('--local', 'omit --global (forwards --project on update; interactive install without -y may still prompt for scope)')
+    .option(
+      '-a, --agent <name>',
+      'restrict to one agent (repeatable)',
+      (v: string, acc: string[]) => [...acc, v],
+      [],
+    )
+    .option('-y, --yes', 'apply without prompting')
+    .allowUnknownOption()
+    .allowExcessArguments();
+}
+
+export function skillShimOptsFrom(
+  action: SkillShimAction,
+  opts: SkillCliOpts,
+  extraArgs: string[] = [],
+  skills: readonly string[] = [],
+): SkillShimOptions {
+  const shimOpts: SkillShimOptions = {
+    ...(opts.source !== undefined ? { source: opts.source } : {}),
+    ...(opts.global ? { global: true } : {}),
+    ...(opts.local ? { local: true } : {}),
+    ...(opts.copy ? { copy: true } : {}),
+    agent: opts.agent ?? [],
+    ...(opts.all ? { all: true } : {}),
+    ...(opts.yes ? { yes: true } : {}),
+    ...(opts.list ? { list: true } : {}),
+    extraArgs,
+  };
+  const validationError = validateSkillShimOptions(action, shimOpts, skills);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+  return shimOpts;
+}
+
 export function createProgram(handlers: ProgramHandlers = {}): Command {
-  const dispatchSkill = async (action: SkillAction, skills: string[], opts: SkillCliOpts) => {
-    const runOpts = skillRunOptsFrom(action, skills ?? [], opts);
+  const dispatchSkill = async (
+    action: SkillShimAction,
+    rawArgs: string[],
+    opts: SkillCliOpts,
+  ) => {
+    const { skills, extraArgs } = splitSkillsAndExtraArgs(rawArgs, action !== 'update');
+    const shimOpts = skillShimOptsFrom(action, opts, extraArgs, skills);
     if (handlers.onSkill) {
-      const code = await handlers.onSkill(runOpts);
+      const code = await handlers.onSkill(action, skills, shimOpts);
       if (code !== 0) process.exitCode = code;
       return;
     }
-    const { runSkill, defaultDeps } = await import('./skill/run.js');
-    const result = await runSkill(runOpts, defaultDeps(runOpts));
-    if (result.exitCode !== 0) process.exitCode = result.exitCode;
+    const { runSkillShim } = await import('./skill-shim.js');
+    const code = runSkillShim(action, skills, shimOpts);
+    if (code !== 0) process.exitCode = code;
   };
 
   const program = new Command();
   program
     .name(NAME)
-    .description('Install the AI Stacks agent skills into your coding agents (idempotent).')
+    .description('Install AI Stacks skills via npx skills and manage project agent stacks.')
     .version(VERSION);
 
-  addSkillFlags(
+  addSharedSkillScopeFlags(
     program
       .command('install [skills...]')
-      .description('Install (and update) AI Stacks skills for your coding agents. Omit names to pick interactively.'),
-  ).action((skills: string[], opts: SkillCliOpts) => dispatchSkill('install', skills, opts));
+      .description('Install AI Stacks skills via npx skills add.')
+      .option('--source <repo>', 'skill source repository or local path (default: timothyjordan/aistacks)')
+      .option('--copy', 'copy files instead of symlinking')
+      .option('--all', 'install all skills into all detected agents')
+      .option('--list', 'list available skills from the source'),
+  ).action((_skills: string[], opts: SkillCliOpts, cmd: Command) =>
+    dispatchSkill('install', cmd.args, opts),
+  );
 
-  addSkillFlags(
+  addSharedSkillScopeFlags(
     program
       .command('update')
-      .description('Refresh installed AI Stacks skills to the bundled version.'),
-  ).action((opts: SkillCliOpts) => dispatchSkill('update', [], opts));
+      .description('Update installed skills via npx skills update.'),
+  ).action((opts: SkillCliOpts, cmd: Command) => dispatchSkill('update', cmd.args, opts));
 
-  addSkillFlags(
+  addSharedSkillScopeFlags(
     program
       .command('uninstall [skills...]')
-      .description('Remove AI Stacks skills (omit names to remove all that we installed).'),
-  ).action((skills: string[], opts: SkillCliOpts) => dispatchSkill('uninstall', skills, opts));
+      .description('Remove AI Stacks skills via npx skills remove.')
+      .addOption(
+        new Option('--all', 'rejected for safety; specify skill names or run npx skills remove').hideHelp(),
+      ),
+  ).action((_skills: string[], opts: SkillCliOpts, cmd: Command) =>
+    dispatchSkill('uninstall', cmd.args, opts),
+  );
 
   const stack = program
     .command('stack')
-    .description('Manage the agent-stack block in your project AGENTS.md.');
+    .description('Manage the agent-stack document (.agents/references/agent-stack.md) and AGENTS.md pointer.');
 
   stack
     .command('apply')
-    .description('Write/reconcile the agent-stack block from a YAML/JSON definition (--from <file> or stdin).')
+    .description('Write/reconcile the agent-stack document and AGENTS.md pointer from YAML/JSON (--from <file> or stdin).')
     .option('--from <file>', 'read the stack definition from a file instead of stdin')
-    .option('--file <path>', 'the AGENTS.md to write (default: ./AGENTS.md)')
+    .option('--stack-file <path>', 'canonical Tier 3 stack file (default: .agents/references/agent-stack.md)')
+    .option('--agents-file <path>', 'Tier 1 AGENTS.md file to update (default: ./AGENTS.md)')
+    .option('--file <path>', 'alias for --agents-file')
+    .option('--inline', 'write the full stack block directly into AGENTS.md instead of a Tier 3 file')
+    .option('--no-agents-md', 'write only the Tier 3 stack file without touching AGENTS.md')
     .option('--check', 'report drift without writing (exit 1 on drift)')
     .option('-o, --output <format>', 'text | json', 'text')
     .action(async (opts: StackApplyCliOpts) => {
       const output = parseOutputFormat(opts.output);
-      const args = { from: opts.from, file: opts.file, check: opts.check, output };
+      const args: StackApplyOptions = {
+        from: opts.from,
+        stackFile: opts.stackFile,
+        agentsFile: opts.agentsFile,
+        file: opts.file,
+        inline: opts.inline,
+        noAgentsMd: opts.agentsMd === false ? true : undefined,
+        check: opts.check,
+        output,
+      };
       if (handlers.onStackApply) {
         const code = await handlers.onStackApply(args);
         if (code !== 0) process.exitCode = code;
@@ -148,12 +203,21 @@ export function createProgram(handlers: ProgramHandlers = {}): Command {
 
   stack
     .command('show')
-    .description('Print the agent-stack currently defined in AGENTS.md.')
-    .option('--file <path>', 'the AGENTS.md to read (default: ./AGENTS.md)')
+    .description('Print the active agent-stack definition.')
+    .option('--stack-file <path>', 'canonical Tier 3 stack file (default: .agents/references/agent-stack.md)')
+    .option('--agents-file <path>', 'Tier 1 AGENTS.md file for fallback or --inline (default: ./AGENTS.md)')
+    .option('--file <path>', 'alias for --agents-file')
+    .option('--inline', 'read directly from AGENTS.md instead of the Tier 3 stack file')
     .option('-o, --output <format>', 'text | json', 'text')
     .action(async (opts: StackShowCliOpts) => {
       const output = parseOutputFormat(opts.output);
-      const args = { file: opts.file, output };
+      const args: StackShowOptions = {
+        stackFile: opts.stackFile,
+        agentsFile: opts.agentsFile,
+        file: opts.file,
+        inline: opts.inline,
+        output,
+      };
       if (handlers.onStackShow) {
         const code = await handlers.onStackShow(args);
         if (code !== 0) process.exitCode = code;

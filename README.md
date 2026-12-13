@@ -21,34 +21,47 @@ The site is *about* building for agents, so it is built to be read *by* agents:
   `/platforms/aws.md`), so an agent can fetch the exact source of one page without scraping HTML.
 - **Site-wide `llms.txt`.** `/llms.txt`, `/llms-full.txt`, and `/llms-small.txt` are generated at
   build time from the same content.
-- **Installable skills.** The directory ships as `SKILL.md` files under `plugin/skills/`, generated
-  from the same page frontmatter that drives the capability matrix, so skills stay aligned with
-  the docs.
+- **Installable skills.** The directory ships as `SKILL.md` files under `skills/` (with a
+  standalone Apache-2.0 [`skills/LICENSE`](./skills/LICENSE)), generated from the same page
+  frontmatter that drives the capability matrix, so skills stay aligned with the docs.
 
 ## Install the skills
 
-Requires **Node.js 22+**. The skills install into your coding agents via the [`aistacks`](./cli) CLI:
+Requires **Node.js 22+**. Install the skills into your coding agents with the [`aistacks`](./cli)
+CLI (a thin wrapper delegating to `npx skills`) or with `npx skills` directly:
 
 ```sh
-npx aistacks install      # pick which skills + which agents, then install
-npx aistacks update       # refresh installed skills
-npx aistacks uninstall    # remove them
+npx aistacks install      # delegates to npx skills add timothyjordan/aistacks
+npx aistacks update       # delegates to npx skills update
+npx aistacks uninstall    # delegates to npx skills remove
 ```
 
-It detects your configured agents (Claude Code, Cursor, Copilot, Gemini, Codex, Windsurf, and more),
-installs as a per-agent copy or a shared symlink, and tracks what it installed so updates and
-removals only touch AI Stacks skills. See [`cli/README.md`](./cli/README.md) for the full flags.
+Or run `npx skills` directly against the flat `skills/` directory and root plugin manifests:
+
+```sh
+npx skills add timothyjordan/aistacks
+```
+
+`aistacks install`, `update`, and `uninstall` delegate to `npx skills` with scope (`-g`/`--global`,
+or `--local` which omits `--global` and forwards `--project` on `update`), `-a`/`--agent`,
+`-y`/`--yes`, and `install`-only flags (`--source`, `--copy`, `--all`, `--list`), while rejecting
+`uninstall --all` and wildcard `*` targets for safety. See [`cli/README.md`](./cli/README.md) for
+the full flags.
 
 ## Compose your stack
 
-A guided composer turns the directory into an editable stack definition. After installing
-`define-agent-stack`, invoke `/define-agent-stack` (Claude Code) or ask your agent to **"compose
-my agent stack"** (any supported agent): it walks the 12 primitives, shows directory options and
-trade-offs neutrally so you choose or skip each slot, and writes an owned block to your project's
-`AGENTS.md`: a decision record, a build spec, and config every coding agent already reads. It's
-editable and re-runnable (the YAML header is the source of truth), and the rest of your `AGENTS.md`
-is never touched. Under the hood it uses `aistacks stack apply` / `aistacks stack show`; see
-[`cli/README.md`](./cli/README.md#compose-your-stack).
+A guided composer turns the directory into an editable stack definition using Three-Tier Progressive
+Disclosure. After installing `define-agent-stack`, invoke `/define-agent-stack` or ask your agent
+to **"compose my agent stack"**: it walks the 12 primitives, shows directory options and
+trade-offs neutrally so you choose or skip each slot, and writes the full decision record, build
+spec, and YAML config to `.agents/references/agent-stack.md` (Tier 3) plus a compact 6-line pointer
+block to `AGENTS.md` (Tier 1). When `AGENTS.md` contains a `<!-- reporig:start -->` fence, the
+pointer is placed above `<!-- reporig:start -->` so `reporig` updates never overwrite it.
+
+It is editable and re-runnable (the YAML header in `.agents/references/agent-stack.md` is the
+source of truth), and the rest of your `AGENTS.md` is never touched. Under the hood it uses
+`aistacks stack apply` / `aistacks stack show` (pass `--inline` for single-file `AGENTS.md` output
+or `--no-agents-md` to write only Tier 3); see [`cli/README.md`](./cli/README.md#compose-your-stack).
 
 ## Single source of truth
 
@@ -61,7 +74,7 @@ src/content/docs/**/*.mdx (frontmatter)
         ├─► CoverageMap component (alphabetical capability matrix)
         ├─► llms.txt / llms-full.txt (starlight-llms-txt)
         ├─► per-page .md equivalents (src/pages/[...slug].md.ts)
-        └─► plugin/skills/ (scripts/generate-skills.ts → committed SKILL.md files)
+        └─► skills/ + manifests (scripts/generate-skills.ts → committed SKILL.md files)
 ```
 
 Change a maturity state on one page and the matrix, the machine-readable copies, and (after
@@ -75,7 +88,7 @@ Change a maturity state on one page and the matrix, the machine-readable copies,
 | `npm run dev` | Local dev server at `localhost:4321` |
 | `npm run build` | Build the production site to `./dist/` (also emits `llms*.txt`, `.md`, Pagefind index) |
 | `npm run preview` | Preview the production build locally |
-| `npm run generate:skills` | Regenerate the `plugin/skills/` tree from page frontmatter + `data/use-cases.json` |
+| `npm run generate:skills` | Regenerate `skills/` (plus `skills/LICENSE`, `plugin.json`, and `.claude-plugin/*.json`) from page frontmatter, `data/use-cases.json`, and `static-skills/` |
 | `npm run check` | Type-check with `astro check` |
 | `npm test` | Run the unit/property tests with Vitest |
 | `npm run test:e2e` | Run the Playwright end-to-end test suite |
@@ -101,12 +114,13 @@ src/
     glossary.mdx, sources.mdx, changelog.mdx
   components/                  CoverageMap, LastVerified, Analytics, Head, landing/*
   lib/                         taxonomy.ts (pure taxonomy helpers), skills.ts (pure skill builders)
-cli/                           The `aistacks` CLI package (skill installer + `stack apply/show`)
-commands/                      Bundled slash commands (`define-agent-stack.md`)
-static-skills/                 Hand-authored skills copied into `plugin/skills/` on generation
-scripts/generate-skills.ts     Skills generator (IO)
+cli/                           The `aistacks` CLI package (`npx skills` shim + `stack apply/show`)
+static-skills/                 Hand-authored skills copied into `skills/` on generation
+scripts/generate-skills.ts     Skills and plugin-manifest generator (IO)
 data/use-cases.json            Use-case archetype data
-plugin/skills/                 Generated + authored SKILL.md files (3 families)
+skills/                        27 flat SKILL.md directories (3 families) + Apache-2.0 `skills/LICENSE`
+plugin.json                    Root plugin manifest (`name: "aistacks"`)
+.claude-plugin/                Plugin (`plugin.json`) and marketplace (`marketplace.json`, `source: "./"`) manifests
 templates/provider.mdx         Provider page template (see CONTRIBUTING.md)
 ```
 
@@ -125,9 +139,9 @@ reviewed intermittently. Data changes require primary-source citations and DCO s
 
 ## License
 
-- **Code** (`src/`, `scripts/`, config): [Apache-2.0](./LICENSE).
+- **Code and skills** (`src/`, `scripts/`, `cli/`, `static-skills/`, `skills/`, config): [Apache-2.0](./LICENSE) (with standalone [`skills/LICENSE`](./skills/LICENSE)).
 - **Data** (`data/`, page frontmatter): [ODbL-1.0](./LICENSES/ODbL-1.0.txt): attribution + share-alike.
-- **Written content** (`src/content/` prose, `plugin/skills/`): [CC-BY-SA-4.0](./LICENSES/CC-BY-SA-4.0.txt): attribution + share-alike.
+- **Written content** (`src/content/` prose): [CC-BY-SA-4.0](./LICENSES/CC-BY-SA-4.0.txt): attribution + share-alike.
 
 The data and content are copyleft (share-alike): reuse freely with attribution, but a public
 product built on the dataset must share its derivative database under the same terms. See

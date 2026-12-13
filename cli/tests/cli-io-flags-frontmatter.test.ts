@@ -1,11 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -13,524 +11,265 @@ import {
 import { constants as osConstants, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultDeps, runSkill, type SkillRunDeps, type SkillRunOptions } from '../src/skill/run.ts';
-import { detectAgents, defaultAgents } from '../src/skill/detect.ts';
-import { nodeFs } from '../src/skill/fsFacade.ts';
-import { loadCatalog } from '../src/skill/catalog.ts';
-import { resolveSkillsRoot } from '../src/skill/source.ts';
-import { parseFrontmatter } from '../src/skill/frontmatter.ts';
-import { promptsPicker, type Picker } from '../src/skill/prompt.ts';
-import { createProgram, parseOutputFormat, skillRunOptsFrom } from '../src/program.ts';
+import {
+  createProgram,
+  parseOutputFormat,
+  skillShimOptsFrom,
+  splitSkillsAndExtraArgs,
+} from '../src/program.ts';
+import { SKILLS_CLI_PACKAGE, type SkillShimAction, type SkillShimOptions } from '../src/skill-shim.ts';
+import type { StackApplyOptions, StackShowOptions } from '../src/stack/run.ts';
 import { VERSION } from '../src/version.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cliRoot = resolve(here, '..');
 const binPath = resolve(cliRoot, 'bin/aistacks.mjs');
 
-const fs = nodeFs();
-const catalog = loadCatalog(fs, resolveSkillsRoot(process.env));
-
-const failPicker: Picker = {
-  selectSkills: () => {
-    throw new Error('picker.selectSkills should not be called');
-  },
-  selectAgents: () => {
-    throw new Error('picker.selectAgents should not be called');
-  },
-  selectMode: () => {
-    throw new Error('picker.selectMode should not be called');
-  },
-  confirm: () => {
-    throw new Error('picker.confirm should not be called');
-  },
-};
-
-describe('AUD-011: CLI I/O, flags, JSON output, deduplication, and interactive prompting', () => {
-  let root: string;
-  let home: string;
-  let proj: string;
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'aistacks-aud011-'));
-    home = join(root, 'home');
-    proj = join(root, 'proj');
-    mkdirSync(home, { recursive: true });
-    mkdirSync(proj, { recursive: true });
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
-
-  function makeDeps(overrides: Partial<SkillRunDeps> = {}): SkillRunDeps {
-    return {
-      ctx: { home, cwd: proj, env: {} },
-      fs,
-      picker: failPicker,
-      catalog,
-      log: () => {},
-      interactive: false,
-      ...overrides,
-    };
-  }
-
-  it('uninstall --check returns exitCode 1 when skills or commands would be removed, and 0 when clean', async () => {
-    const clean = await runSkill(
-      { action: 'uninstall', global: true, check: true, agent: ['claude'] },
-      makeDeps(),
-    );
-    expect(clean.exitCode).toBe(0);
-    expect(clean.drift).toBe(false);
-
-    await runSkill(
-      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['build-on-aws'] },
-      makeDeps(),
-    );
-
-    const driftRes = await runSkill(
-      { action: 'uninstall', global: true, check: true, agent: ['claude'] },
-      makeDeps(),
-    );
-    expect(driftRes.exitCode).toBe(1);
-    expect(driftRes.drift).toBe(true);
-    // Must not delete anything on --check.
-    expect(existsSync(join(home, '.claude', 'skills', 'build-on-aws', 'SKILL.md'))).toBe(true);
-
-    // Command-only drift also returns exitCode 1 on uninstall --check.
-    await runSkill({ action: 'uninstall', global: true, yes: true, agent: ['claude'] }, makeDeps());
-    mkdirSync(join(home, '.claude', 'commands'), { recursive: true });
-    writeFileSync(
-      join(home, '.claude', 'commands', 'legacy.md'),
-      'old\n<!-- installed by aistacks -->\n',
-    );
-    const cmdDrift = await runSkill(
-      { action: 'uninstall', global: true, check: true, agent: ['claude'] },
-      makeDeps(),
-    );
-    expect(cmdDrift.exitCode).toBe(1);
-    expect(cmdDrift.drift).toBe(true);
-  });
-
-  it('defaultDeps preserves TTY interactive state and respects --yes', () => {
-    const expectedTty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
-    expect(defaultDeps({ output: 'json' }).interactive).toBe(expectedTty);
-    expect(defaultDeps({ output: 'json', yes: true }).interactive).toBe(false);
-  });
-
-  it('-o json requires --yes (or --check) before mutating in interactive mode, and applies cleanly with --yes or non-TTY', async () => {
-    const skillFile = join(home, '.claude', 'skills', 'build-on-aws', 'SKILL.md');
-
-    // Interactive install -o json without --yes or --check must refuse to mutate and emit valid JSON.
-    const installRefusedLogs: string[] = [];
-    const rRefused = await runSkill(
-      { action: 'install', global: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => installRefusedLogs.push(m) }),
-    );
-    expect(rRefused.exitCode).toBe(1);
-    expect(installRefusedLogs).toHaveLength(1);
-    const parsedInstallRefused = JSON.parse(installRefusedLogs[0]!);
-    expect(parsedInstallRefused.applied).toBe(false);
-    expect(parsedInstallRefused.error).toContain('--yes');
-    expect(existsSync(skillFile)).toBe(false);
-
-    // Interactive install -o json --yes applies cleanly without prompting.
-    const installLogs: string[] = [];
-    const r1 = await runSkill(
-      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => installLogs.push(m) }),
-    );
-    expect(r1.exitCode).toBe(0);
-    expect(installLogs).toHaveLength(1);
-    const parsedInstall = JSON.parse(installLogs[0]!);
-    expect(parsedInstall.action).toBe('install');
-    expect(parsedInstall.applied).toBe(true);
-    expect(parsedInstall.cancelled).toBe(false);
-    expect(existsSync(skillFile)).toBe(true);
-
-    // Already up to date emits single valid JSON, no plain text, exitCode 0 even without --yes.
-    const upToDateLogs: string[] = [];
-    const r2 = await runSkill(
-      { action: 'install', global: true, agent: ['claude'], skills: ['build-on-aws'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => upToDateLogs.push(m) }),
-    );
-    expect(r2.exitCode).toBe(0);
-    expect(upToDateLogs).toHaveLength(1);
-    expect(JSON.parse(upToDateLogs[0]!).applied).toBe(false);
-
-    // Uninstall --check emits single valid JSON and exitCode 1 without deleting.
-    const checkLogs: string[] = [];
-    const r3 = await runSkill(
-      { action: 'uninstall', global: true, check: true, agent: ['claude'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => checkLogs.push(m) }),
-    );
-    expect(r3.exitCode).toBe(1);
-    expect(checkLogs).toHaveLength(1);
-    const parsedCheck = JSON.parse(checkLogs[0]!);
-    expect(parsedCheck.drift).toBe(true);
-    expect(parsedCheck.applied).toBe(false);
-    expect(existsSync(skillFile)).toBe(true);
-
-    // Interactive uninstall -o json without --yes or --check must NOT delete files!
-    const uninstallRefusedLogs: string[] = [];
-    const rUninstallRefused = await runSkill(
-      { action: 'uninstall', global: true, agent: ['claude'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => uninstallRefusedLogs.push(m) }),
-    );
-    expect(rUninstallRefused.exitCode).toBe(1);
-    expect(uninstallRefusedLogs).toHaveLength(1);
-    const parsedUninstallRefused = JSON.parse(uninstallRefusedLogs[0]!);
-    expect(parsedUninstallRefused.applied).toBe(false);
-    expect(parsedUninstallRefused.error).toContain('--yes');
-    expect(existsSync(skillFile)).toBe(true);
-
-    // Interactive uninstall -o json --yes removes cleanly and emits valid JSON with applied: true.
-    const uninstallYesLogs: string[] = [];
-    const r4 = await runSkill(
-      { action: 'uninstall', global: true, yes: true, agent: ['claude'], output: 'json' },
-      makeDeps({ interactive: true, log: (m) => uninstallYesLogs.push(m) }),
-    );
-    expect(r4.exitCode).toBe(0);
-    expect(uninstallYesLogs).toHaveLength(1);
-    expect(JSON.parse(uninstallYesLogs[0]!).applied).toBe(true);
-    expect(existsSync(skillFile)).toBe(false);
-
-    // Non-TTY (interactive: false) uninstall -o json without --yes still applies cleanly for scripts.
-    await runSkill(
-      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['build-on-aws'] },
-      makeDeps({ interactive: false }),
-    );
-    const nonTtyLogs: string[] = [];
-    const r5 = await runSkill(
-      { action: 'uninstall', global: true, agent: ['claude'], output: 'json' },
-      makeDeps({ interactive: false, log: (m) => nonTtyLogs.push(m) }),
-    );
-    expect(r5.exitCode).toBe(0);
-    expect(nonTtyLogs).toHaveLength(1);
-    expect(JSON.parse(nonTtyLogs[0]!).applied).toBe(true);
-    expect(existsSync(skillFile)).toBe(false);
-  });
-
-  it('--agent claude in an interactive TTY still prompts for skills and mode (and skips agent prompt)', async () => {
-    const calls: string[] = [];
-    const scriptedPicker: Picker = {
-      async selectSkills(cat) {
-        calls.push('selectSkills');
-        return cat.filter((s) => s.name === 'build-on-aws');
-      },
-      async selectAgents() {
-        calls.push('selectAgents');
-        throw new Error('selectAgents should not be called when --agent is given');
-      },
-      async selectMode() {
-        calls.push('selectMode');
-        return 'link';
-      },
-      async confirm() {
-        calls.push('confirm');
-        return true;
-      },
-    };
-
-    const res = await runSkill(
-      { action: 'install', global: true, agent: ['claude'] },
-      makeDeps({ interactive: true, picker: scriptedPicker }),
-    );
-    expect(res.exitCode).toBe(0);
-    expect(res.mode).toBe('link');
-    expect(calls).toEqual(['selectSkills', 'selectMode', 'confirm']);
-    expect(existsSync(join(home, '.claude', 'skills', 'build-on-aws', 'SKILL.md'))).toBe(true);
-    expect(existsSync(join(home, '.claude', 'skills', 'build-on-vercel', 'SKILL.md'))).toBe(false);
-  });
-
-  it('--agent claude with --copy skips selectMode while still prompting selectSkills', async () => {
-    const calls: string[] = [];
-    const scriptedPicker: Picker = {
-      async selectSkills(cat) {
-        calls.push('selectSkills');
-        return cat.filter((s) => s.name === 'build-on-aws');
-      },
-      async selectAgents() {
-        calls.push('selectAgents');
-        return [];
-      },
-      async selectMode() {
-        calls.push('selectMode');
-        return 'copy';
-      },
-      async confirm() {
-        calls.push('confirm');
-        return true;
-      },
-    };
-
-    const res = await runSkill(
-      { action: 'install', global: true, agent: ['claude'], copy: true },
-      makeDeps({ interactive: true, picker: scriptedPicker }),
-    );
-    expect(res.exitCode).toBe(0);
-    expect(calls).toEqual(['selectSkills', 'confirm']);
-  });
-
-  it('rejects conflicting flags (--global + --local, --copy + --link) and invalid --output', async () => {
-    const logs1: string[] = [];
-    const r1 = await runSkill(
-      { action: 'install', global: true, local: true, yes: true },
-      makeDeps({ log: (m) => logs1.push(m) }),
-    );
-    expect(r1.exitCode).toBe(1);
-    expect(logs1.join('\n')).toContain('--global');
-    expect(logs1.join('\n')).toContain('--local');
-
-    const logs2: string[] = [];
-    const r2 = await runSkill(
-      { action: 'install', copy: true, link: true, yes: true, output: 'json' },
-      makeDeps({ log: (m) => logs2.push(m) }),
-    );
-    expect(r2.exitCode).toBe(1);
-    const parsed2 = JSON.parse(logs2[0]!);
-    expect(parsed2.error).toContain('--copy');
-    expect(parsed2.applied).toBe(false);
-
-    const logs3: string[] = [];
-    const r3 = await runSkill(
-      { action: 'install', output: 'yaml' as unknown as SkillRunOptions['output'] },
-      makeDeps({ log: (m) => logs3.push(m) }),
-    );
-    expect(r3.exitCode).toBe(1);
-    expect(logs3.join('\n')).toContain('yaml');
-
+describe('CLI I/O, flags, program wiring, and entrypoint', () => {
+  it('parseOutputFormat accepts text/json/undefined and rejects other values', () => {
+    expect(parseOutputFormat(undefined)).toBe('text');
+    expect(parseOutputFormat('text')).toBe('text');
+    expect(parseOutputFormat('json')).toBe('json');
     expect(() => parseOutputFormat('xml')).toThrow(/Invalid --output format/);
-    expect(() => skillRunOptsFrom('install', [], { agent: [], global: true, local: true })).toThrow(
-      /--global and --local/,
-    );
-    expect(() => skillRunOptsFrom('install', [], { agent: [], copy: true, link: true })).toThrow(
-      /--copy and --link/,
-    );
+    expect(() => parseOutputFormat('yaml')).toThrow(/Invalid --output format/);
   });
 
-  it('deduplicates repeated --agent and skill names on install and uninstall', async () => {
-    const res = await runSkill(
-      {
-        action: 'install',
-        global: true,
-        yes: true,
-        agent: ['claude', 'claude'],
-        skills: ['build-on-aws', 'build-on-aws', 'define-agent-stack', 'define-agent-stack'],
-      },
-      makeDeps(),
-    );
-    expect(res.exitCode).toBe(0);
-    expect(res.plan).toHaveLength(2);
-    expect(res.plan.map((e) => e.skill).sort()).toEqual(['build-on-aws', 'define-agent-stack']);
-
-    const u = await runSkill(
-      {
-        action: 'uninstall',
-        global: true,
-        yes: true,
-        agent: ['claude', 'claude'],
-        skills: ['define-agent-stack', 'define-agent-stack'],
-      },
-      makeDeps(),
-    );
-    expect(u.exitCode).toBe(0);
-    expect(u.plan).toHaveLength(1);
-    expect(existsSync(join(home, '.claude', 'commands', 'define-agent-stack.md'))).toBe(false);
+  it('splitSkillsAndExtraArgs splits skill names from trailing pass-through flags', () => {
+    expect(splitSkillsAndExtraArgs(['build-on-aws', 'define-agent-stack'], true)).toEqual({
+      skills: ['build-on-aws', 'define-agent-stack'],
+      extraArgs: [],
+    });
+    expect(splitSkillsAndExtraArgs(['build-on-aws', '--full-depth', '--foo', 'bar'], true)).toEqual({
+      skills: ['build-on-aws'],
+      extraArgs: ['--full-depth', '--foo', 'bar'],
+    });
+    expect(splitSkillsAndExtraArgs(['--verbose', 'extra'], false)).toEqual({
+      skills: [],
+      extraArgs: ['--verbose', 'extra'],
+    });
   });
 
-  it('update couples slash commands per agent (only installs command when that agent has define-agent-stack)', async () => {
-    await runSkill(
-      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['build-on-aws'] },
-      makeDeps(),
-    );
-    const cmdPath = join(home, '.claude', 'commands', 'define-agent-stack.md');
-    expect(existsSync(cmdPath)).toBe(false);
+  it('createProgram wires install, update, and uninstall flags and pass-through args to onSkill', async () => {
+    let captured:
+      | { action: SkillShimAction; skills: string[]; opts: SkillShimOptions }
+      | undefined;
 
-    // Updating claude (which only has build-on-aws) must NOT install /define-agent-stack.md.
-    const u1 = await runSkill({ action: 'update', global: true, yes: true }, makeDeps());
-    expect(u1.exitCode).toBe(0);
-    expect(existsSync(cmdPath)).toBe(false);
-
-    // Installing define-agent-stack, then making its command stale, then updating refreshes it.
-    await runSkill(
-      { action: 'install', global: true, yes: true, agent: ['claude'], skills: ['define-agent-stack'] },
-      makeDeps(),
-    );
-    writeFileSync(cmdPath, 'stale\n<!-- installed by aistacks -->\n');
-    const u2 = await runSkill({ action: 'update', global: true, yes: true }, makeDeps());
-    expect(u2.exitCode).toBe(0);
-    expect(readFileSync(cmdPath, 'utf8')).not.toContain('stale');
-  });
-});
-
-describe('AUD-014: detectAgents, promptsPicker, nodeFs, parseFrontmatter, and CLI entrypoint', () => {
-  let root: string;
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'aistacks-aud014-'));
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
-
-  it('detectAgents honors default dirs and CLAUDE_CONFIG_DIR, CODEX_HOME, XDG_CONFIG_HOME overrides', () => {
-    const home = join(root, 'home');
-    const customClaude = join(root, 'custom-claude');
-    const customCodex = join(root, 'custom-codex');
-    const customXdg = join(root, 'custom-xdg');
-    mkdirSync(home, { recursive: true });
-
-    // Fresh machine: detectAgents is empty, defaultAgents falls back to claude.
-    const freshCtx = { home, cwd: root, env: {} };
-    expect(detectAgents(freshCtx, fs)).toEqual([]);
-    expect(defaultAgents(freshCtx, fs).map((a) => a.name)).toEqual(['claude']);
-
-    // Create override dirs and verify detection picks them up.
-    mkdirSync(customClaude, { recursive: true });
-    mkdirSync(customCodex, { recursive: true });
-    mkdirSync(join(customXdg, 'opencode'), { recursive: true });
-    mkdirSync(join(customXdg, 'zed'), { recursive: true });
-    mkdirSync(join(home, '.cursor'), { recursive: true });
-
-    const envCtx = {
-      home,
-      cwd: root,
-      env: {
-        CLAUDE_CONFIG_DIR: customClaude,
-        CODEX_HOME: customCodex,
-        XDG_CONFIG_HOME: customXdg,
-      },
+    const makeProg = () => {
+      const p = createProgram({
+        onSkill: async (action, skills, opts) => {
+          captured = { action, skills, opts };
+          return 0;
+        },
+        onStackApply: async () => 0,
+        onStackShow: () => 0,
+      });
+      p.exitOverride();
+      return p;
     };
-    const names = detectAgents(envCtx, fs).map((a) => a.name);
-    expect(names).toContain('claude');
-    expect(names).toContain('cursor');
-    expect(names).toContain('codex');
-    expect(names).toContain('opencode');
-    expect(names).toContain('zed');
-    expect(defaultAgents(envCtx, fs).map((a) => a.name)).toEqual(names);
-  });
 
-  it('nodeFs supports mkdirp, writeText, readText, exists, lstatKind, listDir, symlinkDir, readlink, realpath, rm', () => {
-    const dir = join(root, 'sub', 'dir');
-    const file = join(dir, 'hello.txt');
-    const targetDir = join(root, 'target-dir');
-    const linkDir = join(root, 'link-dir');
-
-    expect(fs.exists(file)).toBe(false);
-    expect(fs.lstatKind(file)).toBe('none');
-    expect(fs.readText(file)).toBeNull();
-    expect(fs.listDir(dir)).toEqual([]);
-
-    fs.writeText(file, 'world');
-    expect(fs.exists(file)).toBe(true);
-    expect(fs.lstatKind(dir)).toBe('dir');
-    expect(fs.lstatKind(file)).toBe('file');
-    expect(fs.readText(file)).toBe('world');
-    expect(fs.listDir(dir)).toEqual(['hello.txt']);
-
-    fs.mkdirp(targetDir);
-    fs.symlinkDir(targetDir, linkDir);
-    expect(fs.lstatKind(linkDir)).toBe('symlink');
-    expect(fs.readlink(linkDir)).toBe(targetDir);
-    expect(fs.realpath!(linkDir)).toBe(fs.realpath!(targetDir));
-
-    fs.rm(linkDir);
-    expect(fs.lstatKind(linkDir)).toBe('none');
-    expect(fs.lstatKind(targetDir)).toBe('dir');
-  });
-
-  it('promptsPicker exposes all required interactive Picker methods', () => {
-    const picker = promptsPicker();
-    expect(typeof picker.selectSkills).toBe('function');
-    expect(typeof picker.selectAgents).toBe('function');
-    expect(typeof picker.selectMode).toBe('function');
-    expect(typeof picker.confirm).toBe('function');
-  });
-
-  it('parseFrontmatter unescapes \\" on real choose-inference/SKILL.md and supports multiline YAML (> / |)', () => {
-    const chooseInferencePath = join(resolveSkillsRoot(process.env), 'composition', 'choose-inference', 'SKILL.md');
-    const raw = readFileSync(chooseInferencePath, 'utf8');
-    const fm = parseFrontmatter(raw);
-    expect(fm.name).toBe('choose-inference');
-    expect(fm.description).toBeDefined();
-    expect(fm.description).toContain('"Model / LLM access"');
-    expect(fm.description).not.toContain('\\"');
-
-    // Folded block scalar (>)
-    const folded = [
-      '---',
-      'name: folded-skill',
-      'description: >',
-      '  First sentence of description',
-      '  continues on the next line.',
-      '---',
-      'Body',
-    ].join('\n');
-    expect(parseFrontmatter(folded)).toEqual({
-      name: 'folded-skill',
-      description: 'First sentence of description continues on the next line.',
-    });
-
-    // Literal block scalar (|)
-    const literal = [
-      '---',
-      'name: literal-skill',
-      'description: |-',
-      '  Line one',
-      '  Line two',
-      '---',
-    ].join('\n');
-    expect(parseFrontmatter(literal)).toEqual({
-      name: 'literal-skill',
-      description: 'Line one\nLine two',
-    });
-
-    // Single-quoted YAML escape ('')
-    const singleQuoted = ['---', "name: 'it''s-fine'", "description: 'Use ''quoted'' words'", '---'].join('\n');
-    expect(parseFrontmatter(singleQuoted)).toEqual({
-      name: "it's-fine",
-      description: "Use 'quoted' words",
-    });
-  });
-
-  it('createProgram parses valid flags and rejects invalid -o on skill and stack commands', async () => {
-    let seenSkillOpts: SkillRunOptions | undefined;
-    const program = createProgram({
-      onSkill: async (opts) => {
-        seenSkillOpts = opts;
-        return 0;
-      },
-      onStackApply: async () => 0,
-      onStackShow: () => 0,
-    });
-    program.exitOverride();
-
-    await program.parseAsync([
+    await makeProg().parseAsync([
       'node',
       'aistacks',
       'install',
       'build-on-aws',
+      'define-agent-stack',
+      '--source',
+      './local-repo',
+      '-g',
+      '--copy',
+      '-a',
+      'claude-code',
       '--agent',
-      'claude',
-      '--dry-run',
+      'cursor',
+      '--all',
+      '-y',
+      '--list',
+      '--full-depth',
+    ]);
+    expect(captured).toEqual({
+      action: 'install',
+      skills: ['build-on-aws', 'define-agent-stack'],
+      opts: {
+        source: './local-repo',
+        global: true,
+        copy: true,
+        agent: ['claude-code', 'cursor'],
+        all: true,
+        yes: true,
+        list: true,
+        extraArgs: ['--full-depth'],
+      },
+    });
+
+    await makeProg().parseAsync(['node', 'aistacks', 'install', 'build-on-aws', '--local']);
+    expect(captured).toEqual({
+      action: 'install',
+      skills: ['build-on-aws'],
+      opts: {
+        local: true,
+        agent: [],
+        extraArgs: [],
+      },
+    });
+
+    await makeProg().parseAsync(['node', 'aistacks', 'update', '-y', '--verbose']);
+    expect(captured).toEqual({
+      action: 'update',
+      skills: [],
+      opts: {
+        yes: true,
+        agent: [],
+        extraArgs: ['--verbose'],
+      },
+    });
+
+    await makeProg().parseAsync(['node', 'aistacks', 'uninstall', 'build-on-aws', '-g']);
+    expect(captured).toEqual({
+      action: 'uninstall',
+      skills: ['build-on-aws'],
+      opts: {
+        global: true,
+        agent: [],
+        extraArgs: [],
+      },
+    });
+  });
+
+  it('createProgram rejects conflicting flags, removed custom flags, and uninstall --all', async () => {
+    expect(() => skillShimOptsFrom('install', { agent: [], global: true, local: true })).toThrow(
+      /--global and --local/,
+    );
+
+    const makeProg = () => {
+      const p = createProgram({
+        onSkill: async () => 0,
+      });
+      p.exitOverride();
+      return p;
+    };
+
+    await expect(
+      makeProg().parseAsync(['node', 'aistacks', 'install', '--global', '--local']),
+    ).rejects.toThrow(/--global and --local/);
+
+    for (const badArgs of [
+      ['install', '--link'],
+      ['install', '--force'],
+      ['install', '--check'],
+      ['install', '--dry-run'],
+      ['install', '-o', 'json'],
+      ['update', '--output=json'],
+      ['uninstall', '--dry-run'],
+    ]) {
+      await expect(makeProg().parseAsync(['node', 'aistacks', ...badArgs])).rejects.toThrow(
+        `npx ${SKILLS_CLI_PACKAGE} add --help`,
+      );
+    }
+
+    await expect(
+      makeProg().parseAsync(['node', 'aistacks', 'uninstall', '--all']),
+    ).rejects.toThrow(/npx skills remove/i);
+  });
+
+  it('createProgram wires Three-Tier stack apply and stack show flags and rejects invalid -o', async () => {
+    let seenApply: StackApplyOptions | undefined;
+    let seenShow: StackShowOptions | undefined;
+
+    const makeProg = () => {
+      const p = createProgram({
+        onStackApply: async (opts) => {
+          seenApply = opts;
+          return 0;
+        },
+        onStackShow: (opts) => {
+          seenShow = opts;
+          return 0;
+        },
+      });
+      p.exitOverride();
+      return p;
+    };
+
+    await makeProg().parseAsync([
+      'node',
+      'aistacks',
+      'stack',
+      'apply',
+      '--from',
+      'stack.yaml',
+      '--stack-file',
+      '.agents/references/custom.md',
+      '--agents-file',
+      'CLAUDE.md',
+      '--check',
       '-o',
       'json',
     ]);
-    expect(seenSkillOpts).toMatchObject({
-      action: 'install',
-      skills: ['build-on-aws'],
-      agent: ['claude'],
+    expect(seenApply).toEqual({
+      from: 'stack.yaml',
+      stackFile: '.agents/references/custom.md',
+      agentsFile: 'CLAUDE.md',
+      file: undefined,
+      inline: undefined,
+      noAgentsMd: undefined,
       check: true,
       output: 'json',
     });
 
+    await makeProg().parseAsync([
+      'node',
+      'aistacks',
+      'stack',
+      'apply',
+      '--file',
+      '/other/AGENTS.md',
+      '--inline',
+    ]);
+    expect(seenApply).toMatchObject({
+      file: '/other/AGENTS.md',
+      inline: true,
+      noAgentsMd: undefined,
+      output: 'text',
+    });
+
+    await makeProg().parseAsync([
+      'node',
+      'aistacks',
+      'stack',
+      'apply',
+      '--no-agents-md',
+    ]);
+    expect(seenApply?.noAgentsMd).toBe(true);
+
+    await makeProg().parseAsync([
+      'node',
+      'aistacks',
+      'stack',
+      'show',
+      '--stack-file',
+      'custom-stack.md',
+      '--agents-file',
+      'CUSTOM.md',
+      '--file',
+      'ALIAS.md',
+      '--inline',
+      '-o',
+      'json',
+    ]);
+    expect(seenShow).toEqual({
+      stackFile: 'custom-stack.md',
+      agentsFile: 'CUSTOM.md',
+      file: 'ALIAS.md',
+      inline: true,
+      output: 'json',
+    });
+
     await expect(
-      createProgram({ onStackShow: () => 0 }).parseAsync(['node', 'aistacks', 'stack', 'show', '-o', 'yaml']),
+      makeProg().parseAsync(['node', 'aistacks', 'stack', 'show', '-o', 'yaml']),
     ).rejects.toThrow(/Invalid --output format/);
 
     await expect(
-      createProgram({ onStackApply: async () => 0 }).parseAsync(['node', 'aistacks', 'stack', 'apply', '-o', 'xml']),
+      makeProg().parseAsync(['node', 'aistacks', 'stack', 'apply', '-o', 'xml']),
     ).rejects.toThrow(/Invalid --output format/);
   });
 
@@ -560,9 +299,6 @@ describe('AUD-014: detectAgents, promptsPicker, nodeFs, parseFrontmatter, and CL
             ...process.env,
             HOME: tmpHome,
             USERPROFILE: tmpHome,
-            CLAUDE_CONFIG_DIR: join(tmpHome, '.claude'),
-            CODEX_HOME: join(tmpHome, '.codex'),
-            XDG_CONFIG_HOME: join(tmpHome, '.config'),
           },
         });
 
@@ -573,18 +309,23 @@ describe('AUD-014: detectAgents, promptsPicker, nodeFs, parseFrontmatter, and CL
       const conflictScope = runCli(['install', '--global', '--local']);
       expect(conflictScope.status).toBe(1);
       expect(conflictScope.stderr).toContain('--global');
+      expect(conflictScope.stderr).toContain('--local');
 
-      const conflictMode = runCli(['install', '--copy', '--link']);
-      expect(conflictMode.status).toBe(1);
-      expect(conflictMode.stderr).toContain('--copy');
+      const removedFlag = runCli(['install', '--link']);
+      expect(removedFlag.status).toBe(1);
+      expect(removedFlag.stderr).toContain(`npx ${SKILLS_CLI_PACKAGE} add --help`);
 
-      const badOutput = runCli(['install', '-o', 'yaml']);
-      expect(badOutput.status).toBe(1);
-      expect(badOutput.stderr).toContain('Invalid --output format');
+      const uninstallAll = runCli(['uninstall', '--all']);
+      expect(uninstallAll.status).toBe(1);
+      expect(uninstallAll.stderr).toMatch(/npx skills remove/i);
 
       const badStackOutput = runCli(['stack', 'show', '-o', 'yaml']);
       expect(badStackOutput.status).toBe(1);
       expect(badStackOutput.stderr).toContain('Invalid --output format');
+
+      const badApplyOutput = runCli(['stack', 'apply', '-o', 'xml']);
+      expect(badApplyOutput.status).toBe(1);
+      expect(badApplyOutput.stderr).toContain('Invalid --output format');
     } finally {
       rmSync(tmpRoot, { recursive: true, force: true });
     }
@@ -612,9 +353,6 @@ describe('AUD-014: detectAgents, promptsPicker, nodeFs, parseFrontmatter, and CL
           ...process.env,
           HOME: tmpHome,
           USERPROFILE: tmpHome,
-          CLAUDE_CONFIG_DIR: join(tmpHome, '.claude'),
-          CODEX_HOME: join(tmpHome, '.codex'),
-          XDG_CONFIG_HOME: join(tmpHome, '.config'),
         },
       });
       expect(res.status).toBe(128 + osConstants.signals.SIGTERM);

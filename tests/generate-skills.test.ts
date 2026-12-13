@@ -2,7 +2,8 @@
  * Unit tests for scripts/generate-skills.ts hardening (AUD-009):
  * - CRLF + LF + BOM frontmatter parsing
  * - fail-fast validation on missing/malformed frontmatter & use-cases.json
- * - staged generation + atomic swap so failures never wipe existing plugin/skills
+ * - staged generation + atomic swap so failures never wipe existing skills/
+ * - duplicate skill slug rejection and clean Apache-2.0 skills/LICENSE emission
  */
 import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
@@ -120,11 +121,11 @@ describe('parseUseCases', () => {
 });
 
 describe('generateSkills staging and atomic swap', () => {
-  it('preserves existing plugin/skills intact when generation fails on invalid input', () => {
+  it('preserves existing skills/ intact when generation fails on invalid input', () => {
     withTempDir((root) => {
       const platformsDir = join(root, 'src', 'content', 'docs', 'platforms');
       const primDir = join(root, 'src', 'content', 'docs', 'primitive-providers');
-      const existingSkill = join(root, 'plugin', 'skills', 'providers', 'existing', 'SKILL.md');
+      const existingSkill = join(root, 'skills', 'existing', 'SKILL.md');
       mkdirSync(platformsDir, { recursive: true });
       mkdirSync(primDir, { recursive: true });
       mkdirSync(join(root, 'data'), { recursive: true });
@@ -145,16 +146,16 @@ describe('generateSkills staging and atomic swap', () => {
       expect(existsSync(existingSkill)).toBe(true);
       expect(readFileSync(existingSkill, 'utf8')).toBe('SENTINEL CONTENT\n');
       // No stray staging or backup directories left behind.
-      expect(readdirSync(join(root, 'plugin'))).toEqual(['skills']);
+      expect(readdirSync(root).sort()).toEqual(['data', 'skills', 'src']);
     });
   });
 
-  it('stages output, copies authored skills, swaps atomically, and removes stale skills', () => {
+  it('stages output, copies authored skills, emits skills/LICENSE and root manifests, swaps atomically, and removes stale skills', () => {
     withTempDir((root) => {
       const platformsDir = join(root, 'src', 'content', 'docs', 'platforms');
       const primDir = join(root, 'src', 'content', 'docs', 'primitive-providers');
-      const staleSkill = join(root, 'plugin', 'skills', 'providers', 'removed-cloud', 'SKILL.md');
-      const authoredSkill = join(root, 'static-skills', 'composition', 'define-agent-stack', 'SKILL.md');
+      const staleSkill = join(root, 'skills', 'removed-cloud', 'SKILL.md');
+      const authoredSkill = join(root, 'static-skills', 'define-agent-stack', 'SKILL.md');
 
       mkdirSync(platformsDir, { recursive: true });
       mkdirSync(primDir, { recursive: true });
@@ -196,12 +197,120 @@ describe('generateSkills staging and atomic swap', () => {
       expect(res.generatedCount).toBe(7); // 1 provider + 5 composition + 1 application
       expect(res.staticCount).toBe(1);
       expect(existsSync(staleSkill)).toBe(false);
-      expect(existsSync(join(root, 'plugin', 'skills', 'providers', 'build-on-acme', 'SKILL.md'))).toBe(true);
-      expect(
-        existsSync(join(root, 'plugin', 'skills', 'composition', 'define-agent-stack', 'SKILL.md')),
-      ).toBe(true);
+      expect(existsSync(join(root, 'skills', 'build-on-acme', 'SKILL.md'))).toBe(true);
+      expect(existsSync(join(root, 'skills', 'define-agent-stack', 'SKILL.md'))).toBe(true);
+
+      const skillsLicense = readFileSync(join(root, 'skills', 'LICENSE'), 'utf8');
+      expect(skillsLicense).toContain('Apache License');
+      expect(skillsLicense).toContain('Copyright 2026 Timothy Jordan and the AI Stacks contributors.');
+      expect(skillsLicense).not.toMatch(/CC-BY-SA|ODbL/i);
+
+      const rootPlugin = JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8'));
+      const claudePlugin = JSON.parse(readFileSync(join(root, '.claude-plugin', 'plugin.json'), 'utf8'));
+      const marketplace = JSON.parse(
+        readFileSync(join(root, '.claude-plugin', 'marketplace.json'), 'utf8'),
+      );
+      expect(rootPlugin.name).toBe('aistacks');
+      expect(rootPlugin.description).toContain('8 scoped agent skills');
+      expect(claudePlugin.name).toBe('aistacks');
+      expect(claudePlugin.description).toContain('8 scoped agent skills');
+      expect(marketplace.plugins[0]).toMatchObject({ name: 'aistacks', source: './' });
+      expect(marketplace.plugins[0].description).toContain('8 agent skills');
+
       // No leftover staging or backup dirs.
-      expect(readdirSync(join(root, 'plugin')).sort()).toEqual(['.claude-plugin', 'skills']);
+      expect(readdirSync(root).filter((n) => n.startsWith('.skills-'))).toEqual([]);
+    });
+  });
+
+  it('throws and preserves existing skills/ when a static skill duplicates a generated skill slug', () => {
+    withTempDir((root) => {
+      const platformsDir = join(root, 'src', 'content', 'docs', 'platforms');
+      const primDir = join(root, 'src', 'content', 'docs', 'primitive-providers');
+      const existingSkill = join(root, 'skills', 'sentinel', 'SKILL.md');
+      const collidingStatic = join(root, 'static-skills', 'build-on-acme', 'SKILL.md');
+
+      mkdirSync(platformsDir, { recursive: true });
+      mkdirSync(primDir, { recursive: true });
+      mkdirSync(join(root, 'data'), { recursive: true });
+      mkdirSync(dirnameOf(existingSkill), { recursive: true });
+      mkdirSync(dirnameOf(collidingStatic), { recursive: true });
+
+      writeFileSync(existingSkill, 'SENTINEL\n', 'utf8');
+      writeFileSync(collidingStatic, '---\nname: build-on-acme\n---\nDuplicate\n', 'utf8');
+      writeFileSync(
+        join(platformsDir, 'acme.mdx'),
+        '---\ntitle: "Acme: Cloud"\nprimitives:\n  model: ga\n---\nBody\n',
+        'utf8',
+      );
+      writeFileSync(
+        join(primDir, 'spec.mdx'),
+        '---\ntitle: Spec\nprimitives:\n  sandbox: ga\n---\nBody\n',
+        'utf8',
+      );
+      writeFileSync(
+        join(root, 'data', 'use-cases.json'),
+        JSON.stringify([
+          {
+            skillName: 'sample-agent',
+            title: 'Sample agent',
+            pageSlug: 'sample',
+            anchor: 'Model',
+            trigger: 'building a sample agent',
+            singleProvider: 'Acme',
+            multiVendor: 'Acme + Spec',
+            why: 'Testing.',
+          },
+        ]),
+        'utf8',
+      );
+
+      expect(() => generateSkills({ root })).toThrow(/duplicate skill name.*build-on-acme/i);
+      expect(readFileSync(existingSkill, 'utf8')).toBe('SENTINEL\n');
+      expect(readdirSync(root).filter((n) => n.startsWith('.skills-'))).toEqual([]);
+    });
+  });
+
+  it('supports a custom skillsDir outside root/skills', () => {
+    withTempDir((root) => {
+      const platformsDir = join(root, 'src', 'content', 'docs', 'platforms');
+      const primDir = join(root, 'src', 'content', 'docs', 'primitive-providers');
+      const customSkillsDir = join(root, 'out', 'skills');
+
+      mkdirSync(platformsDir, { recursive: true });
+      mkdirSync(primDir, { recursive: true });
+      mkdirSync(join(root, 'data'), { recursive: true });
+
+      writeFileSync(
+        join(platformsDir, 'acme.mdx'),
+        '---\ntitle: "Acme: Cloud"\nprimitives:\n  model: ga\n---\nBody\n',
+        'utf8',
+      );
+      writeFileSync(
+        join(primDir, 'spec.mdx'),
+        '---\ntitle: Spec\nprimitives:\n  sandbox: ga\n---\nBody\n',
+        'utf8',
+      );
+      writeFileSync(
+        join(root, 'data', 'use-cases.json'),
+        JSON.stringify([
+          {
+            skillName: 'sample-agent',
+            title: 'Sample agent',
+            pageSlug: 'sample',
+            anchor: 'Model',
+            trigger: 'building a sample agent',
+            singleProvider: 'Acme',
+            multiVendor: 'Acme + Spec',
+            why: 'Testing.',
+          },
+        ]),
+        'utf8',
+      );
+
+      generateSkills({ root, skillsDir: customSkillsDir });
+      expect(existsSync(join(customSkillsDir, 'build-on-acme', 'SKILL.md'))).toBe(true);
+      expect(existsSync(join(customSkillsDir, 'LICENSE'))).toBe(true);
+      expect(readdirSync(join(root, 'out')).filter((n) => n.startsWith('.skills-'))).toEqual([]);
     });
   });
 });

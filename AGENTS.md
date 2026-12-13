@@ -9,8 +9,8 @@ This is the **public open-source** repository for AI Stacks: the Astro/Starlight
 - [README.md](README.md), [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md): public product and architecture overviews.
 - [CONTRIBUTING.md](CONTRIBUTING.md): provider fit gate, factual maturity states (`ga`, `partial`, `preview`, `none`), primary-source citation rule, and DCO commit sign-off (`git commit -s`).
 - `src/` and `data/`: Astro/Starlight site, provider and primitive MDX pages, and dataset.
-- `cli/` and `commands/`: `aistacks` CLI (has its own `npm test` in `cli/`) and agent-stack composer.
-- `plugin/`, `static-skills/`, `templates/`, `scripts/generate-skills.ts`: skills marketplace; run `npm run generate:skills` after frontmatter or dataset edits instead of hand-editing generated outputs.
+- `cli/`: `aistacks` CLI (has its own `npm test` in `cli/`) and agent-stack composer.
+- `skills/`, `plugin.json`, `.claude-plugin/`, `static-skills/`, `templates/`, `scripts/generate-skills.ts`: flat skills marketplace; run `npm run generate:skills` after frontmatter or dataset edits instead of hand-editing generated outputs.
 - `worker/` and `wrangler.toml`: Cloudflare Workers deployment and alpha password gate.
 
 ## Repo boundaries
@@ -52,7 +52,7 @@ This is the **public open-source** repository for AI Stacks: the Astro/Starlight
   2. Hand-edit lockfiles or generated directories instead of running the package manager or generator.
   3. Delete or weaken failing spec tests to force a green build without user triage.
   4. Commit directly to `main` or force-push shared branches.
-- **Protected paths (ask before editing):** `plugin/skills/**`, `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json`.
+- **Protected paths (ask before editing):** `skills/**`, `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`.
 
 ## Tooling & references
 

@@ -1,9 +1,9 @@
 ---
-title: "DigitalOcean: Gradient AI Platform"
+title: "DigitalOcean: Inference / Managed Agents"
 description: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations.
 providerType: platform
 position: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, leaning on adjacent DO primitives for compute and scheduling.
-lastVerified: 2026-12-11
+lastVerified: 2026-12-13
 pricingUrl: https://www.digitalocean.com/pricing
 primitives:
   model: ga
@@ -13,7 +13,7 @@ primitives:
   sandbox: preview
   memory: preview
   rag: ga
-  identity: preview
+  identity: partial
   observability: ga
   guardrails: ga
   deploy: ga
@@ -24,7 +24,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations, plus serverless access to OpenAI/Anthropic/open models. The earlier Gradient Agent Development Kit (`gradient-adk`) was officially deprecated in mid-2026 and replaced by **Managed Agents** (public preview), combining **Harness Runtime** (Firecracker microVM sandboxes for agent harnesses such as Claude Code, Codex CLI, LangGraph, or CrewAI) and **Action Gateway** (governed MCP/SaaS tool routing). It leans on adjacent DO primitives (App Platform, Functions, GPU Droplets) for compute and scheduling.
+**Position:** An approachable, AI-native cloud (formerly branded Gradient AI Platform) combining **Inference** and **Knowledge Bases** for managed RAG agents (with multi-agent routing, guardrails, and evaluations, plus serverless access to OpenAI/Anthropic/open models) and **Managed Agents** (public preview), which replaced the deprecated `gradient-adk` with **Harness Runtime** (Firecracker microVM sandboxes for agent harnesses such as Claude Code, Codex CLI, LangGraph, or CrewAI) and **Action Gateway** (governed MCP/SaaS tool routing). It leans on adjacent DO primitives (App Platform, Functions, GPU Droplets, Secrets Manager) for compute, secrets, and scheduling.
 
 ## Offering against the 12 primitives
 
@@ -35,13 +35,13 @@ import LastVerified from '../../../components/LastVerified.astro';
 | Tools & integrations | Functions as callable tools; DO MCP server (manages DO resources/KBs); **Action Gateway** (public preview) routes governed MCP and SaaS tool calls without exposing raw credentials to model context, plus Exa Web Search/Fetch; S3/Dropbox/Drive/web-crawl connectors | GA / preview |
 | Durable execution | **Harness Runtime** sandboxes (public preview) support persistent `/workspace`, session checkpointing, pause (suspends compute while retaining memory and filesystem), resume, and fork; delegate general workflows to App Platform jobs and Functions | preview |
 | Secure compute / sandbox | **Harness Runtime** (public preview): hardware-isolated Firecracker microVM sandboxes (`mars-1vcpu-1gb` up to `mars-16vcpu-32gb`) with persistent workspace, checkpointing, and pause/resume/fork | preview |
-| State & memory | KBs for retrieval; agent long-term/session memory "upcoming"; Managed Weaviate (private preview); managed Postgres/Redis/Mongo for custom memory | preview |
+| State & memory | KBs for retrieval; agent long-term/session memory "upcoming"; Managed Weaviate (private preview); managed Postgres/Valkey/Mongo for custom memory | preview |
 | Knowledge / RAG | **Knowledge Bases**: managed RAG (ingest from S3/Dropbox/Drive/crawl, auto-embed, rerank, citations) | GA |
-| Identity, auth & secrets | No general agent identity; DO API tokens + team/project scoping; secrets as App Platform/Functions env vars; endpoint access keys; **Action Gateway** (public preview) brokers tool/API credentials without exposing raw secrets in model context | GA / preview |
+| Identity, auth & secrets | **DigitalOcean Secrets Manager** (GA Dec 2026, regional versioned secrets via Control Panel/`doctl`/API and DOKS); DO API tokens + team/project scoping; secrets as App Platform/Functions env vars; endpoint access keys; **Action Gateway** (public preview) brokers tool/API credentials without exposing raw secrets in model context. No dedicated agent-identity product | GA / preview |
 | Observability & eval | Agent tracing (timeline, tokens, latency), **Insights** (GA late 2026), conversation logs; Agent Evaluations across ~15 metrics (DO markets "19") | GA |
 | Guardrails & safety | Attachable input/output guardrails: Sensitive Data (PII anonymization), Jailbreak Detection (Llama Guard 4), Content Moderation; override output when triggered | GA |
 | Deployment & scaling | Managed serverless agent endpoints; Managed Agents / Harness Runtime microVM sandboxes (public preview); App Platform; GPU Droplets / Dedicated Inference for scale | GA / preview |
-| Triggers & scheduling | No agent-native triggers; Functions cron triggers; App Platform scheduled jobs (15-min minimum) | GA |
+| Triggers & scheduling | **Harness Runtime** cron and webhook triggers (public preview, signature-verified and deduplicated, deliver results to email or Slack); Functions cron triggers; App Platform scheduled jobs (15-min minimum) | GA / preview |
 
 ## Cost
 

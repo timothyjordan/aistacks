@@ -3,7 +3,7 @@ title: "Cloudflare: Workers AI / Agents SDK"
 description: An edge-native agent platform where each agent is a Durable Object with its own SQLite state, WebSocket, scheduling, and hibernation. Run millions of agents that cost nothing when idle.
 providerType: platform
 position: "An edge-native agent platform where each agent is a Durable Object with its own SQLite state, scheduling, and hibernation: millions of agents that cost nothing when idle."
-lastVerified: 2026-12-11
+lastVerified: 2026-12-13
 pricingUrl: https://developers.cloudflare.com/workers-ai/platform/pricing/
 primitives:
   model: ga
@@ -32,7 +32,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 |---|---|:--:|
 | Model / LLM access | Workers AI serverless GPU inference (Llama 4 Scout, Mistral Small 3.1, Gemma 3, Clef 2 decision model, Kimi coding models, embeddings, vision); LoRA adapters; proxy external providers via AI Gateway | GA |
 | Runtime & orchestration | Agents SDK: each Agent is a Durable Object (state, routing, WebSockets, scheduling, loop); sub-agents for multi-agent. Core is GA; "Project Think" fibers/sub-agents/tree-sessions are **preview** | GA / preview |
-| Tools & integrations | Agents SDK tool-calling + hosted tools (Browser Rendering, native Web Search API, code exec, AI Search); full **MCP** (client and host remote servers on Workers with `@cloudflare/workers-oauth-provider` v1) | GA |
+| Tools & integrations | Agents SDK tool-calling + hosted tools (Browser Run, formerly Browser Rendering; native Web Search API; code exec; AI Search); full **MCP** (client and host remote servers on Workers with `@cloudflare/workers-oauth-provider` v1) | GA |
 | Durable execution | **Cloudflare Workflows** (GA): retries, persisted state, runs minutes-to-weeks, HITL via `waitForEvent`; Durable Objects survive restarts | GA |
 | Secure compute / sandbox | **Cloudflare Sandboxes** (GA April 2026; Sandbox SDK 1.0): per-agent isolated containers with direct Durable Object control, streaming I/O, `S3Mount`/`DirectoryBackup`, lifecycle-managed Cloudflare Tunnel preview URLs, snapshots; Dynamic Workers run LLM code in V8 isolates | GA |
 | State & memory | Durable Objects + embedded SQLite per agent; persistent sessions (branching, compaction, FTS5 search); Vectorize for long-term vectors | GA |

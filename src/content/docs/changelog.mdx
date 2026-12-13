@@ -7,6 +7,18 @@ This directory treats **freshness as a first-class workflow**. Prices and featur
 space change monthly, and products rename constantly (LangGraph Platform → LangSmith Deployment,
 DigitalOcean GenAI → Gradient, Azure AI Foundry → Foundry). This page records what moved.
 
+## 2026-12-13
+
+- **Weekly provider freshness check (5 platforms re-verified):** Re-verified Anthropic, AWS,
+  Cloudflare, Databricks, and DigitalOcean (`lastVerified: 2026-12-13`) against primary vendor
+  documentation and pricing pages:
+  - **DigitalOcean:** Retired the Gradient AI Platform branding in favor of **Inference**,
+    **Knowledge Bases**, and **Managed Agents**; **DigitalOcean Secrets Manager** reached GA
+    (`identity`: `preview` → `partial`); added **Harness Runtime** cron and webhook triggers
+    (public preview) and updated managed cache naming from Redis to Valkey.
+  - **Cloudflare:** Renamed **Browser Rendering** to **Browser Run**.
+  - **Anthropic, AWS, Databricks:** Confirmed current pricing and maturity states with no changes.
+
 ## 2026-12-12
 
 - **Neutral, non-rating data model.** Replaced numeric `0` to `3` heuristic scores, `Σ/36` totals,

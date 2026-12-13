@@ -865,8 +865,11 @@ async function finishInstall(
       for (const dir of dirtyDirs) {
         const bucket = appliedByDir.get(dir);
         if (!bucket || bucket.size === 0) continue;
+        const planned = succeededByDir.get(dir);
+        const plannedByName = planned ? new Map(planned.map((s) => [s.name, s])) : null;
+        const skills = [...bucket.values()].map((s) => plannedByName?.get(s.name) ?? s);
         try {
-          syncDirManifest(fs, dir, [...bucket.values()], sharedDir, localCwd, false);
+          syncDirManifest(fs, dir, skills, sharedDir, localCwd, false);
         } catch {
           /* preserve original apply error */
         }

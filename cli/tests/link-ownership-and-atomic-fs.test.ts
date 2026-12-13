@@ -20,7 +20,7 @@ import { loadCommands } from '../src/skill/commands.js';
 import { loadCatalog } from '../src/skill/catalog.js';
 import { resolveSkillsRoot } from '../src/skill/source.js';
 import { agentByName, type PathCtx } from '../src/skill/registry.js';
-import { readManifest } from '../src/skill/manifest.js';
+import { effectiveSkillMode, readManifest } from '../src/skill/manifest.js';
 import { runSkill, type SkillRunDeps, type SkillRunOptions } from '../src/skill/run.js';
 
 const realFs = nodeFs();
@@ -520,6 +520,42 @@ describe('AUD-006 & AUD-008: link-mode ownership, atomic fs, I/O error safety, a
       // manifest MUST track build-on-aws and NOT build-on-vercel!
       const cursorManifest = readManifest(realFs, cursorDir);
       expect(cursorManifest?.skills.map((s) => s.name)).toEqual(['build-on-aws']);
+    });
+
+    it('preserves copy mode on sharedDir when a link-mode install targeting claude + cline fails partway through', async () => {
+      const sharedDir = join(home, '.agents', 'skills');
+
+      // Fail on the 2nd skill's shared write after build-on-aws has already been written.
+      const failingFs: SkillFs = {
+        ...realFs,
+        writeText: (p, content) => {
+          if (p.startsWith(sharedDir) && p.includes('build-on-vercel')) {
+            const err = new Error('simulated shared disk error') as NodeJS.ErrnoException;
+            err.code = 'EIO';
+            throw err;
+          }
+          realFs.writeText(p, content);
+        },
+      };
+
+      await expect(
+        run(
+          {
+            action: 'install',
+            global: true,
+            link: true,
+            yes: true,
+            agent: ['claude', 'cline'],
+            skills: ['build-on-aws', 'build-on-vercel'],
+          },
+          { fs: failingFs },
+        ),
+      ).rejects.toThrow(/simulated shared disk error/);
+
+      const sharedManifest = readManifest(realFs, sharedDir);
+      expect(sharedManifest).not.toBeNull();
+      expect(sharedManifest?.skills.map((s) => s.name)).toEqual(['build-on-aws']);
+      expect(effectiveSkillMode(sharedManifest!, sharedManifest!.skills[0]!)).toBe('copy');
     });
 
     it('flushes manifest pruning for agent 1 when a mid-run I/O error occurs on agent 2 during uninstall', async () => {

@@ -26,12 +26,13 @@ npx skills add timothyjordan/aistacks
 
 Both flows walk you through choosing skills, target agents, and install scope:
 
-1. **Pick skills**, grouped by family: providers (15 `build-on-<platform>` skills), composition (6
-   skills: `compose-agent-stack`, four `choose-*` primitive comparisons, and the `define-agent-stack`
-   composer), and applications (6 use-case archetype skills).
+1. **Pick from 27 skills**, covering 15 `build-on-<platform>` provider skills, 6 composition skills
+   (`compose-agent-stack`, four `choose-*` primitive comparisons, and the `define-agent-stack`
+   composer), and 6 use-case archetype skills.
 2. **Pick your agents.** `npx skills` detects configured coding agents automatically.
-3. **Pick scope and mode.** Defaults to project scope (`--local`) and symlinks (pass `--global`
-   for your user home directory, or `--copy` on `install` to copy files instead of symlinking).
+3. **Pick scope and mode.** Choose project or global scope (pass `-g`/`--global` for your user home
+   directory) and symlink or copy mode (pass `--copy` on `install` to copy files instead of
+   symlinking).
 
 `update` and `uninstall` also delegate directly to `npx skills`:
 

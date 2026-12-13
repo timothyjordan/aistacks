@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   apexRedirectLocation,
+  retiredPathRedirectLocation,
   acceptsMarkdown,
   appendVary,
   canonicalLinkHeader,
@@ -31,6 +32,26 @@ describe('apexRedirectLocation', () => {
     expect(apexRedirectLocation(new URL('https://www./'))).toBeNull();
     expect(apexRedirectLocation(new URL('https://aistacks.example.workers.dev/'))).toBeNull();
     expect(apexRedirectLocation(new URL('http://127.0.0.1:8787/'))).toBeNull();
+  });
+});
+
+describe('retiredPathRedirectLocation', () => {
+  it('redirects retired /skills paths to /about equivalents without mutating input', () => {
+    const input = new URL('https://aistacks.dev/skills/?ref=old');
+    expect(retiredPathRedirectLocation(input)).toBe('https://aistacks.dev/about/?ref=old');
+    expect(input.pathname).toBe('/skills/');
+    expect(retiredPathRedirectLocation('https://aistacks.dev/skills')).toBe(
+      'https://aistacks.dev/about/',
+    );
+    expect(retiredPathRedirectLocation('https://aistacks.dev/skills.md')).toBe(
+      'https://aistacks.dev/about.md',
+    );
+  });
+
+  it('returns null for active paths', () => {
+    expect(retiredPathRedirectLocation('https://aistacks.dev/')).toBeNull();
+    expect(retiredPathRedirectLocation('https://aistacks.dev/about/')).toBeNull();
+    expect(retiredPathRedirectLocation('https://aistacks.dev/platforms/aws/')).toBeNull();
   });
 });
 

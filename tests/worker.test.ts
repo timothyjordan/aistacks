@@ -55,6 +55,18 @@ describe('worker/index.js', () => {
     expect(seenUrls).toEqual([]);
   });
 
+  it('301-redirects retired /skills/ and /skills.md paths to /about equivalents before touching ASSETS', async () => {
+    const { env, seenUrls } = makeEnv({});
+    const htmlRedirect = await worker.fetch(new Request('https://aistacks.dev/skills/'), env);
+    expect(htmlRedirect.status).toBe(301);
+    expect(htmlRedirect.headers.get('Location')).toBe('https://aistacks.dev/about/');
+
+    const mdRedirect = await worker.fetch(new Request('https://aistacks.dev/skills.md'), env);
+    expect(mdRedirect.status).toBe(301);
+    expect(mdRedirect.headers.get('Location')).toBe('https://aistacks.dev/about.md');
+    expect(seenUrls).toEqual([]);
+  });
+
   it('serves assets directly even if a legacy ALPHA_PASSWORD binding is still present', async () => {
     const { env } = makeEnv(
       { '/': { status: 200, body: '<h1>Public</h1>' } },

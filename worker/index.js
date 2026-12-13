@@ -4,6 +4,7 @@
 // (www. to apex) and agent-readable Markdown content negotiation.
 import {
   apexRedirectLocation,
+  retiredPathRedirectLocation,
   acceptsMarkdown,
   appendVary,
   canonicalLinkHeader,
@@ -60,6 +61,10 @@ export default {
     // Canonical host: 301 www.* to the apex before serving assets.
     const apex = apexRedirectLocation(url);
     if (apex) return Response.redirect(apex, 301);
+
+    // Retired routes: 301 former public paths (such as /skills/) to live equivalents.
+    const retired = retiredPathRedirectLocation(url);
+    if (retired) return Response.redirect(retired, 301);
 
     return serveAsset(url, request, env);
   },

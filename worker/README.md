@@ -13,6 +13,9 @@ and `tests/worker.test.ts`.
   with `www.` receives a `301` redirect to the apex hostname with the original
   path and query string preserved (for example, `https://www.aistacks.dev/platforms/aws/`
   redirects to `https://aistacks.dev/platforms/aws/`).
+- **Retired path redirects:** Requests to retired paths (`/skills`, `/skills/`,
+  `/skills.md`) receive a `301` redirect to `/about/` (or `/about.md`) on the same
+  origin.
 - **`Accept: text/markdown` content negotiation:** `GET` and `HEAD` requests for
   non-root page paths ending in `/` (for example, `/platforms/aws/`) that include
   `text/markdown` with a non-zero quality weight (`q > 0`) in their `Accept`

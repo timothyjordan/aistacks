@@ -10,16 +10,26 @@ import useCases from '../../data/use-cases.json';
 const markdownSnippet = `$ curl -H "Accept: text/markdown" \\
     https://aistacks.dev/platforms/aws/
 
-# AWS: Bedrock AgentCore
-> End-to-end agent platform on AWS across 12 primitives.
-> last_verified: 2026-12-12
-> pricing_url: https://aws.amazon.com/bedrock/agentcore/pricing/
+---
+title: "AWS: Bedrock AgentCore"
+description: "A modular hyperscaler agent platform..."
+doc_version: "1.0"
+last_updated: 2026-12-11
+canonical: https://aistacks.dev/platforms/aws/
+pricing_url: https://aws.amazon.com/bedrock/agentcore/pricing/
+---
 
+# AWS: Bedrock AgentCore
+
+> A modular hyperscaler agent platform: independently-usable,
+> framework-agnostic services for runtime, memory, gateway,
+> identity, sandbox, and observability.
+
+## Offering against the 12 primitives
 | Primitive | Offering | Maturity |
-| :--- | :--- | :---: |
-| Runtime & orchestration | AgentCore Runtime V2 | GA |
-| Durable execution | AgentCore Runtime V2 | GA |
-| Secure compute / sandbox | MicroVM isolation | GA |`;
+| Runtime & orchestration | AgentCore Runtime ... | GA |
+| Tools & integrations | AgentCore Gateway ... | GA |
+# (abbreviated)`;
 ---
 
 <Landing>

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { loadCatalog, type SkillFs, type EntryKind } from '../src/skill/catalog.ts';
+import { loadCatalog } from '../src/skill/catalog.ts';
+import type { SkillFs, EntryKind } from '../src/skill/fsFacade.ts';
 
 /**
  * Build an in-memory SkillFs backed by a Map of path -> content.

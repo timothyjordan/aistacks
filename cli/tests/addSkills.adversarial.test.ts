@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { addSkills } from '../src/skill/manifest.ts';
-import type { Manifest, ManifestSkill, SkillMode } from '../src/skill/manifest.ts';
+import type { Manifest, ManifestSkill } from '../src/skill/manifest.ts';
+import type { SkillMode } from '../src/skill/plan.ts';
 
 // Spec-derived helpers. The spec defines a skill as { name, family }; family is
 // carried through verbatim, so for testing purposes any string-ish family value
@@ -213,7 +214,7 @@ describe('addSkills (adversarial, spec-only)', () => {
         skills: [skill('a', 'originalFamily')],
       };
       addSkills(base, '1', 'copy', [skill('a', 'newFamily')]);
-      expect(base.skills[0].family).toBe('originalFamily');
+      expect(base.skills[0]!.family).toBe('originalFamily');
     });
 
     it('returns a manifest whose skills array is not the same reference as base.skills', () => {

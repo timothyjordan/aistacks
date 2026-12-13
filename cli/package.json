@@ -20,6 +20,7 @@
   "scripts": {
     "bundle-skills": "node scripts/bundle-skills.mjs",
     "build": "node scripts/bundle-skills.mjs && tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "dev": "tsx src/cli.ts",
     "pretest": "node scripts/bundle-skills.mjs",
     "test": "vitest run",

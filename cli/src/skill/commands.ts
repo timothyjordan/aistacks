@@ -33,9 +33,16 @@ export interface CommandPlanEntry {
   content: string;
 }
 
+const TRAILING_MARKER_RE = /(?:^|\r?\n)<!-- installed by aistacks -->[ \t]*(?:\r?\n)*$/;
+
 /** True if a file on disk was installed by us (carries our marker). */
 export function isOurs(text: string): boolean {
   return text.includes(COMMAND_MARKER);
+}
+
+/** True if a file ends with our standalone ownership marker line (as written by `withMarker`). */
+export function hasTrailingMarker(text: string): boolean {
+  return TRAILING_MARKER_RE.test(text);
 }
 
 /** Append our ownership marker (idempotently) so the written file is recognizably ours. */
@@ -74,20 +81,31 @@ export interface CommandPlanInput {
   fs: SkillFs;
   commands: BundledCommand[];
   force: boolean;
+  /**
+   * Optional per-agent set of selected/installed skill names. When supplied,
+   * each bundled command is planned for an agent ONLY when its matching skill
+   * name (`cmd.name`) is in that agent's skill set.
+   */
+  selectedSkillsByAgent?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** Plan command writes for every agent that supports commands. Agents without a commands dir are skipped. */
 export function computeCommandPlan(input: CommandPlanInput): CommandPlanEntry[] {
-  const { agents, scope, ctx, fs, commands, force } = input;
+  const { agents, scope, ctx, fs, commands, force, selectedSkillsByAgent } = input;
   const plan: CommandPlanEntry[] = [];
+  const seenTargets = new Set<string>();
   for (const a of agents) {
     const dir = commandsDirFor(a, scope, ctx);
     if (!dir) continue; // agent has no slash-command convention
     if (scope === 'local') assertLocalContainment(fs, ctx.cwd, dir);
+    const allowedSkills = selectedSkillsByAgent?.get(a.name);
     for (const cmd of commands) {
+      if (selectedSkillsByAgent && !allowedSkills?.has(cmd.name)) continue;
       if (!isSafeSkillName(cmd.name)) continue;
       const path = join(dir, `${cmd.name}.md`);
       if (!isPathInside(path, dir)) continue;
+      if (seenTargets.has(path)) continue;
+      seenTargets.add(path);
       const content = withMarker(cmd.content);
       const existing = fs.readText(path);
       let status: CommandStatus;
@@ -113,26 +131,58 @@ export function applyCommand(entry: CommandPlanEntry, fs: SkillFs, localCwd?: st
   }
 }
 
-/** Plan removal of our commands (only files that carry our marker). */
+/**
+ * Plan removal of our commands (only files that carry our marker).
+ *
+ * - When `commandNames` is provided, checks only those named `<name>.md` files
+ *   (e.g. matching explicitly uninstalled skill names).
+ * - When `commandNames` is omitted, scans each target agent's commands directory
+ *   for ANY `.md` file containing `COMMAND_MARKER` so legacy/renamed commands
+ *   are also cleaned up on a full uninstall.
+ */
 export function planCommandUninstall(
   agents: AgentEntry[],
   scope: SkillScope,
   ctx: PathCtx,
   fs: SkillFs,
-  commandNames: string[],
+  commandNames?: string[],
 ): CommandPlanEntry[] {
   const plan: CommandPlanEntry[] = [];
+  const seenDirs = new Set<string>();
+  const uniqueNames = commandNames ? [...new Set(commandNames)] : undefined;
+
   for (const a of agents) {
     const dir = commandsDirFor(a, scope, ctx);
     if (!dir) continue;
+    if (seenDirs.has(dir)) continue;
+    seenDirs.add(dir);
     if (scope === 'local') assertLocalContainment(fs, ctx.cwd, dir);
-    for (const name of commandNames) {
-      if (!isSafeSkillName(name)) continue;
-      const path = join(dir, `${name}.md`);
-      if (!isPathInside(path, dir)) continue;
-      const existing = fs.readText(path);
-      if (existing != null && isOurs(existing)) {
-        plan.push({ agent: a.name, label: a.label, command: name, path, status: 'update', content: '' });
+
+    if (uniqueNames) {
+      for (const name of uniqueNames) {
+        if (!isSafeSkillName(name)) continue;
+        const path = join(dir, `${name}.md`);
+        if (!isPathInside(path, dir)) continue;
+        const kind = fs.lstatKind(path);
+        if (kind !== 'file') continue;
+        const existing = fs.readText(path);
+        if (existing != null && isOurs(existing)) {
+          plan.push({ agent: a.name, label: a.label, command: name, path, status: 'update', content: '' });
+        }
+      }
+    } else {
+      for (const entryName of fs.listDir(dir).sort()) {
+        if (!entryName.endsWith('.md')) continue;
+        const name = entryName.slice(0, -3);
+        if (!isSafeSkillName(name)) continue;
+        const path = join(dir, entryName);
+        if (!isPathInside(path, dir)) continue;
+        const kind = fs.lstatKind(path);
+        if (kind !== 'file') continue;
+        const existing = fs.readText(path);
+        if (existing != null && hasTrailingMarker(existing)) {
+          plan.push({ agent: a.name, label: a.label, command: name, path, status: 'update', content: '' });
+        }
       }
     }
   }

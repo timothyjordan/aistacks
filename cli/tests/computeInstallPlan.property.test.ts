@@ -1,15 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { computeInstallPlan, skillsDirFor } from '../src/skill/plan.ts';
-import type {
-  PlanEntry,
-  InstallPlanInput,
-  AgentEntry,
-  PathCtx,
-  SkillFs,
-  CatalogSkill,
-  EntryKind,
-} from '../src/skill/plan.ts';
+import { computeInstallPlan, skillsDirFor, type PlanEntry, type InstallPlanInput } from '../src/skill/plan.ts';
+import type { AgentEntry, PathCtx } from '../src/skill/registry.ts';
+import type { SkillFs, EntryKind } from '../src/skill/fsFacade.ts';
+import type { CatalogSkill } from '../src/skill/catalog.ts';
 
 // ---------------------------------------------------------------------------
 // Test doubles (built only from the façade contract, never the implementation).

@@ -243,8 +243,8 @@ describe('computeUninstallPlan (adversarial)', () => {
     const plan = computeUninstallPlan({ scope: 'global', ctx, fs, agents: [agentA] });
 
     expect(plan).toHaveLength(1);
-    expect(plan[0].op).toBe('remove');
-    expect(plan[0].path).toBe(`${AGENT_A_DIR}/alpha`);
+    expect(plan[0]!.op).toBe('remove');
+    expect(plan[0]!.path).toBe(`${AGENT_A_DIR}/alpha`);
   });
 
   it('CRITICAL: never yields a remove for a dir holding a FOREIGN SKILL.md, even when the manifest lists that name', () => {
@@ -269,7 +269,7 @@ describe('computeUninstallPlan (adversarial)', () => {
     const plan = computeUninstallPlan({ scope: 'global', ctx, fs, agents: [agentA] });
 
     expect(plan).toHaveLength(1);
-    expect(plan[0].path).toBe(`${AGENT_A_DIR}/alpha`);
+    expect(plan[0]!.path).toBe(`${AGENT_A_DIR}/alpha`);
     expect(plan.some((e) => e.path === `${AGENT_A_DIR}/gamma`)).toBe(false);
   });
 
@@ -314,7 +314,7 @@ describe('computeUninstallPlan (adversarial)', () => {
     });
 
     expect(plan).toHaveLength(1);
-    expect(plan[0].path).toBe(`${AGENT_A_DIR}/alpha`);
+    expect(plan[0]!.path).toBe(`${AGENT_A_DIR}/alpha`);
     expect(plan.some((e) => e.path === `${AGENT_A_DIR}/beta`)).toBe(false);
   });
 
@@ -327,7 +327,7 @@ describe('computeUninstallPlan (adversarial)', () => {
     const plan = computeUninstallPlan({ scope: 'global', ctx, fs, agents: [agentA] });
 
     expect(plan).toHaveLength(1);
-    expect(plan[0].path).toBe(`${AGENT_A_DIR}/alpha`);
+    expect(plan[0]!.path).toBe(`${AGENT_A_DIR}/alpha`);
     expect(plan.some((e) => e.path.startsWith(AGENT_B_DIR))).toBe(false);
   });
 

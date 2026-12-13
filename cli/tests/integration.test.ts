@@ -102,10 +102,13 @@ describe('blocked foreign target', () => {
     writeFileSync(join(dir, 'SKILL.md'), '---\nname: someone-elses-thing\n---\nnot ours\n');
 
     const blocked = await run({ action: 'install', skills: ['build-on-aws'] });
+    expect(blocked.exitCode).toBe(1);
     expect(blocked.plan.some((e) => e.status === 'blocked')).toBe(true);
     expect(readFileSync(join(dir, 'SKILL.md'), 'utf8')).toContain('not ours'); // untouched
+    expect(existsSync(join(skillsDir(), '.aistacks', 'installed.json'))).toBe(false);
 
     const forced = await run({ action: 'install', skills: ['build-on-aws'], force: true });
+    expect(forced.exitCode).toBe(0);
     expect(forced.plan.some((e) => e.status === 'blocked')).toBe(false);
     expect(readFileSync(join(dir, 'SKILL.md'), 'utf8')).toContain('build-on-aws'); // now ours
   });

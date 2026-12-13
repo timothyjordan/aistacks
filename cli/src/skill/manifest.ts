@@ -17,6 +17,8 @@ export const MANIFEST_FILE = 'installed.json';
 export interface ManifestSkill {
   name: string;
   family: Family;
+  /** Optional per-skill mode recorded when a directory mixes copy and link installs. */
+  mode?: SkillMode;
 }
 
 export interface Manifest {
@@ -25,16 +27,28 @@ export interface Manifest {
   skills: ManifestSkill[];
 }
 
+/** Effective install mode for a skill entry, falling back to the manifest-level mode. */
+export function effectiveSkillMode(manifest: Pick<Manifest, 'mode'>, skill: ManifestSkill): SkillMode {
+  return skill.mode === 'copy' || skill.mode === 'link' ? skill.mode : manifest.mode;
+}
+
 /** Absolute path to the manifest file under a skills directory. */
 export function manifestPath(skillsDir: string): string {
   return join(skillsDir, MANIFEST_DIR, MANIFEST_FILE);
 }
 
 /** Sort + dedupe skills by name for a stable, deterministic on-disk order. */
-function normalizeSkills(skills: ManifestSkill[]): ManifestSkill[] {
-  const byName = new Map<string, ManifestSkill>();
-  for (const s of skills) byName.set(s.name, { name: s.name, family: s.family });
-  return [...byName.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+function normalizeSkills(skills: ManifestSkill[], manifestMode: SkillMode): ManifestSkill[] {
+  const byName = new Map<string, { name: string; family: Family; mode: SkillMode }>();
+  for (const s of skills) {
+    const m: SkillMode = s.mode === 'copy' || s.mode === 'link' ? s.mode : manifestMode;
+    byName.set(s.name, { name: s.name, family: s.family, mode: m });
+  }
+  const sorted = [...byName.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const isUniform = sorted.every((s) => s.mode === manifestMode);
+  return sorted.map((s) =>
+    isUniform ? { name: s.name, family: s.family } : { name: s.name, family: s.family, mode: s.mode },
+  );
 }
 
 /** Read the manifest, or null when absent / unparseable. Invalid skill entries are dropped. */
@@ -44,6 +58,7 @@ export function readManifest(fs: SkillFs, skillsDir: string): Manifest | null {
   try {
     const data = JSON.parse(text) as Partial<Manifest>;
     if (!data || typeof data !== 'object' || !Array.isArray(data.skills)) return null;
+    const manifestMode: SkillMode = data.mode === 'link' ? 'link' : 'copy';
     const validSkills: ManifestSkill[] = [];
     for (const entry of data.skills as unknown[]) {
       if (
@@ -52,16 +67,27 @@ export function readManifest(fs: SkillFs, skillsDir: string): Manifest | null {
         isSafeSkillName((entry as { name?: unknown }).name) &&
         typeof (entry as { family?: unknown }).family === 'string'
       ) {
-        validSkills.push({
-          name: (entry as { name: string }).name,
-          family: (entry as { family: Family }).family,
-        });
+        const rawMode = (entry as { mode?: unknown }).mode;
+        const skillMode: SkillMode | undefined =
+          rawMode === 'copy' || rawMode === 'link' ? rawMode : undefined;
+        validSkills.push(
+          skillMode
+            ? {
+                name: (entry as { name: string }).name,
+                family: (entry as { family: Family }).family,
+                mode: skillMode,
+              }
+            : {
+                name: (entry as { name: string }).name,
+                family: (entry as { family: Family }).family,
+              },
+        );
       }
     }
     return {
       version: typeof data.version === 'string' ? data.version : '0.0.0',
-      mode: data.mode === 'link' ? 'link' : 'copy',
-      skills: normalizeSkills(validSkills),
+      mode: manifestMode,
+      skills: normalizeSkills(validSkills, manifestMode),
     };
   } catch {
     return null;
@@ -73,7 +99,7 @@ export function serializeManifest(data: Manifest): string {
   const normalized: Manifest = {
     version: data.version,
     mode: data.mode,
-    skills: normalizeSkills(data.skills),
+    skills: normalizeSkills(data.skills, data.mode),
   };
   return JSON.stringify(normalized, null, 2) + '\n';
 }
@@ -95,11 +121,20 @@ export function addSkills(
   mode: SkillMode,
   skills: ManifestSkill[],
 ): Manifest {
-  const existing = base?.skills ?? [];
+  const existing: ManifestSkill[] = (base?.skills ?? []).map((s) => ({
+    name: s.name,
+    family: s.family,
+    mode: effectiveSkillMode(base!, s),
+  }));
+  const incoming: ManifestSkill[] = skills.map((s) => ({
+    name: s.name,
+    family: s.family,
+    mode: s.mode === 'copy' || s.mode === 'link' ? s.mode : mode,
+  }));
   return {
     version,
     mode,
-    skills: normalizeSkills([...existing, ...skills]),
+    skills: normalizeSkills([...existing, ...incoming], mode),
   };
 }
 
@@ -111,5 +146,26 @@ export function removeSkills(base: Manifest | null, names: string[]): Manifest |
   // so filtering preserves both order and uniqueness; don't re-normalize.
   const remaining = base.skills.filter((s) => !drop.has(s.name));
   if (remaining.length === 0) return null;
-  return { version: base.version, mode: base.mode, skills: remaining };
+
+  const firstMode = effectiveSkillMode(base, remaining[0]!);
+  const allSameMode = remaining.every((s) => effectiveSkillMode(base, s) === firstMode);
+  if (allSameMode) {
+    const hasAnyExplicitMode = remaining.some((s) => s.mode !== undefined);
+    return {
+      version: base.version,
+      mode: firstMode,
+      skills: hasAnyExplicitMode
+        ? remaining.map((s) => ({ name: s.name, family: s.family }))
+        : remaining,
+    };
+  }
+  return {
+    version: base.version,
+    mode: base.mode,
+    skills: remaining.map((s) => ({
+      name: s.name,
+      family: s.family,
+      mode: effectiveSkillMode(base, s),
+    })),
+  };
 }

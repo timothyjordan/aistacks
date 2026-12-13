@@ -709,5 +709,48 @@ describe('hardening: CLI I/O, JSON errors, and symlink-preserving atomic writes'
     expect(existsSync(stackDocPath())).toBe(false);
     expect(readFileSync(join(dir, 'docs', 'stack.md'), 'utf8')).toContain('GPT-5.5');
     expect(readAgents()).toContain('docs/stack.md');
+
+    // 4. Security: bare stack apply refuses to write outside dirname(agentsFile) when a crafted
+    //    AGENTS.md pointer names a parent-traversal or absolute path.
+    const outsidePath = join(dir, '..', 'aistacks-outside-escape-test.md');
+    rmSync(outsidePath, { force: true });
+    writeFileSync(
+      agentsPath(),
+      [
+        '# AGENTS.md',
+        '',
+        '<!-- aistacks:stack:begin: managed by aistacks; edit ../aistacks-outside-escape-test.md or run `aistacks stack apply` -->',
+        '## Agent stack',
+        '',
+        '- **Summary:** 1 of 12 primitives selected, 0 skipped.',
+        '- **Details:** Read `../aistacks-outside-escape-test.md` before adding providers, SDKs, or agent infrastructure.',
+        '<!-- aistacks:stack:end -->',
+        '',
+      ].join('\n'),
+    );
+    logs.length = 0;
+    expect(await runStackApply({ from: 'stack-a.yaml' }, realDeps())).toBe(1);
+    expect(logs.join('\n')).toMatch(/Refusing to write.*--stack-file/i);
+    expect(existsSync(outsidePath)).toBe(false);
+
+    // Same rejection for absolute pointer paths.
+    writeFileSync(
+      agentsPath(),
+      [
+        '# AGENTS.md',
+        '',
+        `<!-- aistacks:stack:begin: managed by aistacks; edit ${outsidePath} or run \`aistacks stack apply\` -->`,
+        '## Agent stack',
+        '',
+        '- **Summary:** 1 of 12 primitives selected, 0 skipped.',
+        `- **Details:** Read \`${outsidePath}\` before adding providers, SDKs, or agent infrastructure.`,
+        '<!-- aistacks:stack:end -->',
+        '',
+      ].join('\n'),
+    );
+    logs.length = 0;
+    expect(await runStackApply({ from: 'stack-a.yaml' }, realDeps())).toBe(1);
+    expect(logs.join('\n')).toMatch(/Refusing to write.*--stack-file/i);
+    expect(existsSync(outsidePath)).toBe(false);
   });
 });

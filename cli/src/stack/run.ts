@@ -225,8 +225,30 @@ export async function runStackApply(
       const existingAgents = inspectTarget(fs, agentsFile);
       const pointerTarget = parseTier1PointerTarget(existingAgents.content, existingAgents.inspected);
       if (pointerTarget) {
-        stackFile = resolve(dirname(agentsFile), pointerTarget);
-        stackRelPath = relative(dirname(agentsFile), stackFile).replace(/\\/g, '/');
+        const baseDir = dirname(agentsFile);
+        const isAbsPointer =
+          isAbsolute(pointerTarget) ||
+          pointerTarget.startsWith('/') ||
+          pointerTarget.startsWith('\\') ||
+          /^[a-zA-Z]:/.test(pointerTarget);
+        const candidateStackFile = resolve(baseDir, pointerTarget);
+        const relFromBase = relative(baseDir, candidateStackFile);
+        const escapesBase =
+          isAbsPointer ||
+          relFromBase === '..' ||
+          relFromBase.startsWith(`..${'/'}`) ||
+          relFromBase.startsWith('..\\') ||
+          isAbsolute(relFromBase);
+        if (escapesBase) {
+          return emitError(
+            opts.output,
+            log,
+            `Refusing to write to Tier 1 pointer path "${pointerTarget}" outside ${baseDir}. Pass --stack-file explicitly if you intend to write there.`,
+            agentsFile,
+          );
+        }
+        stackFile = candidateStackFile;
+        stackRelPath = relFromBase.replace(/\\/g, '/');
       }
     } catch (err) {
       if (err instanceof StackTargetError) {

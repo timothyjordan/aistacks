@@ -17,6 +17,7 @@ function makeEnv(
   extra: { ALPHA_PASSWORD?: string } = {},
 ) {
   const seenUrls: string[] = [];
+  const seenFullUrls: string[] = [];
   let cancelledBodies = 0;
 
   const env = {
@@ -25,6 +26,7 @@ function makeEnv(
       async fetch(req: Request) {
         const u = new URL(req.url);
         seenUrls.push(u.pathname + u.search);
+        seenFullUrls.push(req.url);
         const rec = assets[u.pathname];
         if (!rec) {
           const stream = new ReadableStream({
@@ -42,7 +44,7 @@ function makeEnv(
     },
   };
 
-  return { env, seenUrls, getCancelledBodies: () => cancelledBodies };
+  return { env, seenUrls, seenFullUrls, getCancelledBodies: () => cancelledBodies };
 }
 
 describe('worker/index.js', () => {
@@ -212,17 +214,26 @@ describe('worker/index.js', () => {
   });
 
   it('safely handles multi-slash paths without protocol-relative URL parsing errors', async () => {
-    const { env } = makeEnv({});
+    const { env, seenUrls, seenFullUrls } = makeEnv({});
     const res1 = await worker.fetch(
       new Request('https://aistacks.dev///', { headers: { Accept: 'text/markdown' } }),
       env,
     );
     expect(res1.status).toBe(404);
+    expect(seenUrls).toEqual(['///']);
+    expect(seenFullUrls).toEqual(['https://aistacks.dev///']);
 
+    seenUrls.length = 0;
+    seenFullUrls.length = 0;
     const res2 = await worker.fetch(
       new Request('https://aistacks.dev///evil.com/', { headers: { Accept: 'text/markdown' } }),
       env,
     );
     expect(res2.status).toBe(404);
+    expect(seenUrls).toEqual(['///evil.com.md', '///evil.com/']);
+    expect(seenFullUrls).toEqual([
+      'https://aistacks.dev///evil.com.md',
+      'https://aistacks.dev///evil.com/',
+    ]);
   });
 });

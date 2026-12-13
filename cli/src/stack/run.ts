@@ -4,7 +4,7 @@
  * canonical stack document (`.agents/references/agent-stack.md`) and Tier 1
  * pointer block (`AGENTS.md`), or read the active stack back.
  */
-import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { stackFs, nodeStackFs, type StackFs } from './fs.js';
 import {
@@ -14,6 +14,7 @@ import {
   isPointerUpToDate,
   isUpToDate,
   normalizeStackObject,
+  renderBlock,
   upsertBlock,
   upsertPointerBlock,
   upsertStackDocument,
@@ -350,16 +351,19 @@ function formatInspectError(
     : `Agent-stack block in ${target} is malformed: ${inspected.error}`;
 }
 
-function isTier1PointerBlock(content: string, inspected: StackBlockInspection): boolean {
-  if (inspected.kind !== 'invalid' || inspected.reason !== 'header') return false;
+const POINTER_HEADER_RE = /^<!-- aistacks:stack:begin: managed by aistacks; edit (.+) or run `aistacks stack apply` -->$/m;
+
+function parseTier1PointerTarget(content: string, inspected: StackBlockInspection): string | null {
+  if (inspected.kind !== 'invalid' || inspected.reason !== 'header') return null;
   const span = findBlock(content);
-  if (!span) return false;
-  const block = content.slice(span.start, span.end);
-  return (
-    block.startsWith(`${BEGIN_PREFIX}: managed by aistacks; edit `) &&
-    block.includes('- **Details:** Read ') &&
-    !block.includes('```yaml aistacks-stack')
-  );
+  if (!span) return null;
+  const block = content.slice(span.start, span.end).replace(/\r\n/g, '\n');
+  if (!block.includes('- **Details:** Read ') || block.includes('```yaml aistacks-stack')) {
+    return null;
+  }
+  const match = POINTER_HEADER_RE.exec(block);
+  const target = match?.[1]?.trim();
+  return target ? target : null;
 }
 
 function printStack(stack: Stack, output: 'text' | 'json' | undefined, log: (msg: string) => void): void {
@@ -395,13 +399,37 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
       return 0;
     }
 
-    const tier1 = inspectTarget(fs, agentsFile);
-    if (opts.stackFile === undefined && tier1.inspected.kind === 'ok') {
-      printStack(tier1.inspected.stack, opts.output, log);
+    if (opts.stackFile !== undefined) {
+      const { inspected } = inspectTarget(fs, stackFile);
+      if (inspected.kind === 'none') {
+        return emitError(opts.output, log, `No agent-stack block found in ${stackFile}.`, stackFile);
+      }
+      if (inspected.kind === 'invalid') {
+        return emitError(opts.output, log, formatInspectError(stackFile, inspected), stackFile);
+      }
+      printStack(inspected.stack, opts.output, log);
       return 0;
     }
 
-    const tier3 = inspectTarget(fs, stackFile);
+    const tier1 = inspectTarget(fs, agentsFile);
+    const pointerTarget = parseTier1PointerTarget(tier1.content, tier1.inspected);
+    const effectiveStackFile = pointerTarget
+      ? resolve(dirname(agentsFile), pointerTarget)
+      : stackFile;
+
+    const tier3 = inspectTarget(fs, effectiveStackFile);
+    if (tier1.inspected.kind === 'ok' && tier3.inspected.kind === 'ok') {
+      if (renderBlock(tier1.inspected.stack) !== renderBlock(tier3.inspected.stack)) {
+        return emitError(
+          opts.output,
+          log,
+          `Conflicting agent-stack definitions found in ${effectiveStackFile} and inline in ${agentsFile}. Pass --inline or --stack-file <path> to read one, or run "aistacks stack apply" to reconcile them.`,
+          agentsFile,
+        );
+      }
+      printStack(tier3.inspected.stack, opts.output, log);
+      return 0;
+    }
     if (tier3.inspected.kind === 'ok') {
       printStack(tier3.inspected.stack, opts.output, log);
       return 0;
@@ -410,8 +438,8 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
       return emitError(
         opts.output,
         log,
-        formatInspectError(stackFile, tier3.inspected),
-        stackFile,
+        formatInspectError(effectiveStackFile, tier3.inspected),
+        effectiveStackFile,
       );
     }
 
@@ -420,12 +448,12 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
       return 0;
     }
     if (tier1.inspected.kind === 'invalid') {
-      if (isTier1PointerBlock(tier1.content, tier1.inspected)) {
+      if (pointerTarget !== null) {
         return emitError(
           opts.output,
           log,
-          `No agent-stack block found in ${stackFile} or inline in ${agentsFile} (found Tier 1 pointer in ${agentsFile}, but ${stackFile} is missing or empty).`,
-          stackFile,
+          `No agent-stack block found in ${effectiveStackFile} or inline in ${agentsFile} (found Tier 1 pointer in ${agentsFile}, but ${effectiveStackFile} is missing, empty, or has no agent-stack block).`,
+          effectiveStackFile,
         );
       }
       return emitError(
@@ -439,8 +467,8 @@ export function runStackShow(opts: StackShowOptions, deps: StackDeps = defaultSt
     return emitError(
       opts.output,
       log,
-      `No agent-stack block found in ${stackFile} or ${agentsFile}.`,
-      stackFile,
+      `No agent-stack block found in ${effectiveStackFile} or ${agentsFile}.`,
+      effectiveStackFile,
     );
   } catch (err) {
     if (err instanceof StackTargetError) {

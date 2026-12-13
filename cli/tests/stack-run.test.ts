@@ -10,6 +10,7 @@ import {
   lstatSync,
   readlinkSync,
   readdirSync,
+  rmSync,
   statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -369,15 +370,23 @@ describe('runStackShow', () => {
     expect(mLogs.join('\n')).toContain('openai');
     expect(mLogs.join('\n')).not.toContain('anthropic');
 
-    // Without --inline, a full inline block in AGENTS.md still takes precedence over a stale Tier 3 file,
-    // while explicitly passing --stack-file reads Tier 3 directly.
+    // Without --inline or --stack-file, differing Tier 3 and inline stacks report a conflict
+    // rather than silently returning stale choices.
     mLogs.length = 0;
-    expect(runStackShow({}, mDeps)).toBe(0);
-    expect(mLogs.join('\n')).toContain('openai');
+    expect(runStackShow({}, mDeps)).toBe(1);
+    expect(mLogs.join('\n')).toMatch(/Conflicting agent-stack definitions/i);
 
     mLogs.length = 0;
     expect(runStackShow({ stackFile: '.agents/references/agent-stack.md' }, mDeps)).toBe(0);
     expect(mLogs.join('\n')).toContain('anthropic');
+
+    // When both files hold identical stacks, bare stack show succeeds cleanly.
+    const same = memDeps({
+      '/work/.agents/references/agent-stack.md': `# Agent stack\n\n${renderBlock(inlineStack)}\n`,
+      '/work/AGENTS.md': `# AGENTS.md\n\n${renderBlock(inlineStack)}\n`,
+    });
+    expect(runStackShow({}, same.deps)).toBe(0);
+    expect(same.logs.join('\n')).toContain('openai');
   });
 
   it('falls back to legacy inline AGENTS.md when Tier 3 file has prose only, and resolves --file outside cwd', async () => {
@@ -652,20 +661,38 @@ describe('hardening: CLI I/O, JSON errors, and symlink-preserving atomic writes'
     expect(statSync(stackDocPath()).mode & 0o777).toBe(0o664);
   });
 
-  it('prefers newly applied --inline AGENTS.md over a stale Tier 3 file in stack show', async () => {
+  it('reports conflict instead of stale stack after --inline or --no-agents-md diverges, and follows custom pointer paths', async () => {
     writeFileSync(join(dir, 'stack-a.yaml'), STACK_A);
     writeFileSync(join(dir, 'stack-b.yaml'), STACK_B);
 
-    // 1. Default Three-Tier apply writes STACK_A (anthropic) to Tier 3 + pointer in AGENTS.md.
+    // 1. Default Three-Tier apply -> apply --inline with different provider: bare stack show reports conflict.
     expect(await runStackApply({ from: 'stack-a.yaml' }, realDeps())).toBe(0);
-    // 2. Subsequent --inline apply writes STACK_B (openai) directly into AGENTS.md.
     expect(await runStackApply({ from: 'stack-b.yaml', inline: true }, realDeps())).toBe(0);
 
-    // 3. Default stack show (without --inline) must read STACK_B, not stale Tier 3 STACK_A.
+    logs.length = 0;
+    expect(runStackShow({ output: 'json' }, realDeps())).toBe(1);
+    expect(JSON.parse(logs[0]!).error).toMatch(/Conflicting agent-stack definitions/i);
+
+    // Explicit --inline reads STACK_B cleanly.
+    logs.length = 0;
+    expect(runStackShow({ inline: true, output: 'json' }, realDeps())).toBe(0);
+    expect(JSON.parse(logs[0]!).primitives.model.choice).toBe('GPT-5.5');
+
+    // 2. Inline AGENTS.md -> apply --no-agents-md with different provider: bare stack show reports conflict.
+    rmSync(stackDocPath(), { force: true });
+    expect(await runStackApply({ from: 'stack-a.yaml', noAgentsMd: true }, realDeps())).toBe(0);
+    logs.length = 0;
+    expect(runStackShow({}, realDeps())).toBe(1);
+    expect(logs.join('\n')).toMatch(/Conflicting agent-stack definitions/i);
+
+    // 3. apply --stack-file docs/stack.md -> bare stack show follows the Tier 1 pointer automatically.
+    rmSync(stackDocPath(), { force: true });
+    rmSync(agentsPath(), { force: true });
+    expect(await runStackApply({ from: 'stack-b.yaml', stackFile: 'docs/stack.md' }, realDeps())).toBe(0);
     logs.length = 0;
     expect(runStackShow({ output: 'json' }, realDeps())).toBe(0);
-    const shown = JSON.parse(logs[0]!);
-    expect(shown.primitives.model.provider).toBe('openai');
-    expect(shown.primitives.model.choice).toBe('GPT-5.5');
+    const customShown = JSON.parse(logs[0]!);
+    expect(customShown.primitives.model.provider).toBe('openai');
+    expect(customShown.primitives.model.choice).toBe('GPT-5.5');
   });
 });

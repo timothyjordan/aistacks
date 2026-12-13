@@ -20,7 +20,11 @@ import { PRIMITIVES, PRIMITIVE_KEYS, primitiveDef } from './primitives.js';
 export const BEGIN_PREFIX = '<!-- aistacks:stack:begin';
 export const BEGIN_MARKER = `${BEGIN_PREFIX}: managed by the agent-stack composer; edit the YAML below to change choices -->`;
 export const END_MARKER = '<!-- aistacks:stack:end -->';
+export const REPORIG_START = '<!-- reporig:start -->';
+export const REPORIG_END = '<!-- reporig:end -->';
 const END_MARKER_PREFIX = '<!-- aistacks:stack:end';
+const REPORIG_START_LINE_RE = /^[ \t]*<!-- reporig:start -->[ \t]*$/;
+const REPORIG_END_LINE_RE = /^[ \t]*<!-- reporig:end -->[ \t]*$/;
 const FENCE_INFO = 'yaml aistacks-stack';
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const OPEN_FENCE_RE = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/;
@@ -290,6 +294,74 @@ export function findBlock(content: string): { start: number; end: number } | nul
 }
 
 /**
+ * Locate a well-formed `<!-- reporig:start -->` ... `<!-- reporig:end -->`
+ * fence outside Markdown code blocks, or null if no reporig markers exist.
+ * Throws if markers are unclosed, reversed, or duplicated.
+ */
+export function findReporigFence(content: string): { start: number; end: number } | null {
+  const starts: { start: number; line: number }[] = [];
+  const ends: { end: number; line: number }[] = [];
+  let outerFence: FenceState = null;
+
+  let pos = 0;
+  let lineNum = 1;
+  const len = content.length;
+  while (pos <= len) {
+    const nl = content.indexOf('\n', pos);
+    const rawEnd = nl === -1 ? len : nl;
+    const lineEnd = rawEnd > pos && content[rawEnd - 1] === '\r' ? rawEnd - 1 : rawEnd;
+    const line = content.slice(pos, lineEnd);
+
+    if (outerFence) {
+      if (isCloseFence(line, outerFence)) outerFence = null;
+    } else {
+      const opened = matchOpenFence(line);
+      if (opened) {
+        outerFence = opened;
+      } else if (REPORIG_START_LINE_RE.test(line)) {
+        starts.push({ start: pos, line: lineNum });
+      } else if (REPORIG_END_LINE_RE.test(line)) {
+        ends.push({ end: lineEnd, line: lineNum });
+      }
+    }
+
+    if (nl === -1) break;
+    pos = nl + 1;
+    lineNum += 1;
+  }
+
+  if (starts.length === 0 && ends.length === 0) return null;
+  if (starts.length > 1) {
+    throw new Error(
+      `Malformed reporig fence in AGENTS.md: found ${starts.length} start markers on lines ${starts.map((m) => m.line).join(', ')} (expected 1).`,
+    );
+  }
+  if (ends.length > 1) {
+    throw new Error(
+      `Malformed reporig fence in AGENTS.md: found ${ends.length} end markers on lines ${ends.map((m) => m.line).join(', ')} (expected 1).`,
+    );
+  }
+  if (starts.length === 1 && ends.length === 0) {
+    throw new Error(
+      `Malformed reporig fence in AGENTS.md: found start marker on line ${starts[0]!.line} without a matching end marker.`,
+    );
+  }
+  if (starts.length === 0 && ends.length === 1) {
+    throw new Error(
+      `Malformed reporig fence in AGENTS.md: found end marker on line ${ends[0]!.line} without a matching start marker.`,
+    );
+  }
+  const start = starts[0]!;
+  const end = ends[0]!;
+  if (end.end < start.start) {
+    throw new Error(
+      `Malformed reporig fence in AGENTS.md: end marker on line ${end.line} appears before start marker on line ${start.line}.`,
+    );
+  }
+  return { start: start.start, end: end.end };
+}
+
+/**
  * Inspect an AGENTS.md document for an agent-stack block, distinguishing
  * absent blocks (`none`), valid blocks (`ok`), and present-but-invalid blocks
  * or malformed framing (`invalid` with the exact error message). Never throws.
@@ -455,15 +527,54 @@ export function renderBlock(stack: Stack): string {
   ].join('\n');
 }
 
+function normalizePointerPath(stackRelPath: string): string {
+  const posixPath = oneLine(stackRelPath).replace(/\\/g, '/');
+  if (!posixPath) {
+    throw new Error('stackRelPath cannot be empty');
+  }
+  assertNoBlockMarkers(posixPath, 'stackRelPath');
+  if (posixPath.includes('-->')) {
+    throw new Error('stackRelPath cannot contain HTML comment close "-->"');
+  }
+  return posixPath;
+}
+
 /**
- * Insert or replace our block in an AGENTS.md document, leaving everything else
- * untouched. Missing file (empty string) → a new doc with a heading. No existing
- * block → appended after a blank line. Existing block → replaced in place.
- * Throws if an unclosed begin marker or unbalanced code fence overlapping a
- * managed block is found.
+ * Render the 6-line Tier 1 pointer block for `AGENTS.md`, linking to the Tier 3
+ * canonical stack file at `stackRelPath` (normalized to POSIX slashes).
  */
-export function upsertBlock(content: string, stack: Stack): string {
-  const rawBlock = renderBlock(stack);
+export function renderPointerBlock(stack: Stack, stackRelPath: string): string {
+  const normalized = normalizeStackObject(stack);
+  const posixPath = normalizePointerPath(stackRelPath);
+
+  const entries = Object.values(normalized.primitives);
+  const skipped = entries.filter((c) => c.provider === 'none').length;
+  const selected = entries.length - skipped;
+  const total = Math.max(PRIMITIVES.length, entries.length);
+
+  const strategy = normalized.strategy ? oneLine(normalized.strategy) : '';
+  const archetype = normalized.archetype ? oneLine(normalized.archetype) : '';
+  const metaParts = [strategy, archetype ? `(${archetype})` : ''].filter(Boolean);
+  const prefix = metaParts.length > 0 ? `${metaParts.join(' ')}; ` : '';
+  const summary = `${prefix}${selected} of ${total} primitives selected, ${skipped} skipped.`;
+
+  return [
+    `${BEGIN_PREFIX}: managed by aistacks; edit ${posixPath} or run \`aistacks stack apply\` -->`,
+    '## Agent stack',
+    '',
+    `- **Summary:** ${summary}`,
+    `- **Details:** Read ${inlineCode(posixPath)} before adding providers, SDKs, or agent infrastructure (canonical YAML config, per-primitive rationale, and build steps).`,
+    END_MARKER,
+  ].join('\n');
+}
+
+function applyEol(raw: string, eol: '\r\n' | '\n'): string {
+  return eol === '\r\n' ? raw.replace(/\n/g, '\r\n') : raw;
+}
+
+function scanValidatedBlock(
+  content: string,
+): { kind: 'found'; start: number; end: number } | { kind: 'none' } {
   const scan = scanBlock(content);
   if (scan.kind === 'unclosed') {
     throw new Error(UNCLOSED_BLOCK_ERROR);
@@ -471,16 +582,91 @@ export function upsertBlock(content: string, stack: Stack): string {
   if (scan.kind === 'unbalanced-fence') {
     throw new Error(UNBALANCED_FENCE_ERROR);
   }
-  const eol = detectEol(content);
-  const block = eol === '\r\n' ? rawBlock.replace(/\n/g, '\r\n') : rawBlock;
-  if (scan.kind === 'found') {
-    return content.slice(0, scan.start) + block + content.slice(scan.end);
-  }
+  return scan;
+}
+
+function appendOrCreateBlock(
+  content: string,
+  block: string,
+  eol: '\r\n' | '\n',
+  emptyHeading: string,
+): string {
   if (content.trim() === '') {
-    return `# AGENTS.md${eol}${eol}${block}${eol}`;
+    return `${emptyHeading}${eol}${eol}${block}${eol}`;
   }
   const sep = content.endsWith('\n') ? eol : `${eol}${eol}`;
   return `${content}${sep}${block}${eol}`;
+}
+
+function upsertBlockWithHeading(content: string, stack: Stack, emptyHeading: string): string {
+  const rawBlock = renderBlock(stack);
+  const scan = scanValidatedBlock(content);
+  const eol = detectEol(content);
+  const block = applyEol(rawBlock, eol);
+  if (scan.kind === 'found') {
+    return content.slice(0, scan.start) + block + content.slice(scan.end);
+  }
+  return appendOrCreateBlock(content, block, eol, emptyHeading);
+}
+
+/**
+ * Insert or replace our block in an AGENTS.md document, leaving everything else
+ * untouched. Missing file (empty string) -> a new doc with a heading. No existing
+ * block -> appended after a blank line. Existing block -> replaced in place.
+ * Throws if an unclosed begin marker or unbalanced code fence overlapping a
+ * managed block is found.
+ */
+export function upsertBlock(content: string, stack: Stack): string {
+  return upsertBlockWithHeading(content, stack, '# AGENTS.md');
+}
+
+/**
+ * Insert or replace the full canonical stack block in a Tier 3 stack file
+ * (such as `.agents/references/agent-stack.md`), creating `# Agent stack` when
+ * empty and preserving user notes outside the markers.
+ */
+export function upsertStackDocument(content: string, stack: Stack): string {
+  return upsertBlockWithHeading(content, stack, '# Agent stack');
+}
+
+/**
+ * Insert or replace the Tier 1 pointer block in `AGENTS.md` safely alongside
+ * `reporig` fences. Replaces any existing `aistacks` block outside `reporig`
+ * in place, throws if the block sits inside `reporig` or if `reporig` markers
+ * are malformed, inserts immediately above `<!-- reporig:start -->` when present,
+ * or creates/appends when absent.
+ */
+export function upsertPointerBlock(
+  agentsContent: string,
+  stack: Stack,
+  stackRelPath: string,
+): string {
+  const rawBlock = renderPointerBlock(stack, stackRelPath);
+  const fence = findReporigFence(agentsContent);
+  const scan = scanValidatedBlock(agentsContent);
+  const eol = detectEol(agentsContent);
+  const block = applyEol(rawBlock, eol);
+
+  if (scan.kind === 'found') {
+    if (fence && scan.start < fence.end && scan.end > fence.start) {
+      throw new Error(
+        'Existing agent-stack block is inside the <!-- reporig:start --> ... <!-- reporig:end --> fence; move it outside the reporig fence before applying.',
+      );
+    }
+    return agentsContent.slice(0, scan.start) + block + agentsContent.slice(scan.end);
+  }
+
+  if (fence) {
+    const before = agentsContent.slice(0, fence.start);
+    const after = agentsContent.slice(fence.start);
+    const prefix = before.replace(/(?:\r?\n[ \t]*)+$/, '');
+    if (prefix.trim() === '') {
+      return `${block}${eol}${eol}${after}`;
+    }
+    return `${prefix}${eol}${eol}${block}${eol}${eol}${after}`;
+  }
+
+  return appendOrCreateBlock(agentsContent, block, eol, '# AGENTS.md');
 }
 
 /** True when the document already contains exactly this rendered block. */
@@ -489,6 +675,29 @@ export function isUpToDate(content: string, stack: Stack): boolean {
   if (!span) return false;
   const actual = content.slice(span.start, span.end).replace(/\r\n/g, '\n');
   return actual === renderBlock(stack);
+}
+
+/**
+ * True when `AGENTS.md` already contains exactly this Tier 1 pointer block
+ * outside any valid `reporig` fence.
+ */
+export function isPointerUpToDate(
+  agentsContent: string,
+  stack: Stack,
+  stackRelPath: string,
+): boolean {
+  const expected = renderPointerBlock(stack, stackRelPath);
+  let fence: { start: number; end: number } | null;
+  try {
+    fence = findReporigFence(agentsContent);
+  } catch {
+    return false;
+  }
+  const span = findBlock(agentsContent);
+  if (!span) return false;
+  if (fence && span.start < fence.end && span.end > fence.start) return false;
+  const actual = agentsContent.slice(span.start, span.end).replace(/\r\n/g, '\n');
+  return actual === expected;
 }
 
 export { PRIMITIVES, PRIMITIVE_KEYS, primitiveDef };

@@ -4,8 +4,10 @@ import {
   findBlock,
   renderBlock,
   parseStack,
+  inspectStackBlock,
   upsertBlock,
   isUpToDate,
+  normalizeStackObject,
   BEGIN_PREFIX,
   END_MARKER,
   PRIMITIVES,
@@ -216,5 +218,259 @@ describe('properties', () => {
       }),
       { seed: SEED, numRuns: RUNS },
     );
+  });
+});
+
+// --- hardening (AUD-007) -----------------------------------------------------
+describe('hardening: validation & prototype safety', () => {
+  it('rejects null, array, or non-plain primitives and top-level values', () => {
+    expect(() => normalizeStackObject(null)).toThrow(/primitives/i);
+    expect(() => normalizeStackObject([])).toThrow(/primitives/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: null })).toThrow(/primitives/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: [] })).toThrow(/primitives/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: 'bad' })).toThrow(/primitives/i);
+    expect(normalizeStackObject({ version: 1, primitives: {} })).toEqual({ version: 1, primitives: {} });
+  });
+
+  it('rejects reserved prototype keys in primitives and choices', () => {
+    const withProto = JSON.parse('{"version":1,"primitives":{"__proto__":{"provider":"evil"}}}');
+    expect(() => normalizeStackObject(withProto)).toThrow(/reserved key/i);
+
+    const withConstructor = { version: 1, primitives: { constructor: { provider: 'evil' } } };
+    expect(() => normalizeStackObject(withConstructor)).toThrow(/reserved key/i);
+
+    const withPrototype = { version: 1, primitives: { prototype: { provider: 'evil' } } };
+    expect(() => normalizeStackObject(withPrototype)).toThrow(/reserved key/i);
+
+    const choiceWithProto = JSON.parse('{"version":1,"primitives":{"model":{"provider":"x","__proto__":{}}}}');
+    expect(() => normalizeStackObject(choiceWithProto)).toThrow(/reserved key/i);
+  });
+
+  it('validates primitive choice fields, version, archetype/strategy, and build items', () => {
+    expect(() => normalizeStackObject({ version: '1', primitives: {} })).toThrow(/version/i);
+    expect(() => normalizeStackObject({ version: Number.NaN, primitives: {} })).toThrow(/version/i);
+    expect(() => normalizeStackObject({ version: 1, archetype: 42, primitives: {} })).toThrow(/archetype/i);
+    expect(() => normalizeStackObject({ version: 1, strategy: [], primitives: {} })).toThrow(/strategy/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: { model: null } })).toThrow(/must be an object/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: { model: { provider: 123 } } })).toThrow(/provider/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: { model: { provider: 'x', why: 99 } } })).toThrow(/why/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: {}, build: 'not-array' })).toThrow(/build/i);
+    expect(() => normalizeStackObject({ version: 1, primitives: {}, build: ['ok', 123] })).toThrow(/build\[1\]/i);
+  });
+
+  it('treats YAML/JSON null archetype and strategy as undefined (never "null")', () => {
+    const s = normalizeStackObject({
+      version: 1,
+      archetype: null,
+      strategy: null,
+      primitives: { model: { provider: 'anthropic', why: null } },
+    });
+    expect(s.archetype).toBeUndefined();
+    expect(s.strategy).toBeUndefined();
+    expect(s.primitives.model!.why).toBeUndefined();
+
+    const doc = `${BEGIN_PREFIX} -->\n\`\`\`yaml aistacks-stack\nversion: 1\narchetype: null\nstrategy: null\nprimitives:\n  model:\n    provider: anthropic\n\`\`\`\n${END_MARKER}`;
+    const parsed = parseStack(doc);
+    expect(parsed).toEqual({ version: 1, primitives: { model: { provider: 'anthropic' } } });
+  });
+
+  it('parseStack returns null without throwing on invalid header shapes', () => {
+    const cases = [
+      'version: 1\nprimitives: null',
+      'version: 1\nprimitives: []',
+      'version: 1\nprimitives:\n  model:\n    provider: 123',
+      'version: 1\nprimitives:\n  __proto__:\n    provider: evil',
+    ];
+    for (const yamlBody of cases) {
+      const doc = `${BEGIN_PREFIX} -->\n\`\`\`yaml aistacks-stack\n${yamlBody}\n\`\`\`\n${END_MARKER}`;
+      expect(() => parseStack(doc)).not.toThrow();
+      expect(parseStack(doc)).toBeNull();
+    }
+  });
+});
+
+describe('hardening: marker framing & injection defense', () => {
+  const stack: Stack = { version: 1, primitives: { model: { provider: 'anthropic' } } };
+
+  it('ignores markers inside backtick and tilde fenced code blocks', () => {
+    const fenced = [
+      '# AGENTS.md',
+      '',
+      '```markdown',
+      `${BEGIN_PREFIX}: example -->`,
+      '## Fake block',
+      END_MARKER,
+      '```',
+      '',
+      '~~~markdown',
+      `${BEGIN_PREFIX}: tilde example -->`,
+      END_MARKER,
+      '~~~',
+      '',
+    ].join('\n');
+
+    expect(findBlock(fenced)).toBeNull();
+    const out = upsertBlock(fenced, stack);
+    expect(out.startsWith(fenced)).toBe(true);
+    expect(isUpToDate(out, stack)).toBe(true);
+    expect(upsertBlock(out, stack)).toBe(out);
+    expect(parseStack(out)).toEqual(stack);
+  });
+
+  it('ignores inline prose mentions of markers', () => {
+    const prose = `# AGENTS.md\n\nDo not delete \`${BEGIN_PREFIX} -->\` or \`${END_MARKER}\` lines.\n`;
+    expect(findBlock(prose)).toBeNull();
+    const out = upsertBlock(prose, stack);
+    expect(out.startsWith(prose)).toBe(true);
+    expect(isUpToDate(out, stack)).toBe(true);
+    const updated = upsertBlock(out, { version: 1, primitives: { model: { provider: 'openai' } } });
+    expect(updated.startsWith(prose)).toBe(true);
+    expect(parseStack(updated)!.primitives.model!.provider).toBe('openai');
+  });
+
+  it('throws in upsertBlock on unclosed begin markers instead of clobbering user content', () => {
+    const unclosedSolo = `# AGENTS.md\n\n${BEGIN_PREFIX}: stray -->\nKeep my notes.\n`;
+    expect(findBlock(unclosedSolo)).toBeNull();
+    expect(parseStack(unclosedSolo)).toBeNull();
+    expect(isUpToDate(unclosedSolo, stack)).toBe(false);
+    expect(() => upsertBlock(unclosedSolo, stack)).toThrow(/unclosed/i);
+
+    const strayBeforeReal = `# AGENTS.md\n\n${BEGIN_PREFIX}: stray -->\nImportant user section!\n\n${renderBlock(stack)}\n`;
+    expect(findBlock(strayBeforeReal)).toBeNull();
+    expect(() => upsertBlock(strayBeforeReal, stack)).toThrow(/unclosed/i);
+  });
+
+  it('throws in upsertBlock when an unbalanced outer code fence overlaps an existing block', () => {
+    // Backtick outer fence closed prematurely by the YAML header fence, stranding END_MARKER.
+    const unbalancedBacktick = `# A\n\n\`\`\`\nstray\n${renderBlock(stack)}\n`;
+    expect(findBlock(unbalancedBacktick)).toBeNull();
+    expect(() => upsertBlock(unbalancedBacktick, stack)).toThrow(/unbalanced code fence/i);
+
+    // Unclosed tilde outer fence swallowing the entire managed block through EOF.
+    const unbalancedTilde = `# A\n\n~~~\nstray\n${renderBlock(stack)}\n`;
+    expect(findBlock(unbalancedTilde)).toBeNull();
+    expect(() => upsertBlock(unbalancedTilde, stack)).toThrow(/unbalanced code fence/i);
+
+    // Properly closed outer tilde fence containing a full rendered block example still works.
+    const closedExample = `# A\n\n~~~markdown\n${renderBlock(stack)}\n~~~\n`;
+    expect(findBlock(closedExample)).toBeNull();
+    const out = upsertBlock(closedExample, stack);
+    expect(out.startsWith(closedExample)).toBe(true);
+    expect(isUpToDate(out, stack)).toBe(true);
+    expect(upsertBlock(out, stack)).toBe(out);
+  });
+
+  it('throws in upsertBlock when the document ends inside an unclosed code fence', () => {
+    const unclosedBacktick = '# A\n\n```\ncode\n';
+    expect(findBlock(unclosedBacktick)).toBeNull();
+    expect(inspectStackBlock(unclosedBacktick)).toEqual({ kind: 'none' });
+    expect(() => upsertBlock(unclosedBacktick, stack)).toThrow(/unbalanced code fence/i);
+
+    const unclosedTilde = '# A\n\n~~~\ncode\n';
+    expect(findBlock(unclosedTilde)).toBeNull();
+    expect(inspectStackBlock(unclosedTilde)).toEqual({ kind: 'none' });
+    expect(() => upsertBlock(unclosedTilde, stack)).toThrow(/unbalanced code fence/i);
+
+    // When an unbalanced fence actually swallows a begin marker, inspectStackBlock reports invalid framing.
+    expect(inspectStackBlock(`# A\n\n\`\`\`\nstray\n${renderBlock(stack)}\n`).kind).toBe('invalid');
+
+    // A properly closed fence appends cleanly and converges.
+    const closedFence = '# A\n\n```\ncode\n```\n';
+    const out = upsertBlock(closedFence, stack);
+    expect(out.startsWith(closedFence)).toBe(true);
+    expect(findBlock(out)).not.toBeNull();
+    expect(isUpToDate(out, stack)).toBe(true);
+    expect(upsertBlock(out, stack)).toBe(out);
+  });
+
+  it('rejects embedded block markers in any stack field', () => {
+    const withEnd: Stack = {
+      version: 1,
+      primitives: { model: { provider: 'anthropic', why: `escape\n${END_MARKER}\nboom` } },
+    };
+    const withBegin: Stack = {
+      version: 1,
+      primitives: { model: { provider: 'anthropic' } },
+      build: [`${BEGIN_PREFIX}: spoof -->`],
+    };
+    expect(() => renderBlock(withEnd)).toThrow(/block markers/i);
+    expect(() => renderBlock(withBegin)).toThrow(/block markers/i);
+  });
+
+  it('flattens multiline build steps to one line in prose while round-tripping YAML', () => {
+    const s: Stack = {
+      version: 1,
+      primitives: { model: { provider: 'anthropic' } },
+      build: ['Step one\n## Injected heading\n- extra bullet'],
+    };
+    const out = renderBlock(s);
+    expect(out).not.toContain('\n## Injected heading');
+    expect(out).toContain('- Step one ## Injected heading - extra bullet');
+    expect(parseStack(out)).toEqual(s);
+  });
+
+  it('escapes long multiline values containing bare ``` lines inside the YAML header', () => {
+    const s: Stack = {
+      version: 1,
+      archetype: 'Agents that answer with code snippets like this\n```\nfoo',
+      primitives: {
+        model: {
+          provider: 'anthropic',
+          why: 'Long explanation spanning multiple lines that exceeds forty characters\n```\nmore notes',
+        },
+      },
+      build: ['Long build instruction spanning multiple lines that exceeds forty characters\n```\nstep 2'],
+    };
+
+    const doc = upsertBlock('# AGENTS.md\n\nExisting rules.\n', s);
+    expect(findBlock(doc)).not.toBeNull();
+    expect(parseStack(doc)).toEqual(s);
+    expect(isUpToDate(doc, s)).toBe(true);
+    expect(upsertBlock(doc, s)).toBe(doc);
+  });
+
+  it('sanitizes source URLs: encodes parens for http(s) and renders unsafe schemes as inline code', () => {
+    const s: Stack = {
+      version: 1,
+      primitives: {
+        model: { provider: 'a', source: 'https://example.com/docs/Foo_(bar)' },
+        runtime: { provider: 'b', source: 'javascript:alert(1)' },
+        tools: { provider: 'c', source: 'https://example.com/) [evil](javascript:alert(1)' },
+      },
+    };
+    const out = renderBlock(s);
+    expect(out).toContain('[details](https://example.com/docs/Foo_%28bar%29)');
+    expect(out).not.toContain('[details](javascript:');
+    expect(out).toContain('`javascript:alert(1)`');
+    expect(out).not.toContain('[evil](javascript:alert(1))');
+    expect(parseStack(out)).toEqual(s);
+  });
+});
+
+describe('hardening: CRLF preservation', () => {
+  const stack: Stack = {
+    version: 1,
+    archetype: 'coding-agent',
+    primitives: { model: { provider: 'anthropic', choice: 'Claude' } },
+    build: ['Ship it.'],
+  };
+
+  it('preserves CRLF line endings in upsertBlock and avoids drift in isUpToDate', () => {
+    const crlfDoc = '# AGENTS.md\r\n\r\nWindows project rules.\r\n';
+    const out = upsertBlock(crlfDoc, stack);
+
+    expect(out.startsWith(crlfDoc)).toBe(true);
+    // Zero bare LF characters in the entire document.
+    expect(out.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(isUpToDate(out, stack)).toBe(true);
+    expect(upsertBlock(out, stack)).toBe(out);
+    expect(parseStack(out)).toEqual(stack);
+
+    // Updating an existing CRLF block keeps CRLF throughout.
+    const next: Stack = { version: 1, primitives: { model: { provider: 'openai', choice: 'GPT' } } };
+    const updated = upsertBlock(out, next);
+    expect(updated.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(isUpToDate(updated, next)).toBe(true);
+    expect(parseStack(updated)).toEqual(next);
   });
 });

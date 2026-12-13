@@ -48,11 +48,12 @@ alphabetically within each group, noting what each offers and where its architec
 | Provider | Offering and distinguishing traits |
 | :--- | :--- |
 | **Cohere** *(specialist)* | Command A generative family, Embed 5, and Rerank 5 tuned for enterprise RAG and tool use; North for in-VPC deployment |
-| **Groq** *(specialist)* | Low-latency open-weight inference (300 to 1,000+ tok/s) on LPU hardware; OpenAI-compatible API plus Groq Compound tool loop |
+| **Groq** *(specialist)* | Low-latency open-weight inference (300 to 1,000+ tok/s) on LPU hardware; OpenAI-compatible API with built-in browser search, Python code execution, and remote MCP tools |
 | **Mistral** *(specialist)* | Mistral Large 4 (1M context), Small 4, OCR 4, first-party fine-tuning, and EU data residency |
 | **Together AI** *(specialist)* | Serverless and dedicated inference for 200+ open-weight models plus LoRA, full, DPO, and RL fine-tuning |
 | **Anthropic** *(platform)* | Claude 5.x (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; up to 1M context), prompt caching, structured outputs; no customer fine-tuning |
 | **Hugging Face** *(platform)* | Inference Providers router across 200+ models and ~20 partner clouds; dedicated Endpoints and fine-tuning |
+| **Hyperscaler model catalogs** *(platforms)* | AWS Bedrock, Google Cloud Vertex AI (Gemini and Model Garden), and Microsoft Azure Foundry model catalogs with cloud IAM billing and regional data residency |
 | **OpenAI** *(platform)* | GPT-6 family (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`), multimodal, and Realtime audio via Responses API |
 | **Vercel AI Gateway** *(platform)* | Single OpenAI/Anthropic-compatible key routing across hundreds of models with failover and zero token markup |
 
@@ -97,6 +98,7 @@ alphabetically within each group, noting what each offers and where its architec
 | **LangSmith Sandboxes** *(specialist)* | Isolated microVM code execution (GA across Cloud, BYOC, and self-hosted) paired with LangChain/LangGraph |
 | **Cloudflare Sandboxes** *(platform)* | Isolated per-agent containers with terminal, filesystem, snapshots, and Dynamic Workers V8 isolates |
 | **Fly.io Machines & Sprites.dev** *(platform)* | Hardware-isolated Firecracker micro-VMs and persistent stateful Linux sandboxes with L3/DNS egress rules |
+| **Hyperscaler sandboxes** *(platforms)* | AWS AgentCore Code Interpreter & Browser, Azure Foundry Code Interpreter & Browser Automation, and Google Cloud Code Execution sandbox & Computer Use |
 | **Modal Sandboxes** *(platform)* | Isolated Linux containers via Python SDK with optional GPU attachment, snapshots, and tunnels |
 | **Model lab sandboxes** *(platforms)* | OpenAI Code Interpreter (~20-min sessions) and Anthropic server-side code execution / Managed Agents sandboxes |
 | **Vercel Sandbox** *(platform)* | Ephemeral microVMs (1 to 32 vCPU, up to 64 GB RAM) with snapshots and exposed ports |

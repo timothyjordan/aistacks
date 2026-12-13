@@ -10,10 +10,13 @@
 import {
   LOGIN_PATH,
   tokenFor,
+  constantTimeEqual,
   isAuthed,
   sessionCookie,
   interstitialHTML,
   apexRedirectLocation,
+  acceptsMarkdown,
+  appendVary,
 } from './alpha-gate.js';
 
 const htmlResponse = (body, status) =>
@@ -23,28 +26,55 @@ const htmlResponse = (body, status) =>
   });
 
 // Serve a static asset with agent-readable Markdown niceties: content-negotiate
-// to the .md mirror when the client asks for text/markdown, and attach a
-// canonical Link header to any .md response.
-async function serveAsset(url, request, env) {
-  const wantsMarkdown = /text\/markdown/i.test(request.headers.get('Accept') || '');
-  const isPage = url.pathname.endsWith('/') && url.pathname !== '/';
+// to the .md mirror when the client asks for text/markdown (falling back to HTML
+// if no .md mirror exists), attach Vary: Accept on negotiable pages, and attach
+// a canonical Link header to any .md response.
+async function serveAsset(url, request, env, { gated = false } = {}) {
+  const isReadMethod = request.method === 'GET' || request.method === 'HEAD';
+  const wantsMarkdown = isReadMethod && acceptsMarkdown(request.headers.get('Accept'));
+  const trimmedPath = url.pathname.replace(/\/+$/, '');
+  const isPage = url.pathname.endsWith('/') && trimmedPath.length > 0;
   let servedPath = url.pathname;
-  let assetRequest = request;
+  let response;
 
   if (wantsMarkdown && isPage) {
-    servedPath = `${url.pathname.replace(/\/$/, '')}.md`;
-    assetRequest = new Request(new URL(servedPath + url.search, url), request);
+    const mdPath = `${trimmedPath}.md`;
+    const mdUrl = new URL(url.href);
+    mdUrl.pathname = mdPath;
+    const mdRequest = new Request(mdUrl, request);
+    const mdResponse = await env.ASSETS.fetch(mdRequest);
+    if (mdResponse.status === 404) {
+      await mdResponse.body?.cancel();
+      response = await env.ASSETS.fetch(request);
+    } else {
+      servedPath = mdPath;
+      response = mdResponse;
+    }
+  } else {
+    response = await env.ASSETS.fetch(request);
   }
 
-  const response = await env.ASSETS.fetch(assetRequest);
+  const needsCanonical = servedPath.endsWith('.md') && response.status === 200;
+  const needsVary = isPage;
+  const needsNoStore = gated;
 
-  if (servedPath.endsWith('.md') && response.status === 200) {
-    const canonical = new URL(servedPath.replace(/\.md$/, '/'), url).href;
-    const withCanonical = new Response(response.body, response);
-    withCanonical.headers.set('Link', `<${canonical}>; rel="canonical"`);
-    return withCanonical;
+  if (!needsCanonical && !needsVary && !needsNoStore) return response;
+
+  const out = new Response(response.body, response);
+  if (needsCanonical) {
+    const canonicalUrl = new URL(url.href);
+    canonicalUrl.pathname = servedPath.replace(/\.md$/, '/');
+    canonicalUrl.search = '';
+    canonicalUrl.hash = '';
+    out.headers.set('Link', `<${canonicalUrl.href}>; rel="canonical"`);
   }
-  return response;
+  if (needsVary) {
+    appendVary(out.headers, 'Accept');
+  }
+  if (needsNoStore) {
+    out.headers.set('Cache-Control', 'private, no-store');
+  }
+  return out;
 }
 
 export default {
@@ -63,12 +93,20 @@ export default {
     const token = await tokenFor(password);
 
     // Already authenticated: fall through to the static site.
-    if (isAuthed(request.headers.get('Cookie'), token)) return serveAsset(url, request, env);
+    if (isAuthed(request.headers.get('Cookie'), token)) {
+      return serveAsset(url, request, env, { gated: true });
+    }
 
     // Login submission from the interstitial form.
     if (request.method === 'POST' && url.pathname === LOGIN_PATH) {
-      const form = await request.formData();
-      if (form.get('password') === password) {
+      let form;
+      try {
+        form = await request.formData();
+      } catch {
+        return htmlResponse(interstitialHTML({ error: true }), 400);
+      }
+      const submitted = form.get('password');
+      if (typeof submitted === 'string' && constantTimeEqual(await tokenFor(submitted), token)) {
         const headers = new Headers({ Location: '/', 'Cache-Control': 'no-store' });
         headers.append('Set-Cookie', sessionCookie(token));
         return new Response(null, { status: 303, headers });

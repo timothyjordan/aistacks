@@ -3,7 +3,6 @@ title: Real-time voice / low-latency agent
 description: Illustrative single-vendor and multi-vendor architectures for a sub-second, streaming-audio agent with tool calls in the hot path.
 ---
 
-import { LinkCard } from '@astrojs/starlight/components';
 
 *Sub-second responses, streaming audio, and tool calls in the hot path.*
 
@@ -36,9 +35,3 @@ flowchart LR
 Latency budgets dominate every turn. Edge hosting and low-latency inference minimize round-trip
 delay, while heavy RAG lookups and durable workflow checkpoints belong off the hot path
 (precomputed, cached, or deferred).
-
-<LinkCard
-  title="realtime-voice-agent skill"
-  href="/skills/"
-  description="Install the realtime-voice-agent skill via npx aistacks install realtime-voice-agent."
-/>

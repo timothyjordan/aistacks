@@ -1,6 +1,5 @@
 [
   {
-    "skillName": "customer-service-agent",
     "title": "Customer-support / RAG chat agent",
     "pageSlug": "customer-support-rag-chat",
     "anchor": "RAG + guardrails",
@@ -10,7 +9,6 @@
     "why": "Support agents depend on retrieval quality (embeddings, reranking, and citations) and output safety (PII filtering and policy guardrails). They are latency-sensitive but rarely long-running, so durable execution and code sandboxes are usually secondary."
   },
   {
-    "skillName": "coding-agent",
     "title": "Coding agent (sandboxed code execution)",
     "pageSlug": "coding-agent",
     "anchor": "Secure compute & sandboxing",
@@ -20,7 +18,6 @@
     "why": "An isolated sandbox is non-negotiable whenever a model writes and executes code; never run model-generated code in your host process. Pair the sandbox with durable execution when coding tasks span many minutes or require retries."
   },
   {
-    "skillName": "back-office-workflow-agent",
     "title": "Long-running back-office workflow agent (durable, human-in-the-loop)",
     "pageSlug": "back-office-workflow",
     "anchor": "Durable execution + identity",
@@ -31,7 +28,6 @@
     "why": "Durability and human-in-the-loop approvals drive the architecture. Durable workflow engines preserve progress across crashes, deploys, and multi-day waits, while scoped identity protects external systems of record."
   },
   {
-    "skillName": "realtime-voice-agent",
     "title": "Real-time voice / low-latency agent",
     "pageSlug": "realtime-voice",
     "anchor": "Low latency",
@@ -41,7 +37,6 @@
     "why": "Latency budgets dominate every turn. Edge hosting and low-latency inference minimize round-trip delay, while heavy RAG lookups and durable workflow checkpoints belong off the hot path (precomputed, cached, or deferred)."
   },
   {
-    "skillName": "enterprise-analytics-agent",
     "title": "Enterprise data agent (governed warehouse data)",
     "pageSlug": "enterprise-data-agent",
     "anchor": "Governed identity",
@@ -51,7 +46,6 @@
     "why": "For regulated warehouse data, executing tools with the requesting user's exact permissions (On-Behalf-Of or RBAC) inside one lineage and audit boundary is the central constraint."
   },
   {
-    "skillName": "indie-fast-ship-agent",
     "title": "Indie / solo-dev fast-to-ship agent",
     "pageSlug": "indie-fast-ship",
     "anchor": "Idle-cheap hosting",

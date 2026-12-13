@@ -1,9 +1,8 @@
 # Data and content licenses
 
-The code (`src/`, `scripts/`, `cli/`, and configuration) and agent skills (`skills/` and
-`static-skills/`) in this repository are licensed under **Apache-2.0** (see `LICENSE` and
-`skills/LICENSE`). The **data** and the **written site prose** are licensed separately, both under
-share-alike (copyleft) terms:
+The code (`src/`, `worker/`, and configuration) in this repository is licensed under
+**Apache-2.0** (see `LICENSE`). The **data** and the **written site prose** are licensed separately,
+both under share-alike (copyleft) terms:
 
 - **Data**: the structured dataset under `data/` and the page frontmatter (maturity states,
   pricing signals, capability facts, and the taxonomy that arranges them): **Open Database License

@@ -30,16 +30,7 @@ test('the coverage map and six use-case stacks render', async ({ page }) => {
   await expect(page.locator('.uc-grid .uc-card')).toHaveCount(6);
 });
 
-test('the hero primary CTA installs the skills and routes to the skills page', async ({ page }) => {
-  await page.goto('/');
-  const install = page.getByRole('link', { name: /install the skills and build/i }).first();
-  await expect(install).toHaveAttribute('href', '/skills/');
-  await install.click();
-  await expect(page).toHaveURL(/\/skills\/?$/);
-  await expect(page.getByRole('heading', { name: /install the skills/i }).first()).toBeVisible();
-});
-
-test('the Browse the directory CTA routes into the directory', async ({ page }) => {
+test('the hero primary CTA routes into the directory', async ({ page }) => {
   await page.goto('/');
   const browse = page.getByRole('link', { name: 'Browse the directory' }).first();
   await expect(browse).toHaveAttribute('href', '/primitives/');
@@ -48,10 +39,23 @@ test('the Browse the directory CTA routes into the directory', async ({ page }) 
   await expect(page.getByRole('heading', { name: /12 primitives/i })).toBeVisible();
 });
 
-test('the Skills nav link points at the getting-started page', async ({ page }) => {
+test('the Compare providers CTA routes to the comparison matrix', async ({ page }) => {
   await page.goto('/');
-  const skills = page.getByRole('link', { name: 'Skills' }).first();
-  await expect(skills).toHaveAttribute('href', '/skills/');
+  const compare = page.getByRole('link', { name: 'Compare providers' }).first();
+  await expect(compare).toHaveAttribute('href', '/compare/');
+  await compare.click();
+  await expect(page).toHaveURL(/\/compare\/?$/);
+  await expect(page.locator('table.coverage-map')).toBeVisible();
+});
+
+test('the primary nav links point at directory pages without a Skills link', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  await expect(nav.getByRole('link', { name: 'Primitives' })).toHaveAttribute('href', '/primitives/');
+  await expect(nav.getByRole('link', { name: 'Compare' })).toHaveAttribute('href', '/compare/');
+  await expect(nav.getByRole('link', { name: 'Use cases' })).toHaveAttribute('href', '/use-cases/');
+  await expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about/');
+  await expect(nav.getByRole('link', { name: /skills/i })).toHaveCount(0);
 });
 
 test('the theme toggle flips and persists the theme', async ({ page }) => {

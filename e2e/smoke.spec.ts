@@ -88,12 +88,6 @@ test('the sidebar collapses, expands, and persists across navigation', async ({ 
   expect(await page.evaluate(() => localStorage.getItem('aistacks-sidebar'))).toBe('expanded');
 });
 
-test('the skills getting-started page documents the install command', async ({ page }) => {
-  await page.goto('/skills/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/install the skills/i);
-  await expect(page.locator('.sl-markdown-content')).toContainText('npx aistacks install');
-});
-
 test('provider pages render the Official pricing link when pricingUrl is set', async ({ page }) => {
   await page.goto('/platforms/aws/');
   const pricingLink = page.getByRole('link', { name: 'Official pricing' });
@@ -122,5 +116,6 @@ test('provider, compare, and use-case pages serve clean agent-readable Markdown'
   expect(ucRes.ok()).toBeTruthy();
   const ucBody = await ucRes.text();
   expect(ucBody).not.toContain('<LinkCard');
-  expect(ucBody).toContain('[coding-agent skill](/skills/)');
+  expect(ucBody).not.toContain('/skills/');
+  expect(ucBody).toContain('Coding agent (sandboxed code execution)');
 });

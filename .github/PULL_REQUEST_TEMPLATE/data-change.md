@@ -45,7 +45,6 @@ pricing page. Quote the exact line, and give the date you retrieved it.
 - [ ] `lastVerified` updated on every touched page.
 - [ ] `changelog.mdx` entry added for notable moves (new provider, maturity update, preview to GA, rename).
 - [ ] Maturity states follow `ga` / `partial` / `preview` / `none` and prose stays neutral (no numeric grades or promotional superlatives).
-- [ ] `npm run generate:skills` re-run if frontmatter changed (the `skills/` diff reflects only this change).
 
 ## Reviewer checklist
 

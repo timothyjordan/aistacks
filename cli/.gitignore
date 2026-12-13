@@ -1,8 +1,0 @@
-node_modules/
-dist/
-skills/
-commands/
-
-# testbotpro scratch (generated tests live in tests/, specs are committed)
-.testbotpro/work/
-.testbotpro/work-stack/

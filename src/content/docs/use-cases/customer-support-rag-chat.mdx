@@ -3,7 +3,6 @@ title: Customer-support / RAG chat agent
 description: Illustrative single-vendor and multi-vendor architectures for a grounded, low-latency support agent with PII and hallucination guardrails.
 ---
 
-import { LinkCard } from '@astrojs/starlight/components';
 
 *Grounded answers over your docs, low latency, moderate volume, with PII and hallucination guardrails.*
 
@@ -37,9 +36,3 @@ flowchart LR
 Support agents depend on retrieval quality (embeddings, reranking, and citations) and output safety
 (PII filtering and policy guardrails). They are latency-sensitive but rarely long-running, so
 durable execution and code sandboxes are usually secondary.
-
-<LinkCard
-  title="customer-service-agent skill"
-  href="/skills/"
-  description="Install the customer-service-agent skill via npx aistacks install customer-service-agent."
-/>

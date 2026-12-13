@@ -15,6 +15,25 @@ export function apexRedirectLocation(url) {
   return u.toString();
 }
 
+const RETIRED_PATH_REDIRECTS = {
+  '/skills': '/about/',
+  '/skills/': '/about/',
+  '/skills.md': '/about.md',
+};
+
+/**
+ * If the request pathname matches a retired public URL (such as `/skills/`),
+ * return the replacement URL on the same origin for a 301 redirect; otherwise
+ * null. Never mutates a caller-supplied URL instance.
+ */
+export function retiredPathRedirectLocation(url) {
+  const u = new URL(url instanceof URL ? url.href : url);
+  const target = RETIRED_PATH_REDIRECTS[u.pathname];
+  if (!target) return null;
+  u.pathname = target;
+  return u.toString();
+}
+
 /**
  * True when an Accept header explicitly requests `text/markdown` with a
  * non-zero quality weight (q > 0). Rejects `text/markdown;q=0` and malformed q.

@@ -3,8 +3,8 @@
 # end-to-end platform) or src/content/docs/primitive-providers/<slug>.mdx (a
 # focused single-primitive provider). Fill in the frontmatter, then the body.
 #
-# The `primitives` maturity map drives the capability matrix and generated
-# skills. Use factual availability states (no numeric grades):
+# The `primitives` maturity map drives the capability matrix. Use factual
+# availability states (no numeric grades):
 #   ga      = first-party GA product
 #   partial = GA via general, partial, or adjacent services
 #   preview = preview, beta, or partner offering
@@ -16,7 +16,6 @@ position: One-line factual summary of the provider's architecture and offerings.
 # owns: "State & memory (vector)"   # primitive providers only: the primitive it focuses on
 lastVerified: 2026-12-12         # date you checked the claims against primary docs
 pricingUrl: https://example.com/pricing
-skill: build-on-slug             # platforms only: matching build-on-<slug> skill
 primitives:                      # platforms set all 12; primitives set only what they offer
   model: none
   runtime: none
@@ -55,4 +54,4 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 1. Documented limits, preview caveats, and operational trade-offs.
 
-<!-- Close with links to the build-on skill (platforms) and /compare/. -->
+<!-- Close with links to /compare/ and a relevant use-case architecture page. -->

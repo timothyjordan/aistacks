@@ -53,8 +53,8 @@ availability and maturity for each primitive using four states:
 
 A platform records all twelve primitives; a specialist primitive provider records the primitive(s)
 it offers, and the rest default to `none`. The empty slots are not a penalty. They tell you clearly
-what you will need to supply yourself if you choose a given provider. Tables and skills list
-providers alphabetically rather than by rank.
+what you will need to supply yourself if you choose a given provider. Tables list providers
+alphabetically rather than by rank.
 
 Every capability and pricing claim is anchored to the provider's own documentation. Where a figure
 could not be confirmed from a primary source, the page flags it rather than guessing. See
@@ -84,19 +84,18 @@ directly, not just as rendered HTML:
   [`/platforms/aws.md`](/platforms/aws.md) or [`/compare.md`](/compare.md)).
 - **[`llms.txt`](/llms.txt)**, a machine-readable index of the site, and
   **[`llms-full.txt`](/llms-full.txt)**, the full content in one file for retrieval.
-- **Installable agent skills.** Scoped skills generated from this directory so your coding agent
-  works from current, factual capability data. Install them with `npx aistacks install`. See
-  [Install the skills](/skills/).
+- **Markdown content negotiation.** Sending `Accept: text/markdown` to any directory page URL
+  returns the `.md` mirror directly with a canonical `Link` header.
 
-The skills are generated from the same page frontmatter that drives the capability matrix and
-Markdown copies, so humans and agents read the same source of truth.
+Everything is generated from the same page frontmatter that drives the capability matrix and
+rendered HTML, so humans and agents read the same source of truth.
 
 ## Open source and licensing
 
-AI Stacks is open source. The directory, the dataset, the CLI, the composer, and the skills are all
-open. The licenses are split by what each part is:
+AI Stacks is open source. The directory, the site code, and the provider dataset are all open. The
+licenses are split by what each part is:
 
-- **Code and skills** (site, scripts, CLI, and agent skills under `skills/`): [Apache-2.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSE).
+- **Code** (site, scripts, and Worker): [Apache-2.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSE).
 - **Data** (the provider dataset and page frontmatter): [ODbL-1.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSES/ODbL-1.0.txt).
 - **Written content** (the directory prose under `src/content/`): [CC-BY-SA-4.0](https://github.com/timothyjordan/aistacks/blob/main/LICENSES/CC-BY-SA-4.0.txt).
 

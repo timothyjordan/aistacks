@@ -3,7 +3,7 @@ title: "AWS: Bedrock AgentCore"
 description: "A modular hyperscaler agent platform: independently-usable, framework-agnostic services for runtime, memory, gateway, identity, sandbox, and observability."
 providerType: platform
 position: "A modular hyperscaler offering: a set of independently-usable, framework-agnostic services that work with any framework and any model, in or outside Bedrock."
-lastVerified: 2026-12-11
+lastVerified: 2026-12-25
 pricingUrl: https://aws.amazon.com/bedrock/agentcore/pricing/
 primitives:
   model: ga
@@ -43,15 +43,15 @@ Bedrock.
 | Knowledge / RAG | **Bedrock Knowledge Bases**: managed ingest/embed/retrieve + NL-to-SQL for structured data | GA |
 | Identity, auth & secrets | **AgentCore Identity**: agent/workload identity, scoped access, works with Cognito/Okta/Entra/Auth0; OAuth2 (incl. non-OIDC discovery URLs) and API-key credential providers; Secrets Manager | GA |
 | Observability & eval | **AgentCore Observability** (OpenTelemetry traces via CloudWatch); **Evaluations** (built-in evaluators, batch, A/B, recommendations) | GA |
-| Guardrails & safety | **Bedrock Guardrails** (content, PII, denied topics, contextual grounding, image toxicity) + **AgentCore Policy** (deterministic Cedar/NL pre-execution authorization, temporal stateful policies, per-user/per-group Gateway rate limits) | GA |
-| Deployment & scaling | Runtime V2 microVMs scale up to 8 vCPU / 32 GB RAM and container images up to 10 GB, with sub-2s snapshot cold starts, scale-to-zero idle CPU, and elastic memory reclamation; EC2-backed Runtime Instances for larger/long-lived workloads | GA |
+| Guardrails & safety | **Bedrock Guardrails** (content, PII, denied topics, contextual grounding, image toxicity) + **AgentCore Policy** (deterministic Cedar/NL pre-execution authorization, temporal stateful policies, per-user/per-group Gateway rate limits, third-party guardrail providers Check Point/Netskope/Prompt Security/Rubrik/Zscaler, and streamed-response guardrail checks) | GA |
+| Deployment & scaling | Runtime V2 microVMs scale up to 8 vCPU / 32 GB RAM and container images up to 10 GB, with sub-2s snapshot cold starts, scale-to-zero idle CPU, elastic memory reclamation, and GA PUBLIC-mode EFS/S3 Files mounts; EC2-backed Runtime Instances for larger/long-lived workloads | GA |
 | Triggers & scheduling | No AgentCore-native scheduler; EventBridge Scheduler invokes AgentCore Runtime directly (no Lambda required), alongside EventBridge rules, SQS/SNS, and Step Functions | GA |
 
 ## Cost
 
-*As of December 2026, confirmed against the AWS pricing page.* Runtime V2 microVMs use consumption-based billing: $0.1276/vCPU-hour + $0.0169/GB-hour (Arm; v1 Runtime, Browser, and Code Interpreter remain $0.0895/vCPU-hour + $0.00945/GB-hour), with idle CPU scaling to zero and dynamic memory reclamation. Short-term memory bills $1.00/GB ingested (12 KB min, 64 KB max per event), $0.20/GB retrieved, and $0.10/GB-month stored; long-term memory bills $0.75/1,000 records-month built-in ($0.25 self-managed) and $0.50/1,000 retrievals.
+*As of December 2026, confirmed against the AWS pricing page.* Runtime V2 microVMs use consumption-based billing: $0.1276/vCPU-hour + $0.0169/GB-hour on Arm ($0.1505/vCPU-hour + $0.0199/GB-hour on x86; committed baselines are also offered, and Browser and Code Interpreter remain $0.0895/vCPU-hour + $0.00945/GB-hour), with idle CPU scaling to zero and dynamic memory reclamation. The public pricing page now lists only Runtime V2 microVM rates (Platform Version V1 remains selectable via `platformVersion: V1` and for existing runtimes, though AWS no longer lists separate v1 Runtime rates on the pricing page). Runtime Instances bill EC2 On-Demand compute plus a 12% management fee (7.8% on G-series GPU instances). Short-term memory bills $1.00/GB ingested (12 KB min, 64 KB max per event), $0.20/GB retrieved, and $0.10/GB-month stored; long-term memory bills $0.75/1,000 records-month built-in ($0.25 self-managed) and $0.50/1,000 retrievals.
 
-Gateway bills $0.005/1,000 tool invocations, Identity is included via AgentCore Runtime or Gateway ($0.010/1,000 standalone token/API-key requests), and Policy bills $0.000025/authorization plus $0.13/1,000 input tokens for natural language Cedar authoring. Bedrock model inference and CloudWatch are billed separately.
+Gateway bills $0.005/1,000 tool invocations, Web Search includes 5,000 free queries/month then $7.00/1,000 queries, Web Answer bills $10/1,000 tool calls, Identity is included via AgentCore Runtime or Gateway ($0.010/1,000 standalone token/API-key requests), Evaluations bills $0.50/1,000 orchestration tasks plus $0.20/1M input and $1.00/1M output reasoning tokens, and Policy bills $0.000025/authorization plus $0.13/1,000 input tokens for natural language Cedar authoring. Bedrock model inference and CloudWatch are billed separately.
 
 ## Pitfalls
 
@@ -59,6 +59,7 @@ Gateway bills $0.005/1,000 tool invocations, Identity is included via AgentCore 
 2. No AgentCore-native scheduler: use EventBridge Scheduler (direct invocation supported) or Step Functions.
 3. Full value assumes you are already on AWS (IAM, CloudWatch, Cognito).
 4. Default active concurrent session quotas are 5,000 in US East (N. Virginia) and US West (Oregon) and 2,500 in other supported regions; higher concurrency requires a quota request.
+5. The legacy `bedrock-agentcore-starter-toolkit` package was archived on Dec 11, 2026 (planned deprecation June 10, 2027); use the AgentCore CLI (`@aws/agentcore`) and AgentCore SDK for new projects.
 
 
 Combining AWS with other providers? See the [per-primitive comparison](/compare/) and the

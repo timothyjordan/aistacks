@@ -3,7 +3,7 @@ title: "Databricks: Mosaic AI Agent Framework"
 description: A data-centric platform for governed enterprise agents on the lakehouse, where the agent and everything it touches live inside one Unity-Catalog identity/lineage/audit boundary.
 providerType: platform
 position: A data-centric platform for governed enterprise agents on the lakehouse, where the agent and everything it touches live inside one Unity-Catalog identity/lineage/audit boundary.
-lastVerified: 2026-12-11
+lastVerified: 2026-12-25
 pricingUrl: https://www.databricks.com/product/pricing
 primitives:
   model: ga
@@ -30,9 +30,9 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | Foundation Model APIs + Model Serving: pay-per-token & provisioned throughput for Claude/OpenAI/Gemini (via partner ADI) and open models (Llama 3.3 70B, DBRX); custom/fine-tuned serving on CPU/GPU | GA |
+| Model / LLM access | Foundation Model APIs + Model Serving + Unity Gateway: pay-per-token & provisioned throughput for Claude (incl. Opus/Sonnet 5.6), OpenAI (incl. GPT-6.3 Astra), Gemini, DeepSeek, and open models (Llama 3.3 70B, DBRX), with Anthropic Messages API translation across supported providers; custom/fine-tuned serving on CPU/GPU | GA |
 | Runtime & orchestration | Agent Framework (loop, tool-calling, deploy); Agent Bricks Supervisor Agent for multi-agent; Custom Agents on Apps run LangGraph/OpenAI Agents SDK on serverless | GA |
-| Tools & integrations | Unity Catalog functions as governed tools; managed OAuth **MCP** connectors (GitHub, Atlassian, Glean); Genie NL-to-data as a tool | GA |
+| Tools & integrations | Unity Catalog functions as governed tools; managed OAuth **MCP** connectors (GitHub, Atlassian, Glean); **Unity Ontology MCP tools** (caller-scoped business context); Genie NL-to-data as a tool | GA |
 | Durable execution | **AgentKit / DurableAgentServer** (Beta) on Agent Bricks handles worker crashes and redeployments via heartbeats and state recovery; Lakebase-backed Agent Sessions (Beta); Lakeflow Jobs for workflow orchestration | preview |
 | Secure compute / sandbox | **Databricks Sandbox** (Beta): isolated, serverless microVM compute for untrusted or agent-generated code with persistent home directory, custom UC Artifact Registry images, SDK/CLI/SSH, and built-in Agent Bricks tool | preview |
 | State & memory | **Lakebase** (managed serverless Postgres OLTP) is now **GA**; managed **Agent Sessions** (short-term conversation history) and **Agent Memory / Memory Pipelines** (long-term fact distillation) backed by Lakebase remain **Beta** | preview |

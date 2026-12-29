@@ -3,7 +3,7 @@ title: "DigitalOcean: Gradient AI Platform"
 description: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, with multi-agent routing, guardrails, and evaluations.
 providerType: platform
 position: An approachable, AI-native cloud for managed RAG agents grounded in knowledge bases, leaning on adjacent DO primitives for compute and scheduling.
-lastVerified: 2026-12-11
+lastVerified: 2026-12-25
 pricingUrl: https://www.digitalocean.com/pricing
 primitives:
   model: ga
@@ -32,7 +32,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 |---|---|:--:|
 | Model / LLM access | Serverless Inference to OpenAI (GPT, o-series), Anthropic Claude, Llama, DeepSeek, Qwen, Nemotron + embeddings/reranking; fine-tuning is self-run on GPU Droplets | GA |
 | Runtime & orchestration | Managed agents (model + instructions + KBs + functions + guardrails) and agent routes; **Managed Agents / Harness Runtime** (public preview) hosts agent harnesses (Claude Code, Codex CLI, OpenCode, LangGraph, CrewAI) in microVMs. Older `gradient-adk` is deprecated | preview |
-| Tools & integrations | Functions as callable tools; DO MCP server (manages DO resources/KBs); **Action Gateway** (public preview) routes governed MCP and SaaS tool calls without exposing raw credentials to model context, plus Exa Web Search/Fetch; S3/Dropbox/Drive/web-crawl connectors | GA / preview |
+| Tools & integrations | Functions as callable tools; DO MCP server (manages DO resources/KBs); **Action Gateway** (public preview) routes governed MCP and SaaS tool calls without exposing raw credentials to model context (with automatic input schema repair, Dec 2026), plus Exa Web Search/Fetch; S3/Dropbox/Drive/web-crawl connectors | GA / preview |
 | Durable execution | **Harness Runtime** sandboxes (public preview) support persistent `/workspace`, session checkpointing, pause (suspends compute while retaining memory and filesystem), resume, and fork; delegate general workflows to App Platform jobs and Functions | preview |
 | Secure compute / sandbox | **Harness Runtime** (public preview): hardware-isolated Firecracker microVM sandboxes (`mars-1vcpu-1gb` up to `mars-16vcpu-32gb`) with persistent workspace, checkpointing, and pause/resume/fork | preview |
 | State & memory | KBs for retrieval; agent long-term/session memory "upcoming"; Managed Weaviate (private preview); managed Postgres/Redis/Mongo for custom memory | preview |

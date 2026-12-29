@@ -3,12 +3,12 @@ title: "Fly.io: global Machines compute"
 description: A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with secure sandboxing of LLM-generated code via Sprites.dev.
 providerType: platform
 position: A developer cloud running apps as fast-booting Firecracker micro-VMs globally, with stateful sandboxing of LLM-generated code via Sprites.dev. No model inference, agent runtime, RAG, evals, or guardrails.
-lastVerified: 2026-12-11
-pricingUrl: https://fly.io/docs/about/pricing/
+lastVerified: 2026-12-29
+pricingUrl: https://fly.io/pricing/
 primitives:
   model: none
   runtime: none
-  tools: preview
+  tools: partial
   durable: ga
   sandbox: ga
   memory: preview
@@ -17,42 +17,42 @@ primitives:
   observability: partial
   guardrails: none
   deploy: ga
-  triggers: preview
+  triggers: partial
 ---
 
 import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with autostop/autostart scale-to-zero. For agent workloads, Fly.io provides **isolated code sandboxing**, formalized in early 2026 as **Sprites.dev** (stateful checkpoint/restore sandboxes with scale-to-zero billing). **Sprites 2** (public beta) adds per-service URLs, internal networking, forking checkpoints, custom container images, and an SSH control plane, and Sprites management is now built into `flyctl`. **No model inference** (GPUs remain deprecated), no agent runtime, RAG, evals, or guardrails.
+**Position:** A developer cloud running apps as fast-booting Firecracker micro-VMs across a global anycast network, with autostop/autostart scale-to-zero. For agent workloads, Fly.io provides **isolated code sandboxing** via **Sprites** (stateful checkpoint/restore Linux computers with scale-to-zero billing). **Sprites 2.0** reached GA in December 2026, adding 2x faster restores, per-service URLs, internal Sprite-to-Sprite networking, forking checkpoints (up to 10,000 live forks per checkpoint), custom container images, ephemeral disks, an SSH control plane, scheduled **Automations**, and **Connectors** (credential-free API gateway access to services like GitHub, GitLab, Slack, and OpenRouter). **No model inference** (GPUs remain deprecated), no agent runtime, RAG, evals, or guardrails.
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | **None**: GPUs deprecated/unavailable after Aug 1; run your own inference server in a Machine, but no first-party model API | none |
+| Model / LLM access | **None**: GPUs deprecated/unavailable after Aug 1; run your own inference server in a Machine, but no first-party model API (OpenRouter is available as a managed Sprites connector, billed via Fly.io) | none |
 | Runtime & orchestration | **None**: Fly provides the VM substrate; bring your own framework (LangGraph, custom loops) | none |
-| Tools & integrations | No general hosted agent tool catalog; native remote **Fly MCP** server (`https://mcp.fly.io`, consolidating `sprites.dev/mcp`) manages Fly and Sprites resources via scoped tokens, plus Go/TS/Python/Elixir SDKs | preview / partial |
-| Durable execution | **Sprites.dev** stateful sandboxes: copy-on-write checkpoint (~300 ms) / restore (&lt;1s), pause/resume (hibernate after ~30s idle); **Sprites 2** (public beta) adds **forking checkpoints** (snapshot once, fork into multiple independent Sprites). VM-level state preservation, not a step-function engine | GA |
-| Secure compute / sandbox | Ephemeral Fly Machines boot in a few hundred ms with **Firecracker kernel isolation**; Sprites.dev = hardware-isolated persistent Linux computers (≤8 CPU/16 GB), per-sprite HTTPS URLs, L3/DNS egress policies; Sprites CLI merged into `flyctl` (v0.5.20+), and **Sprites 2** (public beta) adds custom container image boot, internal inter-Sprite networking, and SSH control plane | GA |
+| Tools & integrations | **Sprites Connectors** (GA on Sprites 1 and 2) route outbound API calls to GitHub, GitLab, Slack, Google apps, OpenRouter, your Fly private network, or any HTTP API through a deny-by-default gateway so credentials never enter the Sprite; native remote **Fly MCP** server (`https://mcp.fly.io`) manages Fly and Sprites resources via scoped tokens, plus Go/TS/Python/Elixir SDKs. No general agent tool catalog | GA (partial) |
+| Durable execution | **Sprites** stateful sandboxes: live copy-on-write checkpoints, restores (2x faster on Sprites 2), pause/resume, and **forking checkpoints** (GA in Sprites 2: snapshot once, fork into up to 10,000 independent Sprites). VM-level disk preservation, not a step-function engine | GA |
+| Secure compute / sandbox | Ephemeral Fly Machines boot in a few hundred ms with **Firecracker kernel isolation**; **Sprites 2** (GA) provides hardware-isolated persistent Linux computers (up to 16 vCPUs / 32 GB RAM, 1 TB durable root disk or up to 100 GB ephemeral disk), per-service HTTPS URLs, internal Sprite-to-Sprite networking with service grants, host-enforced L3/HTTP egress policies, custom container images, and plain SSH access (`flyctl` v0.5.34+) | GA |
 | State & memory | No agent session/memory abstraction or vector store; storage substrate only: Fly Volumes ($0.15/GB-mo), Sprites' persistent ext4, managed Postgres, partner Upstash Redis | partner |
 | Knowledge / RAG | **None**: self-assemble on Postgres/pgvector or LanceDB + Tigris | none |
-| Identity, auth & secrets | Fly Secrets (encrypted env vars) + a KMS-like Secrets API; org/app access control. No dedicated agent identity | GA |
+| Identity, auth & secrets | Fly Secrets (encrypted env vars), KMS-like Secrets API, org/app access control, scoped Sprites 2 tokens (`fm2_`), read-only org/app tokens, and **Sprites Connectors** (credentials stay in the org gateway, never inside the VM). No general agent identity protocol | GA |
 | Observability & eval | Managed Prometheus (VictoriaMetrics/MetricsQL) + Grafana + logs. Infra-level only: no agent tracing/LLM evals | GA |
-| Guardrails & safety | **None**: infrastructure-layer safety only (kernel isolation, network egress controls) | none |
+| Guardrails & safety | **None**: infrastructure-layer safety only (kernel isolation, host-enforced network egress controls) | none |
 | Deployment & scaling | Deploy OCI containers as Machines across regions behind anycast Fly Proxy; autostop/autostart scale-to-zero; suspend for faster cold starts; per-second billing | GA |
-| Triggers & scheduling | No first-party cron/queue/webhook bus; build it yourself (cron in a Machine, or create ephemeral Machines via the Machines API); partner Upstash QStash | partner |
+| Triggers & scheduling | **Sprites 2 Automations** (GA) support timezone-aware cron schedules to wake a Sprite or run a command and put it back to sleep. No native queue or general event bus (partner Upstash QStash) | GA (partial) |
 
 ## Cost
 
-*As of December 2026, confirmed.* Per-second VM billing: `shared-cpu-1x`/256 MB $2.19/mo, `performance-1x`/2 GB $33.00/mo; Volumes (and stopped/suspended Machine root filesystems) $0.15/GB-mo. **Sprites.dev** pay-as-you-go (no idle compute charge): $0.0385/CPU-hr + $0.021875/GB-hr RAM + ~$0.50/GB-mo (~$0.000683/GB-hr) hot storage + ~$0.02/GB-mo (~$0.000027/GB-hr) cold storage. **Sprites monthly capacity plans:** Adventurer $20/mo (20 concurrent active/warm sprites, 450 CPU-hrs, 1,800 RAM GB-hrs, 50 GB-mo storage), Veteran $50/mo (50 concurrent), Hero $100/mo (100 concurrent, 1,200 CPU-hrs, 4,800 RAM GB-hrs, 150 GB storage), scaling up to Mythic $2,000/mo (2,000 concurrent). GPUs remain deprecated.
+*As of December 2026, confirmed.* Per-second VM billing: `shared-cpu-1x`/256 MB $2.19/mo, `performance-1x`/2 GB $33.00/mo; Volumes (and stopped/suspended Machine root filesystems) $0.15/GB-mo. **Sprites** metered rates (no idle compute charge): $0.0385/CPU-hr + $0.021875/GiB-hr RAM (billed on actual usage up to 16 GB; reserved memory billed above 16 GB up to 32 GB) + $0.000683/GiB-hr ($0.50/GiB-mo) hot storage + $0.000027/GiB-hr ($0.02/GiB-mo) cold storage. **Unified Fly.io plans** (separate Adventurer through Mythic Sprites plans are no longer sold for new purchases): **Free** $0/mo (includes $5/mo usage with card or $1 welcome credit without card; up to 3 Machines, 3 Sprites), **Developer** (renamed from Pay As You Go) $0/mo + usage (up to 100 Machines, 100 running Sprites), **Team** $250/mo (includes $150/mo usage and Standard support; up to 2,500 Machines, 2,500 running Sprites), **Enterprise** custom, and **Agent Plan** (prepaid credit bought via Machine Payments Protocol with no card on file). GPUs remain deprecated.
 
 ## Pitfalls
 
 1. No managed inference, agent runtime, RAG, evals, or guardrails. Pure infrastructure.
 2. Autostop/autostart only stops/starts *existing* Machines; true horizontal autoscaling needs the Machines API or an autoscaler.
 3. Scale-to-zero adds cold-start latency.
-4. Individual Sprites cap at 8 vCPU, though subscription plans now scale concurrency from 20 (Adventurer) up to 2,000 concurrent active/warm Sprites (Mythic).
+4. Sprites 2 currently runs only in Virginia (`iad`), is not yet covered by Fly.io's SOC 2 report or EU data processing terms, and Sprites with more than 16 GB RAM cannot suspend/resume memory (stay on Sprites 1 if SOC 2 or EU DPA is required).
 5. Volumes on stopped Machines still bill.
 
 

@@ -3,7 +3,7 @@ title: "Microsoft Azure: Foundry Agent Service"
 description: An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
 providerType: platform
 position: An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties.
-lastVerified: 2026-12-11
+lastVerified: 2026-12-29
 pricingUrl: https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/
 primitives:
   model: ga
@@ -24,15 +24,15 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties. Agents come as fully-managed **Prompt agents** (GA) or code-first **Hosted agents** (GA; BYO AKS preview).
+**Position:** An Azure-integrated agent platform behind a single Responses API, with Entra identity, VNet isolation, and tight Microsoft 365/Teams ties. Agents come as fully-managed **Prompt agents** (GA; optional Microsoft Copilot harness in preview), **Voice-based prompt agents** (GA via Voice Live/WebRTC), or code-first **Hosted agents** (GA; BYO AKS preview).
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | Foundry catalog + Azure OpenAI: GPT-5 family, o-series, Llama, DeepSeek, multimodal (incl. Sora video), fine-tuning; swap models via Responses API | GA |
-| Runtime & orchestration | Agent Runtime hosts Prompt agents (GA) and Hosted agents (GA; BYO AKS preview); multi-agent orchestration via Microsoft Agent Framework (UI-based Foundry Workflows retired Dec 1, 2026) | GA |
-| Tools & integrations | Tool catalog (Code Interpreter, File Search, Browser Automation GA, Computer Use GA, Functions, AI Search) + remote/local **MCP** first-class; OpenAPI tools; Logic Apps connectors as MCP | GA |
+| Model / LLM access | Foundry catalog + Azure OpenAI: **GPT-6 family** (`gpt-6.3-astra`, `gpt-6.2`, `gpt-6.1`, `gpt-6`), GPT-5 series, o-series, Llama, DeepSeek, Cohere, Mistral AI, xAI Grok, multimodal (incl. Sora video), fine-tuning; swap models via Responses API | GA |
+| Runtime & orchestration | Agent Runtime hosts Prompt agents (GA; Microsoft Copilot harness preview), Voice-based prompt agents (GA), and Hosted agents (GA; BYO AKS preview); A2A v1.0 protocol GA (v0.3 preview); multi-agent orchestration via Microsoft Agent Framework (UI-based Foundry Workflows retired Dec 1, 2026) | GA |
+| Tools & integrations | Tool catalog (Code Interpreter, File Search, Browser Automation GA, Computer Use GA, Functions, AI Search) + **Foundry Toolboxes** (curate tools behind a single managed MCP endpoint with centralized auth, governance, versioning, and tool search) + remote/local **MCP** first-class; OpenAPI tools; Logic Apps connectors as MCP | GA |
 | Durable execution | Microsoft Agent Framework and AgentServer SDK support stateful execution; Durable Functions and Logic Apps back long-running orchestration (UI-based Foundry Workflows retired Dec 1, 2026) | GA (adjacent) |
 | Secure compute / sandbox | Code Interpreter sandbox (Python, ~1h sessions); Browser Automation (GA) and Computer Use (GA); Hosted agents run each session VM-isolated in your VNet | GA |
 | State & memory | Runtime-managed threads; **Memory** (preview) with user-profile, chat-summary, procedural memory, item-level CRUD, and TTL controls; File Search vector store; BYO Cosmos DB | GA / preview |
@@ -49,7 +49,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 ## Pitfalls
 
-1. Several pieces (Memory, Web search, A2A, BYO AKS for Hosted agents, and VNet/proxy for Browser Automation) remain in preview.
+1. Several pieces (Memory, Web search, Microsoft Copilot harness, Agent optimizer, A2A v0.3, BYO AKS for Hosted agents, and VNet/proxy for Browser Automation) remain in preview (A2A v1.0 and Voice agents are GA).
 2. Connecting non-Microsoft MCP servers sends prompt data to third parties Microsoft does not vet. You own the risk.
 3. Foundry Routines cover single-trigger schedules and events, while complex multi-step scheduling still relies on Azure Functions or Logic Apps.
 4. Official pricing pages load figures via JavaScript, so quotes from blogs may be stale. Confirm in the portal.

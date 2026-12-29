@@ -1,12 +1,12 @@
 ---
 title: "Modal: serverless GPU compute"
-description: A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, and Sandboxes for running untrusted/LLM-generated code.
+description: A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, Sandboxes for running untrusted/LLM-generated code, and hosted open-weight Model APIs.
 providerType: platform
-position: A Python-native serverless cloud for compute-heavy work, centered on Functions, GPU compute, and Sandboxes for untrusted/LLM-generated code; infrastructure, not an agent framework.
-lastVerified: 2026-12-11
+position: A Python-native serverless cloud for compute-heavy work, centered on Functions, GPU compute, Sandboxes for untrusted/LLM-generated code, and hosted open-weight Model APIs; infrastructure, not an agent framework.
+lastVerified: 2026-12-29
 pricingUrl: https://modal.com/pricing
 primitives:
-  model: preview
+  model: ga
   runtime: none
   tools: none
   durable: preview
@@ -24,33 +24,33 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 <LastVerified date={frontmatter.lastVerified} />
 
-**Position:** A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, and **Sandboxes**: secure isolated containers for running untrusted/LLM-generated code, with optional GPU, filesystem snapshots, and tunnels. **Modal is infrastructure, not an agent framework**: no managed runtime, model catalog, vector store, RAG, or guardrails. OpenAI adopted Modal Sandboxes as an execution environment for the Agents SDK (April 2026).
+**Position:** A Python-native serverless cloud for compute-heavy work, centered on serverless Functions, GPU compute, **Sandboxes** (secure isolated Linux containers and beta Windows Server 2025 microVMs for running untrusted/LLM-generated code, with optional GPU, filesystem snapshots, and tunnels), and **Model APIs** (per-token hosted open-weight models via OpenAI- and Anthropic-compatible APIs). **Modal is infrastructure, not an agent framework**: no managed agent runtime, hosted tool catalog, vector store, RAG, or guardrails. OpenAI adopted Modal Sandboxes as an execution environment for the Agents SDK (April 2026).
 
 ## Offering against the 12 primitives
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | No hosted catalog: **self-host** models (e.g. vLLM serving on Modal GPUs); fine-tuning = your own training jobs | GA (self-host) |
+| Model / LLM access | **Model APIs** (GA): Modal-managed per-token endpoints for open-weight models (MiniMax M4, Kimi K3/K3.1 Pro, GLM 5.3/5.4, DeepSeek V4.1 Flash, Qwen3.8-Max, Qwen4, Inkling 2 Small, Muse Spark Open, incl. EEA-routed EU models) via OpenAI-compatible and Anthropic-compatible Messages APIs; plus dedicated Endpoints and self-hosted GPU serving (e.g. vLLM) and fine-tuning jobs | GA |
 | Runtime & orchestration | **None native**: run your own agent code in Functions/Sandboxes. (OpenAI Agents SDK uses Modal Sandboxes as an execution env, but the framework is external) | none |
 | Tools & integrations | No hosted tool catalog or managed MCP; implement tools in your Functions/Sandboxes; MCP servers can be self-hosted as web endpoints | none |
-| Durable execution | Function retries (fixed/exponential), auto-reschedule of crashed containers, timeouts (Sandboxes up to 24h). **No durable workflow engine or HITL pause** | GA (partial) |
-| Secure compute / sandbox | **Modal Sandboxes**: isolated Linux containers via `modal.Sandbox.create`, arbitrary deps, optional GPU, filesystem and Exit Snapshots (beta), tunnels, path-based Filesystem API (GA, Aug 2026) | GA |
+| Durable execution | Function retries (fixed/exponential), auto-reschedule of crashed containers, timeouts (Sandboxes up to 24h), and `Sandbox.exec()` reattachment. **No durable workflow engine or HITL pause** | GA (partial) |
+| Secure compute / sandbox | **Modal Sandboxes**: isolated Linux containers and VM Sandboxes via `modal.Sandbox.create` (plus **Windows Sandboxes** on Windows Server 2025 microVMs in Beta, Dec 2026), arbitrary deps, optional GPU, filesystem and Exit Snapshots (beta), Sidecars (beta), tunnels, path-based Filesystem API (GA, Aug 2026), and Sandbox Events / `Sandbox.status()` lifecycle inspection | GA |
 | State & memory | Dicts (KV) + Queues for cross-container state; Volumes ($0.09/GiB-mo, 1 TiB free). General-purpose, **no managed session/agent memory** | GA (partial) |
 | Knowledge / RAG | **None**: run your own embedding model + vector DB on Modal compute | none |
-| Identity, auth & secrets | **Modal Secrets** injected as env vars; Workspaces/Environments segregate deployments; Proxy Auth Tokens gate web endpoints. No agent-specific scoped identity | GA |
-| Observability & eval | Dashboard logs, run history, utilization; Datadog integration. No native tracing/agent-eval/cost-attribution | GA (partial) |
+| Identity, auth & secrets | **Modal Secrets** injected as env vars; Workspaces/Environments, RBAC, SSO/SCIM, programmatic Audit Logs (CLI/SDK v1.7.0+), Proxy Auth Tokens, and short-lived OIDC identity token authentication (beta). No agent-specific scoped identity | GA |
+| Observability & eval | Dashboard logs, Sandbox Events UI, programmatic Audit Logs, Sandbox cost attribution in Python SDK, Datadog and OpenTelemetry integrations. No native agent-eval suite | GA (partial) |
 | Guardrails & safety | **None**: sandbox isolation gives operational safety, not model-output moderation | none |
 | Deployment & scaling | Serverless Functions via decorators, sub-second cold starts, autoscale to 20,000+ GPUs, scale-to-zero, per-second billing; web endpoints | GA |
 | Triggers & scheduling | `modal.Period` (interval) and `modal.Cron` (cron + timezone); web endpoints as webhook receivers; Queues as job queues. No managed event bus | GA |
 
 ## Cost
 
-*As of December 2026, confirmed.* Per-second compute, scale-to-zero. GPU/sec: B300 $0.002497, B200 $0.002081, H200 $0.001386, H100 $0.001192, A100 80 GB $0.000747, L4 $0.000206, T4 $0.000150; CPU $0.0000131/core/s; memory $0.00000222/GiB/s; Volumes $0.09/GiB-mo (1 TiB free). Plans: Starter $0 + $30 credit; Team $250/mo + $100 credit. Multipliers: regional ~1.15 to 1.75x, non-preemptible 3x (CPU/memory).
+*As of December 2026, confirmed.* Per-second compute, scale-to-zero. Functions GPU/sec: B300 $0.002497, B200 $0.002081, H200 $0.001386, H100 $0.001192, RTX PRO 6000 $0.000942, A100 80 GB $0.000747, L4 $0.000206, T4 $0.000150; Functions CPU $0.0000131/core/s, memory $0.00000222/GiB/s. **Sandboxes** bill at the 3x non-preemptible rate on active usage (`max(request, usage)`): CPU $0.00003942/core/s ($0.1419/core/hr), memory $0.00000667/GiB/s ($0.024/GiB/hr). Volumes $0.09/GiB-mo (1 TiB free); egress $0.04/GiB (1 TiB/mo free on Starter, 10 TiB/mo on Team). **Model APIs** bill per token from the first request (not covered by included monthly compute credits), e.g., DeepSeek V4.1 Flash $0.25 to $0.30 / $1.00 to $1.20 per 1M in/out, MiniMax M4 $0.80/$3.10, GLM 5.4 $1.40/$4.40, Kimi K3.1 Pro $2.00/$10.00. Plans: Starter $0 + $30/mo compute credit; Team $250/mo + $100/mo compute credit. Multipliers: regional 1.15 to 1.75x, non-preemptible 3x (CPU/memory).
 
 ## Pitfalls
 
-1. Infrastructure provider, not an agent platform: no runtime, model catalog, vector/RAG, hosted tools/MCP, or guardrails; build them yourself.
-2. Plan caps (Starter 100 containers / 10 GPU concurrency / 1-day logs).
+1. Infrastructure provider, not an agent platform: no agent runtime, vector/RAG, hosted tools/MCP, or guardrails; build them yourself.
+2. Plan caps (Starter 250 containers / 10 GPU concurrency / 5 crons / 1-day logs); included compute credits do not cover Model APIs token billing.
 3. Web ingress ~200 req/sec/workspace baseline (429 above).
 4. Scheduled functions can't be paused (only removed via redeploy).
 5. No durable workflow engine.

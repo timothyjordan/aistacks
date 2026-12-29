@@ -7,6 +7,36 @@ This directory treats **freshness as a first-class workflow**. Prices and featur
 space change monthly, and products rename constantly (LangGraph Platform → LangSmith Deployment,
 DigitalOcean GenAI → Gradient, Azure AI Foundry → Foundry). This page records what moved.
 
+## 2026-12-29
+
+- **Weekly freshness batch (Fly.io, Google Cloud, Hugging Face, Microsoft Azure, Modal).** Verified
+  all five platforms against primary documentation, pricing, and release notes (`lastVerified:
+  2026-12-29`):
+  - **Fly.io:** **Sprites 2.0** reached GA (Dec 15, 2026) with 2x faster restores, up to 16 vCPUs /
+    32 GB RAM, forking checkpoints, scheduled **Automations** (`triggers`: `preview` → `partial`),
+    and **Sprites Connectors** credential-free API gateway (`tools`: `preview` → `partial`). Unified
+    billing into Free, Developer (renamed from Pay As You Go), Team ($250/mo), Enterprise, and Agent
+    Plan (MPP prepaid credit), retiring separate Adventurer through Mythic Sprites plans for new
+    purchases; updated `pricingUrl` to `https://fly.io/pricing/`.
+  - **Modal:** First-party hosted **Model APIs** (per-token open-weight models via OpenAI- and
+    Anthropic-compatible APIs, including MiniMax M4, Kimi K3.1 Pro, GLM 5.4, and DeepSeek V4.1
+    Flash) moved `model` from `preview` to `ga`. Added beta Windows Sandboxes (Windows Server 2025
+    microVMs), Sandbox Sidecars (beta), OIDC authentication (beta), programmatic Audit Logs,
+    documented 3x non-preemptible Sandbox active billing, and updated Starter plan cap to 250
+    containers.
+  - **Google Cloud:** Added **Gemini Helium** (GA Dec 18, 2026, $1.50/$7.50 per 1M in/out),
+    **Claude Opus 5.6** (GA) and **Sonnet 5.6** in Model Garden, Gemini 4 Carbon standard rate
+    ($4.00/$20.00 from Dec 1), Semantic Governance Policies (CEL policies in preview), Decisions API
+    (preview), Harbor sandbox agent evaluation (preview), and updated canonical `pricingUrl` to
+    `https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing`.
+  - **Microsoft Azure:** Updated Foundry catalog to include the **GPT-6 family** (`gpt-6.3-astra`
+    and earlier GPT-6 variants), noted **Voice-based prompt agents** (GA), **A2A v1.0** (GA),
+    **Foundry Toolboxes** (single managed MCP endpoint), and **Microsoft Copilot harness**
+    (preview).
+  - **Hugging Face:** Noted Inference Providers language-model routing via OpenRouter (with custom
+    provider keys no longer supported for language models) and Team/Enterprise OAuth Apps Access
+    Policy (Dec 17, 2026).
+
 ## 2026-12-25
 
 - **Weekly 5-provider freshness verification (`anthropic`, `aws`, `cloudflare`, `databricks`, `digitalocean`).** Re-verified five platform pages against primary vendor docs and pricing (`lastVerified: 2026-12-25`):

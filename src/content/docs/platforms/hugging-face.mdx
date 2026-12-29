@@ -3,7 +3,7 @@ title: "Hugging Face: models / Inference / Spaces"
 description: An end-to-end ML platform around the Hub, with serverless Inference Providers, dedicated Endpoints, Spaces for hosted apps, and the open-source smolagents runtime.
 providerType: platform
 position: An end-to-end ML platform around the Hub with serverless Inference Providers, dedicated Endpoints, Spaces, and the open-source smolagents runtime; durable execution, identity, memory/RAG, and guardrails are left to you.
-lastVerified: 2026-12-11
+lastVerified: 2026-12-29
 pricingUrl: https://huggingface.co/pricing
 primitives:
   model: ga
@@ -30,14 +30,14 @@ import LastVerified from '../../../components/LastVerified.astro';
 
 | Primitive | Offering | Maturity |
 |---|---|:--:|
-| Model / LLM access | **Inference Providers**: one OpenAI-compatible router over 200+ models (Cerebras, Groq, Together, Fireworks, fal, Replicate…), spanning chat, VLM, embeddings, image, video, speech; fine-tuning via Transformers/TRL/AutoTrain; 1M+ Hub models | GA |
+| Model / LLM access | **Inference Providers**: one OpenAI-compatible router over 200+ models (language models now route via OpenRouter with live price/speed/reliability routing and fallback; partner providers also span image, video, speech, and embeddings); fine-tuning via Transformers/TRL/AutoTrain; 1M+ Hub models | GA |
 | Runtime & orchestration | **smolagents**: ReAct loop; CodeAgent (writes Python actions) / ToolCallingAgent (JSON); hierarchical multi-agent. A library you run, not a hosted service | GA |
 | Tools & integrations | smolagents tools: function calling + tools from **MCP** servers, LangChain tools, and Hub Spaces. No proprietary connector catalog | GA |
 | Durable execution | **None**: smolagents keeps in-process memory during a run but doesn't survive restarts; add your own persistence | none |
 | Secure compute / sandbox | smolagents sandboxed executors (E2B, Modal, Blaxel cloud; self-hosted Docker/Wasm); docs warn LocalPythonExecutor is **not** a sandbox; Spaces give isolated containers | GA |
 | State & memory | In-run agent memory only; no managed long-term memory or first-party vector store. Supply your own | preview |
 | Knowledge / RAG | Building blocks (embedding models via Inference Providers, TEI for self-host, Datasets). **No managed RAG/knowledge base** | preview |
-| Identity, auth & secrets | HF User Access Tokens (fine-grained scopes), org billing, Enterprise Resource Groups, Spaces Secrets. No dedicated agent identity | GA |
+| Identity, auth & secrets | HF User Access Tokens (fine-grained scopes), org billing, Enterprise Resource Groups, Team/Enterprise OAuth Apps Access Policy, Spaces Secrets. No dedicated agent identity | GA |
 | Observability & eval | smolagents emits OpenTelemetry traces (view in Langfuse/Arize); Inference usage by model/provider. Tracing/eval relies on third-party OTel backends | GA |
 | Guardrails & safety | **None first-party**: self-deploy Hub safety models (Llama Guard, ShieldGemma); Enterprise admins can disable providers / set spend limits | none |
 | Deployment & scaling | **Inference Endpoints** (dedicated, autoscale, scale-to-zero after ~15 min idle, **502 cold-start**); Spaces (CPU/GPU, ZeroGPU, persistent storage); **Hugging Face Jobs** (serverless one-off and scheduled Docker/`uv` script runs on CPU/GPU); **Container Repos** (Docker/OCI image hosting on the Hub); TGI for high-throughput | GA |
@@ -53,7 +53,7 @@ import LastVerified from '../../../components/LastVerified.astro';
 2. No first-party guardrails, managed memory/vector, or RAG.
 3. Scheduled cron execution is available via Hugging Face Jobs, but there is no native queue or general event bus for agents.
 4. Endpoint scale-to-zero adds cold-start latency (502 during spin-up, no request queueing).
-5. Free accounts include $0 in monthly inference credits (credits start on PRO at $2/mo) and credits do not apply when using a custom provider key.
+5. Free accounts include $0 in monthly inference credits (credits start on PRO at $2/mo), and custom provider keys are no longer supported for language models on Inference Providers following the OpenRouter routing transition.
 
 
 Combining Hugging Face with other providers? See the [per-primitive comparison](/compare/).
